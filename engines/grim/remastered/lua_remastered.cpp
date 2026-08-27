@@ -30,7 +30,10 @@
 #include "engines/grim/grim.h"
 #include "engines/grim/debug.h"
 #include "engines/grim/font.h"
+#include "engines/grim/gfx_base.h"
 #include "engines/grim/resource.h"
+#include "engines/grim/sector.h"
+#include "engines/grim/set.h"
 #include "engines/grim/registry.h"
 #include "engines/grim/localize.h"
 #include "engines/grim/lua/lauxlib.h"
@@ -168,6 +171,21 @@ void Lua_Remastered::OverlayMove() {
 	overlay->setPos(x, y);
 }
 
+/** Build the { x =, y =, z = } table the scripts express a position with. */
+static lua_Object createPointTable(const Math::Vector3d &point) {
+	static const char *const axes[3] = { "x", "y", "z" };
+	lua_Object result = lua_createtable();
+
+	for (int i = 0; i < 3; ++i) {
+		lua_pushobject(result);
+		lua_pushstring(axes[i]);
+		lua_pushnumber(point.getValue(i));
+		lua_settable();
+	}
+
+	return result;
+}
+
 /** Add one hotspot to the table QueryActiveHotspots() returns, and return it. */
 static lua_Object pushHotspotEntry(lua_Object list, int index, const char *type, const char *id, int cursor) {
 	lua_Object entry = lua_createtable();
@@ -252,16 +270,9 @@ void Lua_Remastered::QueryActiveHotspots() {
 		// The scripts walk the path of a walk hotspot themselves, one point
 		// at a time, so hand it over as a list of positions.
 		if (!h._path.empty()) {
-			static const char *const axes[3] = { "x", "y", "z" };
 			lua_Object path = lua_createtable();
 			for (uint j = 0; j < h._path.size(); ++j) {
-				lua_Object point = lua_createtable();
-				for (int k = 0; k < 3; ++k) {
-					lua_pushobject(point);
-					lua_pushstring(axes[k]);
-					lua_pushnumber(h._path[j].getValue(k));
-					lua_settable();
-				}
+				lua_Object point = createPointTable(h._path[j]);
 				lua_pushobject(path);
 				lua_pushnumber(j);
 				lua_pushobject(point);
@@ -295,6 +306,150 @@ void Lua_Remastered::SaveRegistryToDisk() {
 void Lua_Remastered::GetCursorPosition() {
 	lua_pushnumber(g_grim->_cursorX);
 	lua_pushnumber(g_grim->_cursorY);
+}
+
+/**
+ * Build the ray that runs from the camera through the given point of the
+ * window, expressed in the window's pixel coordinates.
+ *
+ * This is the inverse of what Lua_V1::WorldToScreen() does, so it uses the
+ * same matrices in the same way.
+ */
+static bool makePickRay(float screenX, float screenY, Math::Vector3d &origin, Math::Vector3d &direction) {
+	float width = g_driver->getScreenWidth();
+	float height = g_driver->getScreenHeight();
+	if (width <= 0.0f || height <= 0.0f) {
+		return false;
+	}
+
+	Math::Matrix4 projModelView = g_driver->getProjection() * g_driver->getModelView();
+	if (!projModelView.inverse()) {
+		return false;
+	}
+
+	// The window's y axis points down, the normalized device coordinates' one
+	// points up.
+	float x = 2.0f * screenX / width - 1.0f;
+	float y = 1.0f - 2.0f * screenY / height;
+
+	Math::Vector4d nearPos = projModelView * Math::Vector4d(x, y, -1.0f, 1.0f);
+	Math::Vector4d farPos = projModelView * Math::Vector4d(x, y, 1.0f, 1.0f);
+	if (nearPos.w() == 0.0f || farPos.w() == 0.0f) {
+		return false;
+	}
+
+	nearPos /= nearPos.w();
+	farPos /= farPos.w();
+
+	origin = Math::Vector3d(nearPos.x(), nearPos.y(), nearPos.z());
+	direction = Math::Vector3d(farPos.x(), farPos.y(), farPos.z()) - origin;
+	if (direction.getMagnitude() == 0.0f) {
+		return false;
+	}
+
+	direction.normalize();
+	return true;
+}
+
+/**
+ * Find where a ray enters the walkable floor of a set. Returns the sector of
+ * the floor closest to the camera the ray hits, and the point where it does, or
+ * nullptr when the ray stays clear of the floor altogether.
+ */
+static Sector *findFloorHit(Set *set, const Math::Vector3d &origin, const Math::Vector3d &direction,
+                            Math::Vector3d &hit) {
+	Sector *result = nullptr;
+	float closest = 0.0f;
+
+	for (int i = 0; i < set->getSectorCount(); ++i) {
+		Sector *sector = set->getSectorBase(i);
+		if (!sector || sector->getType() != Sector::WalkType || !sector->isVisible()) {
+			continue;
+		}
+
+		// Intersect the ray with the plane the sector lies in. A ray running
+		// along that plane never enters the floor, whatever edge it grazes.
+		Math::Vector3d normal = sector->getNormal();
+		float denominator = normal.dotProduct(direction);
+		if (fabsf(denominator) < 1e-6f) {
+			continue;
+		}
+
+		float distance = normal.dotProduct(sector->getVertices()[0] - origin) / denominator;
+		if (distance < 0.0f) { // The plane is behind the camera.
+			continue;
+		}
+
+		Math::Vector3d point = origin + direction * distance;
+		if (!sector->isPointInSector(point)) {
+			continue;
+		}
+
+		if (!result || distance < closest) {
+			closest = distance;
+			hit = point;
+			result = sector;
+		}
+	}
+
+	return result;
+}
+
+/**
+ * Turn the position of the mouse into a position on the walkable floor.
+ *
+ * The scripts call this when the player clicks somewhere in the set that is not
+ * a hotspot, and hand the result to WalkPath() as a path of a single point, so
+ * what comes back has to be a point table just like the ones
+ * QueryActiveHotspots() reports for its walk hotspots.
+ *
+ * The argument tells the two kinds of click apart. The sets that are driven
+ * rather than walked pass a true value, and expect a position even when the
+ * click was nowhere near the floor, so there the point of the ground plane that
+ * was clicked is moved onto the closest sector instead. Everywhere else a click
+ * that missed the floor has to come back as nil, which leaves WalkPath() with a
+ * path of a single nil, i.e. an empty one, and moves nobody.
+ */
+void Lua_Remastered::GetFloorWalkPos() {
+	lua_Object param = lua_getparam(1);
+	bool snapToFloor = lua_isnumber(param) && lua_getnumber(param) != 0.0f;
+
+	Set *set = g_grim->getCurrSet();
+	if (!set) {
+		lua_pushnil();
+		return;
+	}
+
+	Math::Vector3d origin, direction;
+	if (!makePickRay(g_grim->_cursorX, g_grim->_cursorY, origin, direction)) {
+		lua_pushnil();
+		return;
+	}
+
+	Math::Vector3d hit;
+	Sector *sector = nullptr;
+	if (snapToFloor) {
+		// Intersect the ray with the ground plane, and let the sector nearest to
+		// that point decide where on the floor it really is.
+		float distance = direction.z() != 0.0f ? -origin.z() / direction.z() : -1.0f;
+		if (distance >= 0.0f) {
+			set->findClosestSector(origin + direction * distance, &sector, &hit);
+		}
+	} else {
+		sector = findFloorHit(set, origin, direction, hit);
+	}
+
+	if (!sector) {
+		Debug::debug(Debug::Engine, "The click at %d, %d did not land on the walkable floor",
+		             g_grim->_cursorX, g_grim->_cursorY);
+		lua_pushnil();
+		return;
+	}
+
+	Debug::debug(Debug::Engine, "The click at %d, %d landed at %g, %g, %g, in sector '%s'",
+	             g_grim->_cursorX, g_grim->_cursorY, hit.x(), hit.y(), hit.z(), sector->getName().c_str());
+
+	lua_pushobject(createPointTable(hit));
 }
 
 void Lua_Remastered::SetCursor() {
@@ -686,7 +841,6 @@ STUB_FUNC(Lua_Remastered::RemoveBorders)
 STUB_FUNC(Lua_Remastered::GetSaveStatus)
 STUB_FUNC(Lua_Remastered::StartCheckOfCrossSaveStatus)
 STUB_FUNC(Lua_Remastered::GetCrossSaveStatus)
-STUB_FUNC(Lua_Remastered::GetFloorWalkPos)
 STUB_FUNC(Lua_Remastered::CursorMovieEnabled)
 
 struct luaL_reg remasteredMainOpcodes[] = {
