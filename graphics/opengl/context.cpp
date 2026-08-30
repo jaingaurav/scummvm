@@ -64,6 +64,7 @@ void Context::reset() {
 	glslVersion = 0;
 
 	NPOTSupported = false;
+	s3tcSupported = false;
 	imagingSupported = false;
 	shadersSupported = false;
 	enginesShadersSupported = false;
@@ -179,6 +180,8 @@ void Context::initialize(ContextType contextType) {
 
 		if (token == "GL_ARB_texture_non_power_of_two" || token == "GL_OES_texture_npot") {
 			NPOTSupported = true;
+		} else if (token == "GL_EXT_texture_compression_s3tc") {
+			s3tcSupported = true;
 		} else if (token == "GL_ARB_imaging") {
 			imagingSupported = true;
 		} else if (token == "GL_ARB_multitexture") {
@@ -349,6 +352,7 @@ void Context::initialize(ContextType contextType) {
 	debug(5, "OpenGL: GLSL version: %d", glslVersion);
 	debug(5, "OpenGL: Max texture size: %d", maxTextureSize);
 	debug(5, "OpenGL: NPOT texture support: %d", NPOTSupported);
+	debug(5, "OpenGL: S3TC texture compression support: %d", s3tcSupported);
 	debug(5, "OpenGL: Imaging support: %d", imagingSupported);
 	debug(5, "OpenGL: Shader support: %d", shadersSupported);
 	debug(5, "OpenGL: Shader support for engines: %d", enginesShadersSupported);
