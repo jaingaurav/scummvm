@@ -275,6 +275,14 @@ void HotspotManager::loadFile(const Common::String &setName) {
 				}
 			}
 
+			// A hotspot that has no path of its own is still written with a
+			// single (0 0 0) point standing in for one. Throw it away, or the
+			// scripts take it for a real path and walk the actor to the origin
+			// of the set instead of using the object the hotspot names.
+			if (keyword == "path" && current->_path.size() == 1 && current->_path[0].isZero()) {
+				current->_path.clear();
+			}
+
 			if (keyword == "region" && !current->_region.empty()) {
 				current->_boundsMin = current->_region[0];
 				current->_boundsMax = current->_region[0];
