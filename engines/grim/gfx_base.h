@@ -88,6 +88,13 @@ public:
 	virtual uint getScreenWidth() { return _screenWidth; }
 	virtual uint getScreenHeight() { return _screenHeight; }
 
+	/**
+	 * Scale from the canvas the Remastered measures its in-game text against,
+	 * 1440x1080, to the 640x480 the engine lays text out in. Both are 4:3, so
+	 * the ratio is the same for width and height.
+	 */
+	static float getTextCanvasToGameScale() { return (float)_gameHeight / _globalHeight; }
+
 	virtual void setupCameraFrustum(float fov, float nclip, float fclip) = 0;
 	virtual void positionCamera(const Math::Vector3d &pos, const Math::Vector3d &interest, float roll) = 0;
 	virtual void positionCamera(const Math::Vector3d &pos, const Math::Matrix4 &rot) = 0;
