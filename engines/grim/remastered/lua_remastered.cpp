@@ -224,7 +224,7 @@ void Lua_Remastered::SaveRegistryToDisk() {
 
 void Lua_Remastered::GetCursorPosition() {
 	lua_pushnumber(g_grim->_cursorX);
-	lua_pushnumber(g_grim->_cursorX);
+	lua_pushnumber(g_grim->_cursorY);
 }
 
 void Lua_Remastered::SetCursor() {
