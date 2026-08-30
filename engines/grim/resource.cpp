@@ -143,6 +143,8 @@ ResourceLoader::ResourceLoader() {
 			if (g_grim->isRemastered()) {
 				SearchMan.listMatchingMembers(files, "commentary.lab");
 				SearchMan.listMatchingMembers(files, "images.lab");
+				SearchMan.listMatchingMembers(files, "materials.lab");
+				SearchMan.listMatchingMembers(files, "materialspatch???.lab");
 			}
 			// Sort the archives in order to ensure that they are loaded with the correct order
 			Common::sort(files.begin(), files.end(), LabListComperator());
