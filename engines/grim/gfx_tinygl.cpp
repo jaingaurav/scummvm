@@ -1095,11 +1095,11 @@ void GfxTinyGL::createTexture(Texture *texture, const uint8 *data, const CMap *c
 	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_MIN_FILTER, TGL_LINEAR);
 
 	if (cmap != nullptr) { // EMI doesn't have colour-maps
-		uint8 *texdata = new uint8[texture->_width * texture->_height * 4];
+		uint8 *texdata = new uint8[texture->_dataWidth * texture->_dataHeight * 4];
 		uint8 *texdatapos = texdata;
 
-		for (int y = 0; y < texture->_height; y++) {
-			for (int x = 0; x < texture->_width; x++) {
+		for (int y = 0; y < texture->_dataHeight; y++) {
+			for (int x = 0; x < texture->_dataWidth; x++) {
 				uint8 col = *data;
 				if (col == 0) {
 					memset(texdatapos, 0, 4); // transparent
@@ -1115,12 +1115,12 @@ void GfxTinyGL::createTexture(Texture *texture, const uint8 *data, const CMap *c
 			}
 		}
 
-		tglTexImage2D(TGL_TEXTURE_2D, 0, TGL_RGBA, texture->_width, texture->_height, 0, TGL_RGBA, TGL_UNSIGNED_BYTE, texdata);
+		tglTexImage2D(TGL_TEXTURE_2D, 0, TGL_RGBA, texture->_dataWidth, texture->_dataHeight, 0, TGL_RGBA, TGL_UNSIGNED_BYTE, texdata);
 		delete[] texdata;
 	} else {
 		TGLint format = (texture->_bpp == 4) ? TGL_RGBA : TGL_RGB;
 
-		tglTexImage2D(TGL_TEXTURE_2D, 0, format, texture->_width, texture->_height, 0, format, TGL_UNSIGNED_BYTE, data);
+		tglTexImage2D(TGL_TEXTURE_2D, 0, format, texture->_dataWidth, texture->_dataHeight, 0, format, TGL_UNSIGNED_BYTE, data);
 	}
 }
 

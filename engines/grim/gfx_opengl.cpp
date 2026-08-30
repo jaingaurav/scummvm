@@ -1600,14 +1600,32 @@ void GfxOpenGL::createTexture(Texture *texture, const uint8 *data, const CMap *c
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 
-	if (cmap != nullptr) { // EMI doesn't have colour-maps
+	if (texture->_compressedFormat != Texture::kNotCompressed) {
+		// Still block-compressed data straight from the DDS file: hand it
+		// to the GPU as it is, at a quarter of the size decoding it to
+		// RGBA8 would take and without spending any CPU time on it.
+		GLenum format;
+		switch (texture->_compressedFormat) {
+		case Texture::kDXT1:
+			format = GL_COMPRESSED_RGBA_S3TC_DXT1_EXT;
+			break;
+		case Texture::kDXT3:
+			format = GL_COMPRESSED_RGBA_S3TC_DXT3_EXT;
+			break;
+		default:
+			format = GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;
+			break;
+		}
+		glCompressedTexImage2D(GL_TEXTURE_2D, 0, format, texture->_dataWidth, texture->_dataHeight,
+		                        0, texture->_compressedSize, data);
+	} else if (cmap != nullptr) { // EMI doesn't have colour-maps
 		int bytes = 4;
 
-		uint8 *texdata = new uint8[texture->_width * texture->_height * bytes];
+		uint8 *texdata = new uint8[texture->_dataWidth * texture->_dataHeight * bytes];
 		uint8 *texdatapos = texdata;
 
-		for (int y = 0; y < texture->_height; y++) {
-			for (int x = 0; x < texture->_width; x++) {
+		for (int y = 0; y < texture->_dataHeight; y++) {
+			for (int x = 0; x < texture->_dataWidth; x++) {
 				uint8 col = *data;
 				if (col == 0) {
 					memset(texdatapos, 0, bytes); // transparent
@@ -1623,12 +1641,16 @@ void GfxOpenGL::createTexture(Texture *texture, const uint8 *data, const CMap *c
 			}
 		}
 
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, texture->_width, texture->_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, texdata);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, texture->_dataWidth, texture->_dataHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, texdata);
 		delete[] texdata;
 	} else {
 		GLint format = (texture->_bpp == 4) ? GL_RGBA : GL_RGB;
-		glTexImage2D(GL_TEXTURE_2D, 0, format, texture->_width, texture->_height, 0, format, GL_UNSIGNED_BYTE, data);
+		glTexImage2D(GL_TEXTURE_2D, 0, format, texture->_dataWidth, texture->_dataHeight, 0, format, GL_UNSIGNED_BYTE, data);
 	}
+}
+
+bool GfxOpenGL::supportsCompressedTextures() const {
+	return OpenGLContext.s3tcSupported;
 }
 
 void GfxOpenGL::selectTexture(const Texture *texture) {

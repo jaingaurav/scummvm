@@ -30,12 +30,50 @@ class CMap;
 
 class Texture {
 public:
+	/**
+	 * The block-compression format of _data, for a texture uploaded through
+	 * the fast path that hands the GPU the DXT blocks straight from the DDS
+	 * file instead of decoding them to RGBA8 first. kNotCompressed for every
+	 * other texture, which is to say all of them except the Remastered
+	 * high-resolution ones, and even those whenever the renderer cannot take
+	 * compressed data (see GfxBase::supportsCompressedTextures()).
+	 */
+	enum CompressedFormat {
+		kNotCompressed,
+		kDXT1,
+		kDXT3,
+		kDXT5
+	};
+
 	Texture() :
-		_width(0), _height(0), _bpp(0), _hasAlpha(false), _texture(nullptr), _data(nullptr), _isShared(false) {};
+		_width(0), _height(0), _dataWidth(0), _dataHeight(0), _bpp(0), _hasAlpha(false),
+		_compressedFormat(kNotCompressed), _compressedSize(0),
+		_texture(nullptr), _data(nullptr), _isShared(false) {};
+	/**
+	 * The dimensions the texture coordinates of the meshes using this texture
+	 * are expressed in. Grim stores those in texels instead of normalizing
+	 * them, so the renderers have to scale them down by this size.
+	 */
 	int _width;
 	int _height;
+	/**
+	 * The dimensions of the pixel data in _data, i.e. of what actually gets
+	 * uploaded to the GPU. These are the same as _width and _height, unless a
+	 * texture of a different resolution has been substituted for the one the
+	 * meshes were authored against, as happens with the high-resolution
+	 * textures of the Remastered version.
+	 */
+	int _dataWidth;
+	int _dataHeight;
 	int _bpp;
 	bool _hasAlpha;
+	CompressedFormat _compressedFormat;
+	/**
+	 * The size in bytes of _data when _compressedFormat is not
+	 * kNotCompressed, since a block-compressed image cannot be sized from
+	 * _dataWidth, _dataHeight and _bpp alone.
+	 */
+	uint32 _compressedSize;
 	void *_texture;
 	uint8 *_data;
 	bool _isShared;

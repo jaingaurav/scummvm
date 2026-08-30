@@ -92,6 +92,7 @@ public:
 	void createTexture(Texture *texture, const uint8 *data, const CMap *cmap, bool clamp) override;
 	void selectTexture(const Texture *texture) override;
 	void destroyTexture(Texture *texture) override;
+	bool supportsCompressedTextures() const override;
 
 	void createBitmap(BitmapData *bitmap) override;
 	void drawBitmap(const Bitmap *bitmap, int x, int y, uint32 layer) override;

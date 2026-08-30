@@ -55,8 +55,8 @@ static void loadImage(Image::ImageDecoder *decoder, Texture *t) {
 
 	const Graphics::Surface *surface = decoder->getSurface();
 
-	t->_width = surface->w;
-	t->_height = surface->h;
+	t->_width = t->_dataWidth = surface->w;
+	t->_height = t->_dataHeight = surface->h;
 	t->_texture = nullptr;
 
 	int bpp = surface->format.bytesPerPixel;
@@ -104,6 +104,108 @@ static void loadTGA(Common::SeekableReadStream *data, Texture *t) {
 	delete tgaDecoder;
 }
 
+/**
+ * Point t->_data at the block-compressed pixels of a DDS image, leaving
+ * t->_width and t->_height alone: the meshes keep addressing the texture in
+ * the texel space of the classic material, whatever the resolution of the
+ * replacement.
+ *
+ * Only the base level is taken; the mipmaps that may follow are ignored.
+ */
+static bool loadDDS(Common::SeekableReadStream *data, Texture *t) {
+	if (data->readUint32BE() != MKTAG('D','D','S',' '))
+		return false;
+
+	// The DDS header is a fixed 124 bytes, of which only the size of the
+	// image and, in the pixel format at offset 76, the FourCC identifying
+	// the compression scheme are of interest here.
+	data->skip(4); // header size
+	data->skip(4); // flags
+	int height = data->readUint32LE();
+	int width = data->readUint32LE();
+	data->skip(64); // up to the FourCC of the pixel format
+	uint32 fourCC = data->readUint32BE();
+	data->skip(40); // remainder of the pixel format, the caps and reserved2
+
+	Texture::CompressedFormat compressedFormat;
+	switch (fourCC) {
+	case MKTAG('D','X','T','1'):
+		compressedFormat = Texture::kDXT1;
+		break;
+	case MKTAG('D','X','T','3'):
+		compressedFormat = Texture::kDXT3;
+		break;
+	case MKTAG('D','X','T','5'):
+		compressedFormat = Texture::kDXT5;
+		break;
+	default:
+		warning("Unsupported DDS pixel format '%c%c%c%c'", (fourCC >> 24) & 0xFF,
+		        (fourCC >> 16) & 0xFF, (fourCC >> 8) & 0xFF, fourCC & 0xFF);
+		return false;
+	}
+
+	if (width <= 0 || height <= 0 || width > 0xFFFF || height > 0xFFFF)
+		return false;
+
+	// DXT1 packs a block of 4x4 texels into 8 bytes, the others into 16.
+	uint32 blockSize = (compressedFormat == Texture::kDXT1) ? 8 : 16;
+
+	t->_dataWidth = width;
+	t->_dataHeight = height;
+	t->_bpp = 4;
+	// The block compression schemes in use here all carry an alpha channel.
+	t->_hasAlpha = true;
+	t->_compressedFormat = compressedFormat;
+	t->_compressedSize = ((width + 3) / 4) * ((height + 3) / 4) * blockSize;
+	t->_data = new uint8[t->_compressedSize];
+	data->read(t->_data, t->_compressedSize);
+	return true;
+}
+
+/**
+ * The Remastered version ships high-resolution replacements for the character
+ * and prop textures in MATERIALS.lab, one entry per image of a material, named
+ * after it as "<material>.<image index>.mcb". Each entry is a container holding
+ * a single DDS image:
+ *
+ *   'MCBH' | uint32 total size | uint32 count | uint32 count
+ *     'MCIM' | uint32 type | uint32 size | <DDS file>
+ *
+ * Returns whether the texture was replaced by its high-resolution variant.
+ */
+static bool loadHighResTexture(const Common::String &fname, int index, Texture *t) {
+	// The replacements are block-compressed, and are only of use to a renderer
+	// that can take them that way.
+	if (!g_driver->supportsCompressedTextures())
+		return false;
+
+	Common::String name = Common::String::format("%s.%d.mcb", fname.c_str(), index);
+	Common::SeekableReadStream *stream = g_resourceloader->openNewStreamFile(name.c_str());
+	if (!stream)
+		return false;
+
+	bool loaded = false;
+	if (stream->readUint32BE() != MKTAG('M','C','B','H')) {
+		warning("Invalid header for high-resolution texture %s", name.c_str());
+	} else {
+		stream->skip(8); // total size and the first of the two counts
+		uint32 count = stream->readUint32LE();
+		if (count != 1) {
+			warning("Unexpected image count %d in high-resolution texture %s", count, name.c_str());
+		} else if (stream->readUint32BE() != MKTAG('M','C','I','M')) {
+			warning("Invalid image header in high-resolution texture %s", name.c_str());
+		} else {
+			stream->skip(8); // image type and size
+			loaded = loadDDS(stream, t);
+			if (!loaded)
+				warning("Could not decode high-resolution texture %s", name.c_str());
+		}
+	}
+
+	delete stream;
+	return loaded;
+}
+
 void MaterialData::initGrim(Common::SeekableReadStream *data) {
 	 if (_fname.hasSuffix(".png")) {
 		_numImages = 1;
@@ -134,8 +236,8 @@ void MaterialData::initGrim(Common::SeekableReadStream *data) {
 	data->seek(60 + _numImages * 40 + offset, SEEK_SET);
 	for (int i = 0; i < _numImages; ++i) {
 		Texture *t = _textures[i] = new Texture();
-		t->_width = data->readUint32LE();
-		t->_height = data->readUint32LE();
+		t->_width = t->_dataWidth = data->readUint32LE();
+		t->_height = t->_dataHeight = data->readUint32LE();
 		t->_hasAlpha = data->readUint32LE();
 		t->_texture = nullptr;
 		t->_data = nullptr;
@@ -145,9 +247,26 @@ void MaterialData::initGrim(Common::SeekableReadStream *data) {
 			break;
 		}
 		t->_bpp = 1;
-		t->_data = new uint8[t->_width * t->_height];
 		data->seek(12, SEEK_CUR);
-		data->read(t->_data, t->_width * t->_height);
+		// The Remastered version replaces most of these textures with
+		// high-resolution ones. Fall back to the original data whenever no
+		// replacement is available, or it cannot be decoded.
+		if (g_grim->isRemastered() && loadHighResTexture(_fname, i, t)) {
+			Debug::debug(Debug::Materials, "using high-resolution texture %dx%d for texture %d (%dx%d) of material %s",
+						 t->_dataWidth, t->_dataHeight, i, t->_width, t->_height, _fname.c_str());
+			// A decoded high-resolution image is up to a thousand times the
+			// size of the paletted one it replaces, so hand it over to the
+			// renderer and release it right away rather than keeping every
+			// texture of every material of a set in memory until it is first
+			// selected. Material::select() leaves the texture alone from here.
+			g_driver->createTexture(t, t->_data, nullptr, false);
+			delete[] t->_data;
+			t->_data = nullptr;
+			data->seek(t->_width * t->_height, SEEK_CUR);
+		} else {
+			t->_data = new uint8[t->_width * t->_height];
+			data->read(t->_data, t->_width * t->_height);
+		}
 	}
 }
 
@@ -274,7 +393,12 @@ void Material::select() const {
 	Texture *t = _data->_textures[_currImage];
 	if (t && t->_width && t->_height) {
 		if (!t->_texture) {
-			g_driver->createTexture(t, (uint8 *)t->_data, _data->_cmap, _clampTexture);
+			// The colormap is only meaningful for the paletted textures of
+			// classic Grim. Anything already carrying its colors, such as the
+			// Remastered overlays and high-resolution textures, is uploaded
+			// as it is.
+			const CMap *cmap = (t->_bpp == 1) ? _data->_cmap.object() : nullptr;
+			g_driver->createTexture(t, (uint8 *)t->_data, cmap, _clampTexture);
 			delete[] t->_data;
 			t->_data = nullptr;
 		}

@@ -155,6 +155,15 @@ public:
 	virtual void destroyTexture(Texture *texture) = 0;
 
 	/**
+	 * Whether createTexture() can be handed still block-compressed texture
+	 * data (see Texture::_compressedFormat) and upload it as such, instead
+	 * of always requiring already-decoded RGBA8/RGB8 pixels. False by
+	 * default; only the legacy fixed-function OpenGL renderer overrides
+	 * this today.
+	 */
+	virtual bool supportsCompressedTextures() const { return false; }
+
+	/**
 	 * Prepares a bitmap for drawing
 	 * performs any format conversions needed for the renderer,
 	 * and might create an internal representation of the bitmap

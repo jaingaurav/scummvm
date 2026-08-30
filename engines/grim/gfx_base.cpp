@@ -161,8 +161,8 @@ void GfxBase::createSpecialtyTexture(uint id, const uint8 *data, int width, int 
 		destroyTexture(&_specialtyTextures[id]);
 	}
 	delete[] _specialtyTextures[id]._data;
-	_specialtyTextures[id]._width = width;
-	_specialtyTextures[id]._height = height;
+	_specialtyTextures[id]._width = _specialtyTextures[id]._dataWidth = width;
+	_specialtyTextures[id]._height = _specialtyTextures[id]._dataHeight = height;
 	_specialtyTextures[id]._bpp = 4;
 	createTexture(&_specialtyTextures[id], data, nullptr, true);
 }
