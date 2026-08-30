@@ -167,49 +167,62 @@ void Lua_Remastered::OverlayMove() {
 	overlay->setPos(x, y);
 }
 
+/** Add one hotspot to the table QueryActiveHotspots() returns, and return it. */
+static lua_Object pushHotspotEntry(lua_Object list, int index, const char *type, const char *id, int cursor) {
+	lua_Object entry = lua_createtable();
+
+	lua_pushobject(entry);
+	lua_pushstring("type");
+	lua_pushstring(type);
+	lua_settable();
+
+	lua_pushobject(entry);
+	lua_pushstring("cursor");
+	lua_pushnumber(cursor);
+	lua_settable();
+
+	lua_pushobject(entry);
+	lua_pushstring("id");
+	lua_pushstring(id);
+	lua_settable();
+
+	lua_pushobject(list);
+	lua_pushnumber(index);
+	lua_pushobject(entry);
+	lua_settable();
+
+	return entry;
+}
+
+/**
+ * Report every hotspot the mouse is currently over.
+ *
+ * The scripts call this every frame from GetActiveHotspot(), which walks the
+ * table and takes the first entry it is interested in.
+ */
 void Lua_Remastered::QueryActiveHotspots() {
 	lua_Object param = lua_getparam(1);
 
 	assert(lua_isnumber(param));
+	int mode = (int)lua_getnumber(param);
 
-	warning("Stub function: QueryActiveHotspots(%f)", lua_getnumber(param));
+	Math::Vector2d pos = HotspotManager::normalizeScreenPos(g_grim->_cursorX, g_grim->_cursorY);
 
-	// TODO: Handle coord scaling better
-	float scaleX = 1920.0f/1600;
-	float scaleY = 1080.0f/900;
-	Math::Vector2d pos(g_grim->_cursorX*scaleX, g_grim->_cursorY*scaleY);
 	lua_Object result = lua_createtable();
 	int count = 0;
+
+	// The hotspots the scripts placed are the user interface. The menus only
+	// ever want those, and the game itself never wants the ones that were
+	// marked as belonging to a menu. The hotspots of the set itself are not
+	// reported yet.
 	for (Hotspot *h : Hotspot::getPool()) {
-		if (!h->_rect.containsPoint(pos)) {
+		if (h->isMenu() != (mode == kHotspotMenu)) {
 			continue;
 		}
-		lua_Object inner = lua_createtable();
-
-		lua_pushobject(inner);
-		lua_pushstring("type");
-		lua_pushstring("normal");
-		lua_settable();
-
-		lua_pushobject(inner);
-		lua_pushstring("cursor");
-		lua_pushnumber(0);
-		lua_settable();
-
-		lua_pushobject(inner);
-		lua_pushstring("id");
-		lua_pushstring(h->_name.c_str());
-		lua_settable();
-
-		lua_pushobject(inner);
-		lua_pushstring("obj");
-		lua_pushusertag(h->getId(), h->getTag());
-		lua_settable();
-
-		lua_pushobject(result);
-		lua_pushnumber(count++);
-		lua_pushobject(inner);
-		lua_settable();
+		if (!h->containsPoint(pos)) {
+			continue;
+		}
+		pushHotspotEntry(result, count++, "overlay", h->getName().c_str(), h->getCursor());
 	}
 
 	lua_pushobject(result);
@@ -377,6 +390,14 @@ void Lua_Remastered::SetGameRenderMode() {
 	g_grim->setMode((GrimEngine::EngineMode)(int)lua_getnumber(param1));
 }
 
+/**
+ * AddHotspot(id, x, y, width, height, cursor, sizeBoost, menu, hover,
+ *            hoverLayer, coords)
+ *
+ * Place a rectangular hotspot for the user interface. The rectangle is given
+ * in the coordinate space the last argument selects, either the 640x480 of the
+ * original game or the 1920x1080 the Remastered interface is drawn in.
+ */
 void Lua_Remastered::AddHotspot() {
 	lua_Object param1 = lua_getparam(1);
 	lua_Object param2 = lua_getparam(2);
@@ -384,10 +405,7 @@ void Lua_Remastered::AddHotspot() {
 	lua_Object param4 = lua_getparam(4);
 	lua_Object param5 = lua_getparam(5);
 	lua_Object param6 = lua_getparam(6);
-	lua_Object param7 = lua_getparam(7);
 	lua_Object param8 = lua_getparam(8);
-	lua_Object param9 = lua_getparam(9);
-	lua_Object param10 = lua_getparam(10);
 	lua_Object param11 = lua_getparam(11);
 
 	assert(lua_isstring(param1));
@@ -396,35 +414,31 @@ void Lua_Remastered::AddHotspot() {
 	assert(lua_isnumber(param4));
 	assert(lua_isnumber(param5));
 	assert(lua_isnumber(param6));
-	assert(lua_isnumber(param7));
-	//assert(lua_isnumber(param8));
 	assert(lua_isnumber(param11));
 
-	const char *p9str = "nil";
-	const char *p10str = "nil";
-	if (lua_isstring(param9)) {
-		p9str = lua_getstring(param9);
-	} else if (!lua_isnil(param9)) {
-		assert(lua_isnil(param9));
+	Hotspot *hotspot = new Hotspot(lua_getstring(param1), lua_getnumber(param2), lua_getnumber(param3),
+	                               lua_getnumber(param4), lua_getnumber(param5));
+	hotspot->setCursor((int)lua_getnumber(param6));
+	hotspot->setCoords((int)lua_getnumber(param11));
+	if (lua_isnumber(param8)) {
+		hotspot->setMenu((int)lua_getnumber(param8));
 	}
 
-	if (lua_isstring(param10)) {
-		p10str = lua_getstring(param10);
-	} else if (!lua_isnil(param10)) {
-		assert(lua_isnil(param10));
-	}
-	warning("Stub function: AddHotspot(%s, %f, %f, %f, %f, %f, %f, %f, %s, %s, %f)", lua_getstring(param1), lua_getnumber(param2), lua_getnumber(param3), lua_getnumber(param4), lua_getnumber(param5), lua_getnumber(param6), lua_getnumber(param7), lua_getnumber(param8), p9str, p10str, lua_getnumber(param11));
-
-	Hotspot *hotspot = new Hotspot(lua_getstring(param1), lua_getnumber(param2), lua_getnumber(param3), lua_getnumber(param4), lua_getnumber(param5));
+	// The seventh argument grows the hotspot for the platforms that are played
+	// with a gamepad, and the ninth and tenth place an image below it. Neither
+	// matters here.
 
 	lua_pushusertag(hotspot->getId(), hotspot->getTag());
-
 }
 
 void Lua_Remastered::RemoveHotspot() {
 	lua_Object hotspotObj = lua_getparam(1);
-	Hotspot *hotspot = Hotspot::getPool().getObject(lua_getuserdata(hotspotObj));
-	delete hotspot;
+
+	if (!lua_isuserdata(hotspotObj) || lua_tag(hotspotObj) != Hotspot::getStaticTag()) {
+		return;
+	}
+
+	delete Hotspot::getPool().getObject(lua_getuserdata(hotspotObj));
 }
 
 void Lua_Remastered::GlobalSaveResolved() {

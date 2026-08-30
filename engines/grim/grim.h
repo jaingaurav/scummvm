@@ -50,6 +50,7 @@ class LuaBase;
 class Commentary;
 class CursorManager;
 class GfxBase;
+class HotspotManager;
 
 struct ControlDescriptor {
 	const char *name;
@@ -176,6 +177,7 @@ public:
 
 	Commentary *getCommentary() { return _commentary; }
 	CursorManager *getCursorManager() { return _cursorManager; }
+	HotspotManager *getHotspotManager() { return _hotspotManager; }
 
 	Graphics::RendererType getRendererType();
 
@@ -291,6 +293,7 @@ protected:
 
 	Commentary *_commentary;
 	CursorManager *_cursorManager;
+	HotspotManager *_hotspotManager;
 
 public:
 	int _cursorX = 0;
