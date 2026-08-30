@@ -84,6 +84,7 @@ MODULE_OBJS := \
 	movie/quicktime.o \
 	movie/smush.o \
 	remastered/commentary.o \
+	remastered/cursor.o \
 	remastered/hotspot.o \
 	remastered/lua_remastered.o \
 	remastered/overlay.o \

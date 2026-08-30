@@ -48,6 +48,7 @@ class TextObject;
 class PrimitiveObject;
 class LuaBase;
 class Commentary;
+class CursorManager;
 class GfxBase;
 
 struct ControlDescriptor {
@@ -174,6 +175,7 @@ public:
 	void enableCutscene(uint32 number);
 
 	Commentary *getCommentary() { return _commentary; }
+	CursorManager *getCursorManager() { return _cursorManager; }
 
 	Graphics::RendererType getRendererType();
 
@@ -288,6 +290,7 @@ protected:
 	Common::String _saveMeta3;
 
 	Commentary *_commentary;
+	CursorManager *_cursorManager;
 
 public:
 	int _cursorX = 0;

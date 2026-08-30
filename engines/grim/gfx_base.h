@@ -95,6 +95,9 @@ public:
 	 */
 	static float getTextCanvasToGameScale() { return (float)_gameHeight / _globalHeight; }
 
+	/** The 1920x1080 the Remastered HD images are authored against. */
+	static int getGlobalWidth() { return _globalWidth; }
+
 	virtual void setupCameraFrustum(float fov, float nclip, float fclip) = 0;
 	virtual void positionCamera(const Math::Vector3d &pos, const Math::Vector3d &interest, float roll) = 0;
 	virtual void positionCamera(const Math::Vector3d &pos, const Math::Matrix4 &rot) = 0;

@@ -77,6 +77,7 @@
 #include "engines/grim/remastered/overlay.h"
 #include "engines/grim/remastered/lua_remastered.h"
 #include "engines/grim/remastered/commentary.h"
+#include "engines/grim/remastered/cursor.h"
 #include "engines/grim/imuse/imuse.h"
 #include "engines/grim/emi/sound/emisound.h"
 #include "engines/grim/lua/lua.h"
@@ -197,6 +198,7 @@ GrimEngine::GrimEngine(OSystem *syst, uint32 gameFlags, GrimGameType gameType, C
 		_saveMeta3 = "";
 	}
 	_commentary = nullptr;
+	_cursorManager = nullptr;
 }
 
 GrimEngine::~GrimEngine() {
@@ -230,6 +232,7 @@ GrimEngine::~GrimEngine() {
 
 	// Remastered:
 	delete _commentary;
+	delete _cursorManager;
 
 	ConfMan.flushToDisk();
 
@@ -389,6 +392,7 @@ Common::Error GrimEngine::run() {
 		if (g_grim->isRemastered()) {
 			// This must happen here, since we need the resource loader set up.
 			_commentary = new Commentary();
+			_cursorManager = new CursorManager();
 		}
 	} else if (getGameType() == GType_MONKEY4) {
 		g_emiSound = new EMISound(20);

@@ -26,6 +26,7 @@
 #include "engines/grim/remastered/lua_remastered.h"
 #include "engines/grim/remastered/overlay.h"
 #include "engines/grim/remastered/hotspot.h"
+#include "engines/grim/remastered/cursor.h"
 #include "engines/grim/grim.h"
 #include "engines/grim/font.h"
 #include "engines/grim/resource.h"
@@ -235,7 +236,7 @@ void Lua_Remastered::SetCursor() {
 
 	assert(lua_isnumber(param1));
 
-	warning("Stub function: SetCursor(%f)", lua_getnumber(param1));
+	g_grim->getCursorManager()->setCursor((int)lua_getnumber(param1));
 }
 
 void Lua_Remastered::GetPlatform() {
@@ -563,7 +564,7 @@ void Lua_Remastered::Save() {
 void Lua_Remastered::ShowCursor() {
 	lua_Object param1 = lua_getparam(1);
 	assert(lua_isnumber(param1));
-	warning("Stub function: ShowCursor(%f)", lua_getnumber(param1));
+	g_grim->getCursorManager()->showCursor(lua_getnumber(param1) != 0);
 }
 
 void Lua_Remastered::ReadRegistryIntValue() {
@@ -571,6 +572,14 @@ void Lua_Remastered::ReadRegistryIntValue() {
 	assert(lua_isstring(param1));
 	warning("Stub function: ReadRegistryIntValue(%s) returns nil", lua_getstring(param1));
 	lua_pushnil();
+}
+
+void Lua_Remastered::PreloadCursors() {
+	g_grim->getCursorManager()->preload();
+}
+
+void Lua_Remastered::HideMouseCursor() {
+	g_grim->getCursorManager()->showCursor(false);
 }
 
 // Stub function for builtin functions not yet implemented
@@ -585,7 +594,6 @@ static void stubError(const char *funcName) {
 #define STUB_FUNC(name) void name() { stubWarning(#name); }
 #define STUB_FUNC2(name) void name() { stubError(#name); }
 
-STUB_FUNC(Lua_Remastered::PreloadCursors)
 STUB_FUNC(Lua_Remastered::GetFindSaveGameStatus)
 STUB_FUNC(Lua_Remastered::InitiateFindSaveGames)
 STUB_FUNC(Lua_Remastered::AreAchievementsInstalled)
@@ -600,7 +608,6 @@ STUB_FUNC(Lua_Remastered::UpdateUIButtons)
 STUB_FUNC(Lua_Remastered::OverlayClearCache)
 STUB_FUNC(Lua_Remastered::LinkHotspot)
 STUB_FUNC(Lua_Remastered::UpdateHotspot)
-STUB_FUNC(Lua_Remastered::HideMouseCursor)
 STUB_FUNC(Lua_Remastered::UpdateMouseCursor)
 STUB_FUNC(Lua_Remastered::SetActorHKHackMode)
 STUB_FUNC(Lua_Remastered::CacheCurrentWalkVector)
