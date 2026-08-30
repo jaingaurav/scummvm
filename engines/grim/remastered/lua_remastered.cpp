@@ -28,6 +28,7 @@
 #include "engines/grim/remastered/hotspot.h"
 #include "engines/grim/remastered/cursor.h"
 #include "engines/grim/grim.h"
+#include "engines/grim/debug.h"
 #include "engines/grim/font.h"
 #include "engines/grim/resource.h"
 #include "engines/grim/registry.h"
@@ -198,7 +199,9 @@ static lua_Object pushHotspotEntry(lua_Object list, int index, const char *type,
  * Report every hotspot the mouse is currently over.
  *
  * The scripts call this every frame from GetActiveHotspot(), which walks the
- * table and takes the first entry it is interested in.
+ * table and takes the first entry it is interested in, so the entries have to
+ * come in the order the player would expect them: the user interface first,
+ * then the hotspots of the set.
  */
 void Lua_Remastered::QueryActiveHotspots() {
 	lua_Object param = lua_getparam(1);
@@ -213,8 +216,7 @@ void Lua_Remastered::QueryActiveHotspots() {
 
 	// The hotspots the scripts placed are the user interface. The menus only
 	// ever want those, and the game itself never wants the ones that were
-	// marked as belonging to a menu. The hotspots of the set itself are not
-	// reported yet.
+	// marked as belonging to a menu.
 	for (Hotspot *h : Hotspot::getPool()) {
 		if (h->isMenu() != (mode == kHotspotMenu)) {
 			continue;
@@ -223,6 +225,57 @@ void Lua_Remastered::QueryActiveHotspots() {
 			continue;
 		}
 		pushHotspotEntry(result, count++, "overlay", h->getName().c_str(), h->getCursor());
+	}
+
+	if (mode == kHotspotMenu) {
+		lua_pushobject(result);
+		return;
+	}
+
+	const Common::Array<SceneHotspot> &hotspots = g_grim->getHotspotManager()->getSceneHotspots();
+	for (uint i = 0; i < hotspots.size(); ++i) {
+		const SceneHotspot &h = hotspots[i];
+		// Hotspots that follow an actor need LinkHotspot(), which is not
+		// implemented yet, so their region does not mean anything.
+		if (h._type == SceneHotspot::kTypeDynamic) {
+			continue;
+		}
+		if (mode == kHotspotOnlyPath && h._type != SceneHotspot::kTypeWalk) {
+			continue;
+		}
+		if (!h.containsPoint(pos)) {
+			continue;
+		}
+
+		lua_Object entry = pushHotspotEntry(result, count++, h.getTypeName(), h._id.c_str(), h._cursor);
+
+		// The scripts walk the path of a walk hotspot themselves, one point
+		// at a time, so hand it over as a list of positions.
+		if (!h._path.empty()) {
+			static const char *const axes[3] = { "x", "y", "z" };
+			lua_Object path = lua_createtable();
+			for (uint j = 0; j < h._path.size(); ++j) {
+				lua_Object point = lua_createtable();
+				for (int k = 0; k < 3; ++k) {
+					lua_pushobject(point);
+					lua_pushstring(axes[k]);
+					lua_pushnumber(h._path[j].getValue(k));
+					lua_settable();
+				}
+				lua_pushobject(path);
+				lua_pushnumber(j);
+				lua_pushobject(point);
+				lua_settable();
+			}
+			lua_pushobject(entry);
+			lua_pushstring("path");
+			lua_pushobject(path);
+			lua_settable();
+		}
+
+		Debug::debug(Debug::Engine, "Hotspot '%s' (%s, id %s, cursor %d) is under the mouse at %d, %d",
+		             h._name.c_str(), h.getTypeName(), h._id.c_str(), h._cursor,
+		             g_grim->_cursorX, g_grim->_cursorY);
 	}
 
 	lua_pushobject(result);
