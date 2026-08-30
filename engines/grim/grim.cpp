@@ -794,6 +794,29 @@ void GrimEngine::handleDebugLoadResource() {
 		warning("Requested resource (%s) not found", buf);
 }
 
+// The Remastered draws its overlays a layer at a time, and not in the order of
+// the layer numbers. sputRender_Update asks OverlayManager::Redraw for them in
+// this order, after it has finished the scene and the actors.
+static const int kOverlayLayers[] = { 40, 1, 2, 3, 11, 12, 22, 5, 4 };
+
+void GrimEngine::drawOverlays() {
+	for (uint i = 0; i < ARRAYSIZE(kOverlayLayers); ++i) {
+		for (Overlay *p : Overlay::getPool()) {
+			if (p->getLayer() == kOverlayLayers[i])
+				p->draw();
+		}
+	}
+
+	// Anything the sequence does not name, in the order it was created.
+	for (Overlay *p : Overlay::getPool()) {
+		bool known = false;
+		for (uint i = 0; i < ARRAYSIZE(kOverlayLayers); ++i)
+			known |= (p->getLayer() == kOverlayLayers[i]);
+		if (!known)
+			p->draw();
+	}
+}
+
 void GrimEngine::drawTextObjects() {
 	for (TextObject *t : TextObject::getPool()) {
 		t->draw();
@@ -946,9 +969,6 @@ void GrimEngine::drawNormalMode() {
 		p->draw();
 	}
 
-	for (Overlay *p : Overlay::getPool()) {
-		p->draw();
-	}
 
 	_currSet->setupCamera();
 
@@ -972,6 +992,8 @@ void GrimEngine::drawNormalMode() {
 	// The overlay objects should be drawn on top of everything else,
 	// including 3D objects such as Manny and the message tube
 	_currSet->drawBitmaps(ObjectState::OBJSTATE_OVERLAY);
+
+	drawOverlays();
 }
 
 void GrimEngine::doFlip() {

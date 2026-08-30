@@ -38,6 +38,7 @@ public:
 	void draw();
 	void setPos(float x, float y) { _x = x; _y = y; }
 	void setLayer(int layer) { _layer = layer; }
+	int getLayer() const { return _layer; }
 	int getWidth() const;
 	int getHeight() const;
 

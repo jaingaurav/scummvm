@@ -107,6 +107,7 @@ public:
 	void doFlip();
 	void setFlipEnable(bool state) { _flipEnable = state; }
 	bool getFlipEnable() { return _flipEnable; }
+	void drawOverlays();
 	virtual void drawTextObjects();
 	void playIrisAnimation(Iris::Direction dir, int x, int y, int time);
 

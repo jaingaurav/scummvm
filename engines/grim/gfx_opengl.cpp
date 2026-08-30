@@ -902,6 +902,11 @@ void GfxOpenGL::drawSprite(const Sprite *sprite) {
 }
 
 void GfxOpenGL::drawOverlay(const Overlay *overlay) {
+	// The overlays are drawn once the scene is finished, so the projection is
+	// still the one the camera left behind. Put a screen space one back.
+	glMatrixMode(GL_PROJECTION);
+	glLoadIdentity();
+	glOrtho(0, _screenWidth, _screenHeight, 0, 0, 1);
 	glMatrixMode(GL_TEXTURE);
 	glLoadIdentity();
 	glMatrixMode(GL_MODELVIEW);
