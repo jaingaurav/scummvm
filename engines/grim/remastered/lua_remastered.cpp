@@ -66,13 +66,16 @@ void Lua_Remastered::GetTextObjectDimensions() {
 	lua_Object coordsObj = lua_getparam(2);
 	if (lua_isnumber(coordsObj)) {
 		int val = lua_getnumber(coordsObj);
-		warning("Stub function: GetTextObjectDimensions(%d)", val);
+		// The coordinate space to answer in. Spaces below 2 move the position,
+		// and space 0 scales the size as well; neither is converted here.
+		if (val < 2)
+			warning("Unhandled coordinate space %d in GetTextObjectDimensions", val);
 	}
 
 	if (lua_isuserdata(textObj) && lua_tag(textObj) == MKTAG('T', 'E', 'X', 'T')) {
 		TextObject *textObject = gettextobject(textObj);
-		lua_pushnumber(textObject->getWidth()); // REMASTERED HACK
-		lua_pushnumber(textObject->getBitmapHeight()); // REMASTERED HACK
+		lua_pushnumber(textObject->getBitmapWidth());
+		lua_pushnumber(textObject->getBitmapHeight());
 		// If the line is rjustified getX does us no good
 		lua_pushnumber(textObject->getLineX(0));
 		lua_pushnumber(textObject->getY());
