@@ -59,6 +59,14 @@ void StarTrekEngine::initBridge(bool b) {
 }
 
 void StarTrekEngine::loadBridge() {
+	// The Enterprise is the camera and is never drawn, but it still needs its own
+	// stats to fight with. Load them once so damage persists across bridge visits.
+	if (!_enterpriseStatsLoaded && loadR3ShipData(&_enterpriseR3, "enterpri")) {
+		_enterpriseR3.pos = Point3(0, 0, 0);
+		_enterpriseR3.matrix = initMatrix();
+		_enterpriseStatsLoaded = true;
+	}
+
 	// TODO: Check why the +1 is needed here
 	// The viewscreen's own corners. The DOS build pushes 72, 30, 247 and 102
 	// (11dc:08fc, 11dc:08fa, 11dc:08f7, 11dc:08f5), all of them inclusive, which
@@ -82,6 +90,26 @@ void StarTrekEngine::loadBridge() {
 	addBridgePlanet();
 }
 
+// The .dsc names the set of pre-rendered views, so every ship class shares this.
+// FUN_2f0d_0e49 reads it (2f0d:0ef1) and hands the ship to the display list.
+void StarTrekEngine::addBridgeShip(R3 *r3, const Common::String &shapeName, const Point3 &pos) {
+	if (!loadR3ShipData(r3, shapeName))
+		return;
+
+	r3->pos = pos;
+
+	debugC(5, kDebugSpace, "%s: hull %d, shields %d, torpedoes %d/%d, phasers %d/%d, accel %d",
+	       shapeName.c_str(), r3->systems[kR3SystemHull].charge, r3->shields[kR3SideForward].charge,
+	       r3->systems[kR3SystemPortTorpedoes].charge, r3->systems[kR3SystemStarboardTorpedoes].charge,
+	       r3->systems[kR3SystemPortPhasers].charge, r3->systems[kR3SystemStarboardPhasers].charge,
+	       r3->maxAccel);
+
+	addR3(r3);
+}
+
+void StarTrekEngine::BridgeBattle::reset() {
+	endSequence = kSeqNone;
+}
 
 // The DOS build's chapter handlers drop the one ship they spawned, guarded on its
 // type (3c13:03ea, 3cb2:057a).
@@ -249,8 +277,10 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_sound->playMidiMusicTracks(MIDITRACK_2);
 		_sound->playSoundEffectIndex(kSfxRedAlert);
 
-		// HACK: Play the end of the mock battle sequence, until the 3D code is implemented
-		_bridgeSequenceToLoad = kSeqEndMockBattle;
+		// The battle drill proper. An opposing ship goes on the viewscreen and
+		// the sequence waits there until the crew has seen it off.
+		startBattle("enterpri");
+		_battle.endSequence = kSeqEndMockBattle;
 		break;
 	case kSeqEndMockBattle:
 		if (true) {	// TODO: Check for Enterprise damage
@@ -399,9 +429,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_sound->playMidiMusicTracks(MIDITRACK_2);
 		_enterpriseState.underAttack = true;
 		startBattle("romulan");
-		// HACK: Play the end of the Romulan battle sequence, until the battle itself
-		// is implemented. The ship is on the viewscreen by now.
-		_bridgeSequenceToLoad = kSeqAfterRomulanBattle;
+		_battle.endSequence = kSeqAfterRomulanBattle;
 		break;
 	case kSeqAfterRomulanBattle:
 		removeBridgeShips();
@@ -1113,6 +1141,15 @@ void StarTrekEngine::handleBridgeEvents() {
 			// Redraw the main viewscreen before the bridge sprites go on top of it.
 			updateStarfieldAndShips(false);
 
+			// A battle holds its sequence open until the last enemy is beaten.
+			if (_battle.endSequence != kSeqNone && battleIsOver()) {
+				removeBridgeShips();
+				removeR3Projectiles();
+				_enterpriseState.underAttack = false;
+				_bridgeSequenceToLoad = _battle.endSequence;
+				_battle.endSequence = kSeqNone;
+			}
+
 			//updateMouseBitmap();
 			renderBanBelowSprites();
 			_gfx->drawAllSprites(false);
@@ -1156,11 +1193,10 @@ void StarTrekEngine::handleBridgeEvents() {
 			case Common::KEYCODE_RETURN:
 			case Common::KEYCODE_KP_ENTER:
 			case Common::KEYCODE_F1:
-				// Fire phasers
-				// TODO
+				handleBridgeMenu(kBridgeFirePhasers);
 				break;
-			case Common::KEYCODE_SPACE:	// Fire photon torpedoes
-				// TODO
+			case Common::KEYCODE_SPACE:
+				handleBridgeMenu(kBridgeFireTorpedoes);
 				break;
 			case Common::KEYCODE_v:	// Toggle between the normal bridge view and full screen view
 				// TODO
@@ -1273,11 +1309,11 @@ void StarTrekEngine::handleBridgeMenu(int menuEvent) {
 	case kBridgeKirkCommand:
 		showBridgeMenu("command", 60, 100);
 		break;
-	case kBridgeUnk1:
-		// TODO
+	case kBridgeFirePhasers:
+		fireEnterpriseWeapons(false);
 		break;
-	case kBridgeUnk2:
-		// TODO
+	case kBridgeFireTorpedoes:
+		fireEnterpriseWeapons(true);
 		break;
 	case kBridgeStarfieldFullScreen:
 		// TODO
@@ -1380,7 +1416,44 @@ void StarTrekEngine::showMissionStartEnterpriseFlyby(Common::String sequence, Co
 }
 
 void StarTrekEngine::startBattle(Common::String enemyShip) {
-	// TODO
+	if (_bridgeShipCount >= ARRAYSIZE(_bridgeShipR3))
+		return;
+
+	// It appears where the Enterprise is, up to 1024 off on each world axis at
+	// random, facing along the world's z axis (FUN_2f0d_0e49).
+	Point3 at = _enterpriseR3.pos;
+	for (int i = 0; i < 3; i++)
+		at[i] += (64 - (getRandomWord() & 0x7f)) * 16;
+	R3 *ship = &_bridgeShipR3[_bridgeShipCount];
+	addBridgeShip(ship, enemyShip, at);
+	if (ship->objectType != kR3ObjectShip)	// the description file would not load
+		return;
+
+	ship->shieldsRequested = 1;
+	ship->weaponsRequested = 1;
+	ship->retreating = 0;
+	ship->cloakPhase = 0;
+
+	_bridgeShipCount++;
+
+	_enterpriseState.underAttack = true;
+}
+
+// Ships break off at half hull; that is the Elasi pirates surrendering (3cb2:0490).
+// FUN_2f0d_043c leaves DS:0x5a set while any slot still holds a ship, and the
+// chapters close a battle on that (3ddd:03c1).
+bool StarTrekEngine::battleIsOver() {
+	if (_bridgeShipCount == 0)
+		return false;
+
+	for (int i = 0; i < _bridgeShipCount; i++) {
+		R3 *ship = &_bridgeShipR3[i];
+		if (ship->systems[kR3SystemHull].charge * 2 <= ship->systems[kR3SystemHull].maxCharge)
+			ship->retreating = 1;
+		if (ship->destroyed == 0 && ship->retreating == 0)
+			return false;
+	}
+	return true;
 }
 
 void StarTrekEngine::wrongDestinationRandomEncounter() {

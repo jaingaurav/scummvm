@@ -1277,6 +1277,56 @@ void StarTrekEngine::updateR3Repairs(R3 *ship) {
 	}
 }
 
+// FUN_2f0d_0480: locate the Enterprise, track the closing rate, fire when it is
+// inside the arc.
+void StarTrekEngine::updateR3ShipCombat(R3 *ship) {
+	if (ship->destroyed != 0 || ship->objectType != kR3ObjectShip)
+		return;
+
+	Point3 delta = _enterpriseR3.pos - ship->pos;
+	Point3 toTarget = matrixMult(ship->matrix, delta);
+
+	int32 range = delta.getDiagonal();
+	ship->closingRate = range - ship->range;
+	ship->range = range;
+
+	int16 sensorMax = ship->systems[kR3SystemSensors].maxCharge;
+	int limit = sensorMax * 3 / 4;
+	if (limit > 0 && ship->systems[kR3SystemSensors].charge < (int16)(getRandomWord() % limit)) {
+		// TODO: the DOS build falls back to a blind attack run here (2f0d:1bd5)
+		return;
+	}
+
+	if (ship->cloakActive != 0 && ship->cloakPhase != 0)
+		return;	// still cloaked, so holding fire
+
+	fireR3Weapons(ship, toTarget, &delta);
+}
+
+// The torpedo tubes and phaser banks are separate hardpoints, so FUN_11dc_1485 fires
+// a pair, subject to the charge behind each.
+void StarTrekEngine::fireEnterpriseWeapons(bool torpedoes) {
+	if (_enterpriseR3.weaponsArmed == 0)
+		return;
+
+	// Hardpoints 0-1 are the torpedo tubes and 2-3 the phaser banks, each fed by
+	// the system at the same index from kR3SystemPortTorpedoes.
+	int first = torpedoes ? 0 : 2;
+
+	// The shots go where the cursor points: its offset from the viewscreen's
+	// center at the camera's distance, turned onto the ship's axes.
+	Common::Point at = _gfx->getMousePos();
+	Point3 aim(at.x - _starfieldCenterX, _starfieldCenterY - at.y, _starfieldCameraDistance);
+	Point3 world = matrixMult(aim, _enterpriseR3.matrix);
+
+	bool fired = false;
+	for (int i = first; i < first + 2; i++)
+		fired |= fireR3Weapon(&_enterpriseR3, &_enterpriseR3.weapons[i],
+		                      &_enterpriseR3.systems[kR3SystemPortTorpedoes + i], &world);
+	if (fired)
+		_sound->playSoundEffectIndex(torpedoes ? kSfxPhotonTorpedoes : kSfxPhaser2);
+}
+
 // Per-frame update of power and repairs for every ship in the battle.
 // FUN_2f0d_043c walks the four ship blocks at DS:0xb708, 0x1ce bytes apart.
 void StarTrekEngine::updateR3Ships() {
@@ -1289,6 +1339,7 @@ void StarTrekEngine::updateR3Ships() {
 			continue;
 		updateR3Power(ship);
 		updateR3Repairs(ship);
+		updateR3ShipCombat(ship);
 	}
 }
 

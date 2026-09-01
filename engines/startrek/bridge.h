@@ -27,8 +27,8 @@ namespace StarTrek {
 enum BridgeMenuEvent {
 	kBridgeNone = -1,
 	kBridgeKirkCommand = 0,
-	kBridgeUnk1 = 1,
-	kBridgeUnk2 = 2,
+	kBridgeFirePhasers = 1,
+	kBridgeFireTorpedoes = 2,
 	kBridgeStarfieldFullScreen = 3,
 	kBridgeKirkCaptainsLog = 16,
 	kBridgeKirkTransporter = 17,

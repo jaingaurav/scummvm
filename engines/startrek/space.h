@@ -305,6 +305,9 @@ struct R3 {
 	int16 cloakActive = 0; // 0x1c4
 	int16 cloakPhase = 0; // 0x1c6: how far the cloak has faded the ship out
 	int16 power = 0; // 0x142: recomputed every frame from the engines
+	int32 range = 0; // 0x14c: distance to the ship it is fighting
+	int32 closingRate = 0; // 0x150: how fast that range is changing
+	int16 retreating = 0; // 0x1cc: set once the ship has taken enough and wants out
 	int32 thrust = 0; // 0x120: what is left over to maneuver on
 	int16 destroyed = 0; // 0x1c8: set once the hull gives out (2f0d:141d)
 	int16 explosionFrame = 0; // 0x1ca: counts the destruction sequence (2f0d:1426)

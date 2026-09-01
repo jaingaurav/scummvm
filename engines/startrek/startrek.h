@@ -267,6 +267,7 @@ private:
 	void showBridgeScreenTalkerWithMessages(Common::String texts[], Common::String talkerHeader, Common::String talkerId, bool removeTalker = true);
 	void showMissionStartEnterpriseFlyby(Common::String sequence, Common::String name);
 	void startBattle(Common::String enemyShip);
+	bool battleIsOver();
 	void wrongDestinationRandomEncounter();
 	void bridgeCrewAction(int crewId);
 	void contactTargetAction();
@@ -354,6 +355,8 @@ private:
 
 	// Space combat
 	bool loadR3ShipData(R3 *r3, const Common::String &shapeName);
+	void updateR3ShipCombat(R3 *ship);
+	void fireEnterpriseWeapons(bool torpedoes);
 	void updateR3Power(R3 *ship);
 	int findR3HitSide(const Point3 &local);
 	bool damageR3SystemsFromSide(R3 *ship, int side, int16 damage);
@@ -379,6 +382,7 @@ private:
 	void addBridgePlanet();
 	void setBridgePlanetSurface(int16 seed, int16 planetClass);
 	void chooseBridgePlanetSurface(int planet);
+	void addBridgeShip(R3 *r3, const Common::String &shapeName, const Point3 &pos);
 	void removeBridgeShips();
 	void freeR3ShapeView(R3 *r3);
 	void renderR3Planet(R3 *r3);
@@ -811,6 +815,12 @@ public:
 	R3 _r3Projectiles[32]; // every shot in flight, from either side
 	R3 *_r3LastTargetHit;
 	int _bridgeRepairTarget;
+	// The battle in progress on the bridge.
+	struct BridgeBattle {
+		int endSequence;
+		void reset();
+	} _battle;
+	bool _enterpriseStatsLoaded;
 	R3 _bridgePlanetR3;
 	R3 _bridgeShipR3[3];
 	int _bridgeShipCount;
