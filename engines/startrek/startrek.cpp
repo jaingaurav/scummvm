@@ -55,6 +55,7 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 	_redshirtActor(&_actorList[3]),
 	_sineTable(1024),
 	_cosineTable(1024) {
+	initR3AngleTables();
 
 	if (getPlatform() == Common::kPlatformAmiga)
 		error("Amiga versions of Star Trek: 25th Anniversary are not yet supported");

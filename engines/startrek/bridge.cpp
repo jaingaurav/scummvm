@@ -60,7 +60,11 @@ void StarTrekEngine::initBridge(bool b) {
 
 void StarTrekEngine::loadBridge() {
 	// TODO: Check why the +1 is needed here
-	initStarfield(72 + 1, 30, 247 + 1, 102, 0);
+	// The viewscreen's own corners. The DOS build pushes 72, 30, 247 and 102
+	// (11dc:08fc, 11dc:08fa, 11dc:08f7, 11dc:08f5), all of them inclusive, which
+	// puts its projection centre at (72 + 247) / 2 = 159 (1972:002e). The +1 is
+	// upstream's and moves that centre a pixel right.
+	initStarfield(72 + 1, 30, 247 + 1, 102, BRIDGE_VIEW_HALF_ANGLE);
 
 	_gfx->setBackgroundImage("bridge");
 	_gfx->loadPri("bridge");

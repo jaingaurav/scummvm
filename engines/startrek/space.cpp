@@ -29,8 +29,27 @@ void StarTrekEngine::initStarfieldPosition() {
 	_someMatrix = initMatrix();
 }
 
-void StarTrekEngine::initStarfield(int16 x, int16 y, int16 width, int16 height, int16 arg8) {
-	// TODO: finish
+// Fixed14's scale, which the DOS build keeps as a double at DS:0x3044.
+#define FIXED14_ONE (1 << 14)
+
+// The DOS build fills both tables at startup (2407:0004), adding the step at
+// DS:0x303c to an accumulator rather than multiplying an index (2407:002b), and
+// scaling through ftol, which truncates. Both details are load bearing.
+void StarTrekEngine::initR3AngleTables() {
+	const double step = 0.00613592315234375;	// DS:0x303c
+	double angle = 0.0;
+	for (int i = 0; i <= EIGHTH_TURN; i++, angle += step)
+		_r3TanTable[i] = (int16)(tan(angle) * FIXED14_ONE);
+
+	angle = 0.0;
+	for (int i = 0; i <= QUARTER_TURN; i++, angle += step)
+		_r3CosTable[i] = (int16)(cos(angle) * FIXED14_ONE);
+}
+
+
+// FUN_1972_0028 keeps the center (DS:0xd776) and the half extents (DS:0x8adc) as well
+// as the rect.
+void StarTrekEngine::initStarfield(int16 x, int16 y, int16 width, int16 height, int16 viewHalfAngle) {
 	_starfieldCenterX = (x + width) / 2;
 	_starfieldCenterY = (y + height) / 2;
 	_starfieldHalfWidth = (width - x + 1) / 2;
@@ -45,7 +64,13 @@ void StarTrekEngine::initStarfield(int16 x, int16 y, int16 width, int16 height, 
 		_starList[i].active = false;
 		_starList[i].pos = Point3(0, 0, 0);
 	}
-	_starfieldCameraDistance = 150;
+	// How far the camera has to sit from the viewport for it to cover the half angle
+	// asked for. The DOS build reads the tangent without a bounds check (2407:03a3)
+	// and divides by it (3a22:0227), so keeping the angle in range is the caller's
+	// job.
+	assert(viewHalfAngle > 0 && viewHalfAngle <= EIGHTH_TURN);
+	_starfieldCameraDistance = (int16)(((int32)_starfieldHalfWidth << 14) / _r3TanTable[viewHalfAngle]);
+
 	_flt_50898 = 50.0;
 }
 

@@ -184,6 +184,27 @@ struct R3 {
 	double field98; // 0x98
 };
 
+// Angles are measured in units of 0x400 to the full turn, and ratios are Fixed14.
+// The tables built at 2407:0004 are sized to match: 0x101 cosines, 0x81 tangents.
+#define FULL_TURN 0x400
+#define HALF_TURN (FULL_TURN / 2)
+#define QUARTER_TURN (FULL_TURN / 4)
+#define EIGHTH_TURN (FULL_TURN / 8)
+
+// An angle in those units as radians, for the trig the port does in floating point.
+double r3Radians(int32 units);
+
+// How much of the sky a starfield covers, as a half angle: a half turn over the
+// magnification at DS:0x66, divided at each call site (11dc:08f0 for the bridge
+// viewscreen, 11dc:0877 for the full screen one). DS:0x66 is a variable and not a
+// constant: it starts at 6, 11dc:26fd puts 4 in it when the tactical view takes the
+// whole screen and 11dc:2727 puts 6 back when it gives it up, and the '.' and ','
+// keys move it between 4 and 8 (11dc:1a36, 11dc:1a09) and rebuild the current
+// viewport (11dc:1a68). These two are those defaults, 30 and 45 degrees; the
+// magnification keys are still a TODO in the bridge key handler.
+#define BRIDGE_VIEW_HALF_ANGLE (HALF_TURN / 6)
+#define FULL_SCREEN_VIEW_HALF_ANGLE (HALF_TURN / 4)
+
 // Maximum number of stars visible at once in the starfields
 #define NUM_STARS 16
 

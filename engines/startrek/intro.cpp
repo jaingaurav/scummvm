@@ -30,7 +30,8 @@ void StarTrekEngine::playIntro() {
 	_frameIndex = 0;
 
 	initStarfieldPosition();
-	initStarfield(10, 20, 309, 169, 128);
+	// The intro's own corners and half angle, pushed at 2c64:003c.
+	initStarfield(10, 20, 309, 169, EIGHTH_TURN);
 
 	initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
 

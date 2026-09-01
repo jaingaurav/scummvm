@@ -351,7 +351,7 @@ private:
 
 	// space.cpp (pseudo-3d)
 	void initStarfieldPosition();
-	void initStarfield(int16 x, int16 y, int16 width, int16 height, int16 arg8);
+	void initStarfield(int16 x, int16 y, int16 width, int16 height, int16 viewHalfAngle);
 	void addR3(R3 *r3);
 	void delR3(R3 *r3);
 	void clearStarfieldPixels();
@@ -359,6 +359,7 @@ private:
 	void updateStarfieldAndShips(bool arg0);
 	R3 *placeR3InView(R3 *r3);
 	void drawR3Shape(R3 *r3);
+	void initR3AngleTables();
 	bool isR3InView(R3 *r3);
 
 	Point3 constructPoint3ForStarfield(int16 x, int16 y, int16 z);
@@ -775,6 +776,8 @@ public:
 	Sprite _starfieldSprite;
 	Star _starList[NUM_STARS];
 	Point3 _starfieldPosition;
+	int16 _r3TanTable[EIGHTH_TURN + 1];		// Fixed14 tangent, zero to an eighth turn
+	int16 _r3CosTable[QUARTER_TURN + 1];		// Fixed14 cosine, zero to a quarter turn
 	int32 _starfieldCameraDistance;	// how far the camera sits from the viewport
 	int16 _starfieldCenterX, _starfieldCenterY;
 	int16 _starfieldHalfWidth, _starfieldHalfHeight;
