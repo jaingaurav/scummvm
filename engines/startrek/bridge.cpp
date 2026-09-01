@@ -778,7 +778,7 @@ void StarTrekEngine::bridgeCrewAction(int crewId) {
 		}
 		break;
 	case kBridgeTalkerKirk:
-		if (_enterpriseState.shields) {
+		if (_enterpriseR3.shieldsRequested != 0) {
 			showTextboxBridge(kBridgeTalkerSulu, shieldsUpText);
 		} else if (!_enterpriseState.inOrbit) {
 			showTextboxBridge(kBridgeTalkerSulu, notInOrbitText);
@@ -1294,15 +1294,15 @@ void StarTrekEngine::handleBridgeMenu(int menuEvent) {
 		bridgeCrewAction(kBridgeTalkerSulu);
 		break;
 	case kBridgeSuluShields: // Sulu, shields
-		_enterpriseState.shields = !_enterpriseState.shields;
-		showTextboxBridge(kBridgeTalkerSulu, _enterpriseState.shields ? raiseShieldsText : lowerShieldsText);
+		_enterpriseR3.shieldsRequested = !_enterpriseR3.shieldsRequested;
+		showTextboxBridge(kBridgeTalkerSulu, _enterpriseR3.shieldsRequested ? raiseShieldsText : lowerShieldsText);
 		break;
 	case kBridgeChekovNavigation: // Chekov, navigation
 		bridgeCrewAction(kBridgeTalkerChekov);
 		break;
 	case kBridgeChekovWeapons: // Chekov, weapons
-		_enterpriseState.weapons = !_enterpriseState.weapons;
-		showTextboxBridge(kBridgeTalkerChekov, _enterpriseState.weapons ? armWeaponsText : disarmWeaponsText);
+		_enterpriseR3.weaponsRequested = !_enterpriseR3.weaponsRequested;
+		showTextboxBridge(kBridgeTalkerChekov, _enterpriseR3.weaponsRequested ? armWeaponsText : disarmWeaponsText);
 		setBridgeMouseCursor();
 		break;
 	case kBridgeChekovRepairShields:

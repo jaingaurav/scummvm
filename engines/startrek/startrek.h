@@ -215,15 +215,11 @@ struct ComputerTopic {
 };
 
 struct EnterpriseState {
-	bool shields;
-	bool weapons;
 	bool underAttack;
 	bool inOrbit;
 	bool targetAnalysis;
 
 	EnterpriseState() {
-		shields = false;
-		weapons = false;
 		underAttack = false;
 		inOrbit = false;
 		targetAnalysis = false;
@@ -353,10 +349,12 @@ private:
 	void initStarfieldPosition();
 	void initStarfield(int16 x, int16 y, int16 width, int16 height, int16 viewHalfAngle);
 	void addR3(R3 *r3);
+	bool hasR3(R3 *r3);
 	void delR3(R3 *r3);
 
 	// Space combat
 	bool loadR3ShipData(R3 *r3, const Common::String &shapeName);
+	void updateR3Power(R3 *ship);
 	int findR3HitSide(const Point3 &local);
 	bool damageR3SystemsFromSide(R3 *ship, int side, int16 damage);
 	void damageR3Ship(R3 *ship, R3 *shot);

@@ -22,7 +22,13 @@
 #include "startrek/resource.h"
 #include "startrek/startrek.h"
 
+#include "common/algorithm.h"
+
 namespace StarTrek {
+
+double r3Radians(int32 units) {
+	return units * 2.0 * M_PI / FULL_TURN;
+}
 
 void StarTrekEngine::initStarfieldPosition() {
 	_starfieldPosition = Point3(0, 0, 0);
@@ -72,6 +78,11 @@ void StarTrekEngine::initStarfield(int16 x, int16 y, int16 width, int16 height, 
 	_starfieldCameraDistance = (int16)(((int32)_starfieldHalfWidth << 14) / _r3TanTable[viewHalfAngle]);
 
 	_flt_50898 = 50.0;
+}
+
+// Port side: the DOS build guards its DelR3 on the object's own type (11dc:393d).
+bool StarTrekEngine::hasR3(R3 *r3) {
+	return Common::find(_r3List, _r3List + NUM_SPACE_OBJECTS, r3) != _r3List + NUM_SPACE_OBJECTS;
 }
 
 void StarTrekEngine::addR3(R3 *r3) {
@@ -1145,6 +1156,71 @@ static int32 r3ShipParam32(const R3 *ship, int offset) {
 	return (int32)(low | (high << 16));
 }
 
+// Power drawn per frame by each subsystem a ship can switch on: shields ten
+// (2f0d:1101), a cloak twenty (2f0d:1173), weapons ten (2f0d:11cc), and 0x46 buys
+// full thrust (2f0d:1231).
+#define SHIELD_POWER 10
+#define WEAPON_POWER 10
+#define CLOAK_POWER 20
+#define FULL_THRUST_POWER 0x46
+
+// Power comes from the impulse engines and both warp nacelles (2f0d:10a6).
+// Unaffordable requests are dropped and the remainder becomes thrust.
+void StarTrekEngine::updateR3Power(R3 *ship) {
+	ship->power = ship->systems[kR3SystemImpulseEngines].charge
+	            + ship->systems[kR3SystemPortWarpEngine].charge
+	            + ship->systems[kR3SystemStarboardWarpEngine].charge;
+
+	if (ship->shieldsRequested == 0) {
+		ship->shieldsUp = 0;
+	} else if (ship->power < SHIELD_POWER) {
+		if (ship->shieldsUp != 0) {
+			// TODO: the DOS build announces this on the bridge
+			ship->shieldsUp = 0;
+		}
+	} else {
+		ship->power -= SHIELD_POWER;
+		ship->shieldsUp = 1;
+	}
+
+	if (ship->cloakRequested == 0 || ship->power < CLOAK_POWER) {
+		ship->cloakActive = 0;
+	} else {
+		if (ship->cloakActive == 0)
+			ship->cloakPhase = 0;
+		ship->power -= CLOAK_POWER;
+		ship->cloakActive = 1;
+	}
+
+	if (ship->weaponsRequested == 0) {
+		ship->weaponsArmed = 0;
+	} else if (ship->power < WEAPON_POWER) {
+		if (ship->weaponsArmed != 0) {
+			// TODO: the DOS build announces this on the bridge
+			ship->weaponsArmed = 0;
+		}
+	} else {
+		ship->power -= WEAPON_POWER;
+		ship->weaponsArmed = 1;
+	}
+
+	// Whatever remains goes to the engines; a full 0x46 buys top thrust, and less buys
+	// proportionally less. FUN_2f0d_109d takes the cost signed, so backing up refunds
+	// power (2f0d:12dc).
+	int32 maxThrust = r3ShipParam32(ship, kR3ParamMaxThrust);
+	int32 wantThrust = r3ShipParam32(ship, kR3ParamWantThrust);
+	int16 spare = MIN<int16>(ship->power, FULL_THRUST_POWER);
+
+	int32 needed = maxThrust ? (int32)(((int64)wantThrust * FULL_THRUST_POWER) / maxThrust) : 0;
+	if (spare < needed) {
+		ship->thrust = (int32)(((int64)maxThrust * spare) / FULL_THRUST_POWER);
+		ship->power -= spare;
+	} else {
+		ship->thrust = wantThrust;
+		ship->power -= (int16)needed;
+	}
+}
+
 // Shield and system strengths, performance block and the four hardpoints, in the
 // order the DOS build scatters them into the ship structure. Ship classes differ
 // only by this file. Returns false if the file is missing or short. The same read
@@ -1499,6 +1575,20 @@ void StarTrekEngine::damageR3Ship(R3 *ship, R3 *shot) {
 	if (damageR3SystemsFromSide(ship, side, damage) && ship->destroyed == 0) {
 		ship->destroyed = 1;
 		ship->explosionFrame = -1;
+		ship->cloakRequested = 0;
+		ship->cloakActive = 0;
+
+		// The Enterprise flies as the camera and is off the list; put it on so its
+		// explosion plays and the game ends through the same path as any ship, with
+		// the camera swung out to one side to watch: FUN_11dc_042c turns a copy of
+		// her matrix by 64 of 1024 (11dc:04d0) and offsets by DS:0x013e (11dc:04e0).
+		if (ship == &_enterpriseR3) {
+			ship->speed = Point3_Short(0, 0, 0);
+			_someMatrix = initSpeedMatrixForXZMovement(Angle(r3Radians(0x40)), ship->matrix);
+			_starfieldPosition = ship->pos + matrixMult(Point3(-150, 50, -500), _someMatrix);
+			if (!hasR3(ship))
+				addR3(ship);
+		}
 	}
 }
 

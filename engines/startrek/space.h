@@ -287,7 +287,16 @@ struct R3 {
 	R3Weapon weapons[4]; // 0x15c, fed by systems[kR3SystemPortTorpedoes + i]
 	R3System shields[NUM_R3_SIDES]; // 0xa0, indexed by R3Side
 	R3System systems[kR3NumSystems]; // 0xc4
+	// What the crew asked for, and what the ship can actually sustain on the
+	// power it has. The second of each pair is what the rest of the code reads.
+	int16 shieldsRequested = 0; // 0x144
 	int16 shieldsUp = 0; // 0x146: with these down a hit goes straight to the systems
+	int16 weaponsRequested = 0; // 0x148
+	int16 cloakRequested = 0; // 0x1c2
+	int16 cloakActive = 0; // 0x1c4
+	int16 cloakPhase = 0; // 0x1c6: how far the cloak has faded the ship out
+	int16 power = 0; // 0x142: recomputed every frame from the engines
+	int32 thrust = 0; // 0x120: what is left over to maneuver on
 	int16 destroyed = 0; // 0x1c8: set once the hull gives out (2f0d:141d)
 	int16 explosionFrame = 0; // 0x1ca: counts the destruction sequence (2f0d:1426)
 	// Ship performance, 0x100 to 0x141, read from the .dsc as one block. Only part is
