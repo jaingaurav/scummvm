@@ -363,6 +363,8 @@ private:
 	bool r3ProjectileHits(R3 *shot, R3 *ship);
 	void turnR3ProjectileIntoHit(R3 *shot, R3 *ship);
 	void updateR3Projectile(R3 *shot);
+	void updateR3Ships();
+	void updateR3Repairs(R3 *ship);
 	void setR3Velocity(R3 *r3, int32 speed);
 	void removeR3Projectiles();
 	void clearStarfieldPixels();
@@ -808,6 +810,7 @@ public:
 	R3 _enterpriseR3;
 	R3 _r3Projectiles[32]; // every shot in flight, from either side
 	R3 *_r3LastTargetHit;
+	int _bridgeRepairTarget;
 	R3 _bridgePlanetR3;
 	R3 _bridgeShipR3[3];
 	int _bridgeShipCount;

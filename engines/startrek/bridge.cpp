@@ -1241,6 +1241,23 @@ void StarTrekEngine::handleBridgeEvents() {
 	}
 }
 
+// What each repair order sets the damage control parties on. One order covers the
+// impulse engines and both warp nacelles. The DOS build has no table either: menu ids
+// 0x70 to 0x76 reach seven stubs at 11dc:2576 to 11dc:25c5, each pushing one of
+// 0x7fff, 4, 2, 6, 1, 0, 7 in this order.
+static const struct {
+	int menu;
+	int target;
+} repairOrders[] = {
+	{ kBridgeChekovRepairShields, kR3RepairShields },
+	{ kBridgeChekovRepairPhasers, kR3SystemPortPhasers },
+	{ kBridgeChekovRepairPhotonTorpedoes, kR3SystemPortTorpedoes },
+	{ kBridgeChekovRepairSensors, kR3SystemSensors },
+	{ kBridgeChekovRepairBridge, kR3SystemBridge },
+	{ kBridgeChekovRepairHull, kR3SystemHull },
+	{ kBridgeChekovRepairWarpDrives, kR3SystemImpulseEngines },
+};
+
 void StarTrekEngine::handleBridgeMenu(int menuEvent) {
 	const char *raiseShieldsText = "#BRID\\B_340#Raising shields.";
 	const char *lowerShieldsText = "#BRID\\B_337#Lowering shields, Captain.";
@@ -1312,7 +1329,9 @@ void StarTrekEngine::handleBridgeMenu(int menuEvent) {
 	case kBridgeChekovRepairBridge:
 	case kBridgeChekovRepairHull:
 	case kBridgeChekovRepairWarpDrives:
-		// TODO: Repair ship part (-1, 4, 2, 6, 1, 0, 7)
+		for (int i = 0; i < ARRAYSIZE(repairOrders); i++)
+			if (repairOrders[i].menu == menuEvent)
+				_bridgeRepairTarget = repairOrders[i].target;
 		showTextboxBridge(kBridgeTalkerScotty, ayeSirText);
 		break;
 	case kBridgeSuluTargetAnalysis: // Chekov, target analysis

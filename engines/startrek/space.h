@@ -196,6 +196,15 @@ enum R3SystemType {
 // apart (2f0d:1351, 2f0d:1359).
 #define NUM_R3_SIDES 6
 
+// What the damage control parties were last assigned to. A value below kR3NumSystems
+// names a single system and kR3RepairShields covers all six facings, both as the DOS
+// build pushes them (11dc:2576). kR3RepairNone is ours: the DOS build has no idle
+// value because it never clears the order.
+enum R3RepairTarget {
+	kR3RepairNone = -1,
+	kR3RepairShields = 0x7fff
+};
+
 // One system (0xc4 in the DOS build, ten in a row: 2f0d:1854, 2f0d:185f) or one
 // shield facing (0xa0, six); they share a layout. A bank will not fire below half
 // charge (2f0d:0016, 2f0d:001b) and its maxCharge doubles as the damage its

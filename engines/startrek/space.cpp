@@ -191,6 +191,8 @@ void StarTrekEngine::updateStarfieldAndShips(bool arg0) {
 	clearStarfieldPixels();
 	drawStarfield();
 
+	updateR3Ships();
+
 	int numObjects = 0;
 	for (int i = 0; i < NUM_SPACE_OBJECTS; i++) {
 		R3 *r3 = _r3List[i];
@@ -1218,6 +1220,75 @@ void StarTrekEngine::updateR3Power(R3 *ship) {
 	} else {
 		ship->thrust = wantThrust;
 		ship->power -= (int16)needed;
+	}
+}
+
+// FUN_2f0d_195d. Shields and systems regain a point every 32 frames. The Enterprise's
+// assigned system gains a second in the same tick, and the assignment clears when whole.
+void StarTrekEngine::updateR3Repairs(R3 *ship) {
+	// Every 32nd tick, on the 7th (2f0d:196a).
+	if ((_frameIndex & 0x1f) != 7)
+		return;
+
+	for (int i = 0; i < NUM_R3_SIDES; i++)
+		ship->shields[i].charge = MIN<int16>(ship->shields[i].charge + 1, ship->shields[i].maxCharge);
+	for (int i = 0; i < kR3NumSystems; i++)
+		ship->systems[i].charge = MIN<int16>(ship->systems[i].charge + 1, ship->systems[i].maxCharge);
+
+	if (ship != &_enterpriseR3 || _bridgeRepairTarget == kR3RepairNone)
+		return;
+
+	// A repair order covers a run of neighboring parts: both torpedo banks
+	// together, both phaser banks, all three engines, or every shield facing.
+	R3System *parts;
+	int count;
+	if (_bridgeRepairTarget == kR3RepairShields) {
+		parts = ship->shields;
+		count = NUM_R3_SIDES;
+	} else {
+		parts = &ship->systems[_bridgeRepairTarget];
+		switch (_bridgeRepairTarget) {
+		case kR3SystemPortTorpedoes:
+		case kR3SystemPortPhasers:
+			count = 2;
+			break;
+		case kR3SystemImpulseEngines:
+			count = 3;
+			break;
+		default:
+			count = 1;
+			break;
+		}
+	}
+
+	int stillBroken = 0;
+	for (int i = 0; i < count; i++) {
+		if (parts[i].charge < parts[i].maxCharge)
+			parts[i].charge = MIN<int16>(parts[i].charge + 1, parts[i].maxCharge);
+		// Counted after the repair, so the part finished on this tick is not still
+		// broken and the order clears the moment the work is done.
+		if (parts[i].charge < parts[i].maxCharge)
+			stillBroken++;
+	}
+
+	if (stillBroken == 0) {
+		// TODO: the DOS build has Scotty report the repair finished
+		_bridgeRepairTarget = kR3RepairNone;
+	}
+}
+
+// Per-frame update of power and repairs for every ship in the battle.
+// FUN_2f0d_043c walks the four ship blocks at DS:0xb708, 0x1ce bytes apart.
+void StarTrekEngine::updateR3Ships() {
+	updateR3Power(&_enterpriseR3);
+	updateR3Repairs(&_enterpriseR3);
+
+	for (int i = 0; i < _bridgeShipCount; i++) {
+		R3 *ship = &_bridgeShipR3[i];
+		if (ship->objectType != kR3ObjectShip || ship->destroyed != 0)
+			continue;
+		updateR3Power(ship);
+		updateR3Repairs(ship);
 	}
 }
 
