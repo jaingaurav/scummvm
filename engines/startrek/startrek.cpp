@@ -57,6 +57,7 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 	_planetTexture(nullptr),
 	_planetData(nullptr),
 	_planetTextureKey(-1),
+	_bridgeShipCount(0),
 	_sineTable(1024),
 	_cosineTable(1024) {
 	initR3AngleTables();

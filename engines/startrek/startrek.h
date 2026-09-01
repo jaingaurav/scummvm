@@ -363,6 +363,10 @@ private:
 	int32 r3Atan2(int32 x, int32 z);
 	int32 r3Acos(int32 ratio);
 	void loadR3ShapeView(R3 *r3);
+	void addBridgePlanet();
+	void setBridgePlanetSurface(int16 seed, int16 planetClass);
+	void chooseBridgePlanetSurface(int planet);
+	void removeBridgeShips();
 	void freeR3ShapeView(R3 *r3);
 	void renderR3Planet(R3 *r3);
 	bool isR3InView(R3 *r3);
@@ -791,6 +795,9 @@ public:
 	int16 _starfieldHalfWidth, _starfieldHalfHeight;
 	Common::Rect _starfieldRect;
 	R3 _enterpriseR3;
+	R3 _bridgePlanetR3;
+	R3 _bridgeShipR3[3];
+	int _bridgeShipCount;
 	R3 *_r3List[NUM_SPACE_OBJECTS];
 	R3 *_orderedR3List[NUM_SPACE_OBJECTS];
 	Matrix _starPositionMatrix;

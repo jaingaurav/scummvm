@@ -75,12 +75,87 @@ void StarTrekEngine::loadBridge() {
 
 	//sub_1312C();	// TODO
 
-	// TODO
-	//initStarfieldSprite();
-	//initStarfieldSprite();
-	//initStarfieldSprite();
-	//initStarfieldSprite();
-	//initStarfieldSprite();
+	// Reserve the viewscreen area. The sprite itself is never drawn; the starfield
+	// and any ships are rendered into the background underneath it.
+	initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
+
+	addBridgePlanet();
+}
+
+
+// The DOS build's chapter handlers drop the one ship they spawned, guarded on its
+// type (3c13:03ea, 3cb2:057a).
+void StarTrekEngine::removeBridgeShips() {
+	for (int i = 0; i < _bridgeShipCount; i++)
+		delR3(&_bridgeShipR3[i]);
+	_bridgeShipCount = 0;
+}
+
+// Seeds and classes of the twenty systems' planets, in the order of the Planet
+// enum, from FUN_3383_0008.
+static const struct {
+	int16 seed, planetClass;
+} bridgePlanetSurfaces[] = {
+	{ 0x1c5,  6 },	//  0 Centurius
+	{ 0x125, 10 },	//  1 Cameron's Star
+	{ 0x205, 11 },	//  2 Ark 7
+	{ 0x13e, 12 },	//  3 Harlequin
+	{ 0x39c, 18 },	//  4 Harrapa
+	{ 0x155,  7 },	//  5 Elasi Prime
+	{ 0x358,  8 },	//  6 Digifal
+	{ 0x087,  0 },	//  7 Strahkeer
+	{ 0x188, 14 },	//  8 Hrakkour
+	{ 0x283, 13 },	//  9 Tri-Rho Nautica
+	{ 0x340, 12 },	// 10 Shiva Omicron
+	{ 0x155, 11 },	// 11 Alpha Proxima
+	{ 0x347, 10 },	// 12 Omega Maelstrom
+	{ 0x3a4,  7 },	// 13 Argos IV
+	{ 0x285, 14 },	// 14 Beta Myamid
+	{ 0x0ea, 15 },	// 15 Sirius
+	{ 0x155, 16 },	// 16 Sigma Zhukova
+	{ 0x373, 17 },	// 17 Castor
+	{ 0x2f0,  9 },	// 18 Pollux
+	{ 0x0ea,  9 },	// 19 Christgen
+};
+
+// There is one planet, listed for as long as the bridge is up and drawn whenever
+// it is in view. The DOS build creates it at startup (FUN_2d4b_0c65) and only ever
+// changes its surface.
+void StarTrekEngine::addBridgePlanet() {
+	_bridgePlanetR3 = R3();
+	_bridgePlanetR3.matrix = initMatrix();
+	_bridgePlanetR3.pos = Point3(0, 0, 15300);
+	_bridgePlanetR3.objectType = kR3ObjectPlanet;
+	_bridgePlanetR3.planetRadius = 500;
+	_bridgePlanetR3.boundRadius = _bridgePlanetR3.planetRadius * 11;
+	addR3(&_bridgePlanetR3);
+
+	// Only before a course is set is there no system to draw; anywhere else, named
+	// or not, chooseBridgePlanetSurface() picks the right one.
+	if (_currentPlanet == kPlanetNone)
+		setBridgePlanetSurface(0x2ca, 10);
+	else
+		chooseBridgePlanetSurface(_currentPlanet);
+}
+
+// The surface half of FUN_2d4b_0d7c (2d4b:0de1 the seed, 2d4b:0deb the class).
+void StarTrekEngine::setBridgePlanetSurface(int16 seed, int16 planetClass) {
+	_bridgePlanetR3.planetSeed = seed;
+	_bridgePlanetR3.planetClass = planetClass;
+}
+
+// A system's planet always looks the same (FUN_3383_0008); anywhere else one is
+// drawn at random from the frame counter (FUN_2d4b_0d14).
+void StarTrekEngine::chooseBridgePlanetSurface(int planet) {
+	if (planet >= 0 && planet < ARRAYSIZE(bridgePlanetSurfaces)) {
+		setBridgePlanetSurface(bridgePlanetSurfaces[planet].seed, bridgePlanetSurfaces[planet].planetClass);
+		return;
+	}
+
+	_planetRandom.setSeed(_frameIndex);
+	int16 seed = (int16)_planetRandom.getRandomNumber(999);
+	int16 planetClass = (int16)(_planetRandom.getRandomNumber(15) + 6);
+	setBridgePlanetSurface(seed, planetClass);
 }
 
 void StarTrekEngine::loadBridgeActors() {
@@ -250,6 +325,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_enterpriseState.underAttack = true;
 		_sound->playMidiMusicTracks(MIDITRACK_2);
 		startBattle("orion"); // Elasi Pirate battle
+		removeBridgeShips();
 		_enterpriseState.underAttack = false;
 		_sound->playMidiMusicTracks(MIDITRACK_3);
 		showTextboxBridge(kBridgeTalkerChekov, 14);	// Captain they are fleeing!
@@ -322,10 +398,13 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		showTextboxBridge(kBridgeTalkerSpock, 10);
 		_sound->playMidiMusicTracks(MIDITRACK_2);
 		_enterpriseState.underAttack = true;
-		// HACK: Play the end of the Romulan battle sequence, until the 3D code is implemented
+		startBattle("romulan");
+		// HACK: Play the end of the Romulan battle sequence, until the battle itself
+		// is implemented. The ship is on the viewscreen by now.
 		_bridgeSequenceToLoad = kSeqAfterRomulanBattle;
 		break;
 	case kSeqAfterRomulanBattle:
+		removeBridgeShips();
 		_enterpriseState.underAttack = false;
 		showTextboxBridge(kBridgeTalkerSpock, 11);	// They activated a self-destruct device...
 		showTextboxBridge(kBridgeTalkerSulu, 12);	// Resuming course to ARK7, Captain
@@ -381,6 +460,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_sound->playMidiMusicTracks(MIDITRACK_2);
 		startBattle("orion");	// Pirate Ship 1
 		startBattle("orion");	// Pirate Ship 2
+		removeBridgeShips();
 		_enterpriseState.underAttack = false;
 		showTextboxBridge(kBridgeTalkerSpock, 8);	// The ion trail of the scout ship leads to the Harrapan system, Captain
 		showTextboxBridge(kBridgeTalkerUhura, 9);
@@ -937,6 +1017,9 @@ void StarTrekEngine::showBridgeScreenTalkerWithMessages(Common::String texts[], 
 	else if (talkerId == "mudd")
 		_sound->playMidiMusicTracks(MIDITRACK_17);
 
+	// The viewscreen is cleared before the talker goes on it (FUN_11dc_28d1).
+	clearStarfieldPixels();
+
 	// The DOS build anchors it at 72,30, priority 13 (11dc:29b8) and passes the same
 	// 72,30 to the animation loader unadjusted (11dc:29ce, 11dc:29cc).
 	_starfieldSprite.setBitmap(new Bitmap(_resource->loadBitmapFile(talkerId)));
@@ -984,6 +1067,11 @@ void StarTrekEngine::bridgeLeftClick() {
 }
 
 void StarTrekEngine::cleanupBridge() {
+	// Drop the viewscreen planet and any ships, otherwise the object list keeps
+	// pointing at them after the bridge has been torn down.
+	delR3(&_bridgePlanetR3);
+	removeBridgeShips();
+
 	// TODO: the DOS build finishes tearing the screen down here, and which way it
 	// goes depends on the flag cleared above: 11dc:0b8b branches on DS:0x54, so with
 	// the starfield on the whole screen it only drops the starfield sprite
@@ -1021,6 +1109,9 @@ void StarTrekEngine::handleBridgeEvents() {
 		switch (event.type) {
 		case TREKEVENT_TICK:
 			updateActorAnimations();
+
+			// Redraw the main viewscreen before the bridge sprites go on top of it.
+			updateStarfieldAndShips(false);
 
 			//updateMouseBitmap();
 			renderBanBelowSprites();
@@ -1305,7 +1396,6 @@ void StarTrekEngine::orbitPlanet() {
 	const char *enteringOrbitText = "#BRID\\B_333#Entering standard orbit.";
 	const char *leavingOrbitText = "#BRID\\B_335#Leaving orbit.";
 
-	// TODO: Show starfield
 	// TODO: Warp to planet, if needed
 	// TODO: Update sprites
 
