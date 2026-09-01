@@ -33,13 +33,13 @@ void StarTrekEngine::initStarfield(int16 x, int16 y, int16 width, int16 height, 
 	// TODO: finish
 	_starfieldXVar1 = (x + width) / 2;
 	_starfieldYVar1 = (y + height) / 2;
-	_starfieldXVar2 = (width - x + 1) / 2;
-	_starfieldYVar2 = (height - y + 1) / 2;
+	_starfieldHalfWidth = (width - x + 1) / 2;
+	_starfieldHalfHeight = (height - y + 1) / 2;
 
-	_starfieldRect.left = _starfieldXVar1 - _starfieldXVar2;
-	_starfieldRect.right = _starfieldXVar1 + _starfieldXVar2;
-	_starfieldRect.top = _starfieldYVar1 - _starfieldYVar2;
-	_starfieldRect.bottom = _starfieldYVar1 + _starfieldYVar2;
+	_starfieldRect.left = _starfieldXVar1 - _starfieldHalfWidth;
+	_starfieldRect.right = _starfieldXVar1 + _starfieldHalfWidth;
+	_starfieldRect.top = _starfieldYVar1 - _starfieldHalfHeight;
+	_starfieldRect.bottom = _starfieldYVar1 + _starfieldHalfHeight;
 
 	for (uint i = 0; i < ARRAYSIZE(_starList); i++) {
 		_starList[i].active = false;
@@ -80,11 +80,13 @@ void StarTrekEngine::clearStarfieldPixels() {
 }
 
 void StarTrekEngine::drawStarfield() {
-	int16 var28 = ((_starfieldXVar2 * 3) >> 1);
-	int16 xvar = var28 / 2;
-	int16 var2a = ((_starfieldYVar2 * 3) >> 1);
-	int16 yvar = var2a / 2;
-	int16 var8 = _starfieldPointDivisor << 3;
+	// Stars scatter through a box half again the size of the viewport and centred
+	// on it, at eight times the camera distance.
+	int16 spreadX = ((_starfieldHalfWidth * 3) >> 1);
+	int16 halfSpreadX = spreadX / 2;
+	int16 spreadY = ((_starfieldHalfHeight * 3) >> 1);
+	int16 halfSpreadY = spreadY / 2;
+	int16 depth = _starfieldPointDivisor << 3;
 
 	Common::MemoryReadStreamEndian *file = _resource->loadFile("stars.shp");
 
@@ -95,9 +97,11 @@ void StarTrekEngine::drawStarfield() {
 		}
 
 		if (!star->active) {
-			int16 var4 = getRandomWord() / var28 - xvar;
-			int16 var6 = getRandomWord() / var2a - yvar;
-			Point3 point = constructPoint3ForStarfield(var4, var6, var8);
+			// The scatter takes the remainder of the divide, DX after the IDIV at
+			// 33dd:0121 and 33dd:0130, not the quotient.
+			int16 offsetX = getRandomWord() % spreadX - halfSpreadX;
+			int16 offsetY = getRandomWord() % spreadY - halfSpreadY;
+			Point3 point = constructPoint3ForStarfield(offsetX, offsetY, depth);
 			star->pos = matrixMult(_starPositionMatrix, point) + _starfieldPosition;
 			star->active = true;
 		}

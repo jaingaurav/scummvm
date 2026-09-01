@@ -777,7 +777,7 @@ public:
 	Point3 _starfieldPosition;
 	int32 _starfieldPointDivisor;
 	int16 _starfieldXVar1, _starfieldYVar1;
-	int16 _starfieldXVar2, _starfieldYVar2;
+	int16 _starfieldHalfWidth, _starfieldHalfHeight;
 	Common::Rect _starfieldRect;
 	R3 _enterpriseR3;
 	R3 *_r3List[NUM_SPACE_OBJECTS];
