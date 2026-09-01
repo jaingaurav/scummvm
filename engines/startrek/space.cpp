@@ -1617,6 +1617,71 @@ static int32 r3ManeuverLoop(R3 *ship, uint16 random, int32 maxTurnRate, int32 ma
 	return thrust;
 }
 
+// Steps of maneuver 2, held in R3::maneuverSubState.
+enum R3ReverseStep {
+	kR3ReverseStart = 0,
+	kR3ReversePauseBeforePitch = 1,
+	kR3ReversePitching = 2,
+	kR3ReversePauseBeforeYaw = 3,
+	kR3ReverseYawing = 4,
+	kR3ReversePauseBeforePitch2 = 5,
+	kR3ReversePitching2 = 6,
+	kR3ReversePauseBeforePitch3 = 7
+};
+
+// Maneuver 2: pitch up a quarter turn, yaw a half either way (2f0d:29b7), pitch up
+// a quarter, pausing between; the pitch commands are negative (2f0d:293e).
+// FUN_2f0d_28bf runs nine sub-states, and the eighth (2f0d:2acc)
+// issues a fourth pitch that the ninth abandons a tick later; that is kept.
+static int32 r3ManeuverReverse(R3 *ship, uint16 random, int32 maxTurnRate, int32 maxThrust) {
+	int32 thrust = THRUST_UNCHANGED;
+	switch (ship->maneuverSubState) {
+	case kR3ReverseStart:
+		thrust = maxThrust;
+		ship->pitchCommand = 0;
+		ship->yawCommand = 0;
+		ship->rollCommand = 0;
+		ship->maneuverTimer = 32;	// 2f0d:2915
+		ship->maneuverSubState++;
+		break;
+	case kR3ReversePauseBeforePitch:
+	case kR3ReversePauseBeforeYaw:
+	case kR3ReversePauseBeforePitch2:
+	case kR3ReversePauseBeforePitch3:
+		if (ship->maneuverTimer <= 0) {
+			if (ship->maneuverSubState == kR3ReversePauseBeforeYaw) {
+				ship->yawCommand = (random & 1) ? -maxTurnRate : maxTurnRate;
+				ship->accumYaw = 0;
+			} else {
+				ship->pitchCommand = -maxTurnRate;
+				ship->accumPitch = 0;
+			}
+			ship->maneuverSubState++;
+		}
+		break;
+	case kR3ReversePitching:
+	case kR3ReversePitching2:
+		if ((ship->accumPitch >> 16) >= QUARTER_TURN) {
+			ship->pitchCommand = 0;
+			ship->maneuverTimer = 48;	// 2f0d:2999
+			ship->maneuverSubState++;
+		}
+		break;
+	case kR3ReverseYawing:
+		if ((ship->accumYaw >> 16) >= HALF_TURN) {
+			ship->yawCommand = 0;
+			ship->maneuverTimer = 48;	// 2f0d:2a37
+			ship->maneuverSubState++;
+		}
+		break;
+	default:
+		ship->attackState = kR3AttackIdle;
+		break;
+	}
+
+	return thrust;
+}
+
 // Steps of maneuver 3, held in R3::maneuverSubState. Each leg is issued on an even
 // step and waited out on the odd one after it.
 enum R3JinkStep {
@@ -1691,6 +1756,9 @@ void StarTrekEngine::runR3Maneuver(R3 *ship) {
 	switch (ship->maneuverId) {
 	case kR3ManeuverLoop:
 		thrust = r3ManeuverLoop(ship, random, maxTurnRate, maxThrust);
+		break;
+	case kR3ManeuverReverse:
+		thrust = r3ManeuverReverse(ship, random, maxTurnRate, maxThrust);
 		break;
 	case kR3ManeuverJink:
 	default:
