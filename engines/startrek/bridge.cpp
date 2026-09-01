@@ -933,9 +933,12 @@ void StarTrekEngine::showBridgeScreenTalkerWithMessages(Common::String texts[], 
 	else if (talkerId == "mudd")
 		_sound->playMidiMusicTracks(MIDITRACK_17);
 
-	initStarfieldSprite(&_starfieldSprite, new Bitmap(_resource->loadBitmapFile(talkerId)), _starfieldRect);
+	// The DOS build anchors it at 72,30, priority 13 (11dc:29b8) and passes the same
+	// 72,30 to the animation loader unadjusted (11dc:29ce, 11dc:29cc).
+	_starfieldSprite.setBitmap(new Bitmap(_resource->loadBitmapFile(talkerId)));
+	_starfieldSprite.setXYAndPriority(72, 30, 13);
 	_starfieldSprite.drawMode = 0;
-	_currentScreenTalker = loadActorAnim(-1, talkerId, 72 + _starfieldSprite.bitmap->xoffset - 2, 30 + _starfieldSprite.bitmap->yoffset, 1.0);
+	_currentScreenTalker = loadActorAnim(-1, talkerId, 72, 30, 1.0);
 	int i = 0;
 	Common::String text = texts[i];
 	while (text != "") {
