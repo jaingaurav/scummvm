@@ -360,6 +360,8 @@ private:
 	void updateR3ShipCombat(R3 *ship);
 	void steerR3Ship(R3 *ship);
 	void steerEnterpriseToCursor(int16 mouseX, int16 mouseY);
+	void setEnterpriseThrottle(int ninths);
+	void rollEnterprise(int direction);
 	void fireEnterpriseWeapons(bool torpedoes);
 	void updateR3Power(R3 *ship);
 	int findR3HitSide(const Point3 &local);
@@ -832,6 +834,7 @@ public:
 		int endSequence;
 		void reset();
 	} _battle;
+	int _enterpriseRollHold;
 	// Raised by the combat model during the redraw and spoken once it is done.
 	struct {
 		int event;

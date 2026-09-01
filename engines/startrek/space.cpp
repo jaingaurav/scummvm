@@ -1513,10 +1513,13 @@ void StarTrekEngine::steerR3Ship(R3 *ship) {
 	// DOS build's tables.
 	double yaw = (double)(ship->yawRate >> 16) / RATE_UNITS_PER_RADIAN;
 	double pitch = (double)(ship->pitchRate >> 16) / RATE_UNITS_PER_RADIAN;
+	double roll = (double)(ship->rollRate >> 16) / RATE_UNITS_PER_RADIAN;
 	if (pitch != 0.0)
 		rotateR3About(ship->matrix, 1, 2, pitch);
 	if (yaw != 0.0)
 		rotateR3About(ship->matrix, 2, 0, yaw);
+	if (roll != 0.0)
+		rotateR3About(ship->matrix, 0, 1, roll);
 
 	setR3Velocity(ship, ship->thrust);
 }
@@ -1533,6 +1536,23 @@ void StarTrekEngine::steerEnterpriseToCursor(int16 mouseX, int16 mouseY) {
 	// command a pixel and unclamped (11dc:0601); the rate limit does the rest.
 	_enterpriseR3.yawCommand = (int32)(mouseX - centerX) << 16;
 	_enterpriseR3.pitchCommand = (int32)(mouseY - centerY) << 16;
+}
+
+// Stopped to full in ninths from the number row (11dc:185c), or backing at an
+// eighth (11dc:1832).
+void StarTrekEngine::setEnterpriseThrottle(int ninths) {
+	int32 maxThrust = r3ShipParam32(&_enterpriseR3, kR3ParamMaxThrust);
+	// 11dc:1843 negates the maximum and 11dc:184d shifts it right by three, which
+	// rounds away from zero where a C divide would not.
+	int32 thrust = (ninths < 0) ? -((maxThrust + 7) / 8) : maxThrust * CLIP(ninths, 0, 9) / 9;
+	r3SetShipParam32(&_enterpriseR3, kR3ParamWantThrust, thrust);
+}
+
+// The DOS build polls the key as held, so the order is given a timeout instead.
+void StarTrekEngine::rollEnterprise(int direction) {
+	int32 maxRate = r3ShipParam32(&_enterpriseR3, kR3ParamMaxTurnRate);
+	_enterpriseR3.rollCommand = maxRate * CLIP(direction, -1, 1);
+	_enterpriseRollHold = (direction != 0) ? 12 : 0;
 }
 
 // FUN_2f0d_0480: locate the Enterprise, track the closing rate, fire when it is
@@ -1618,6 +1638,10 @@ void StarTrekEngine::updateR3Ships() {
 	updateR3Power(&_enterpriseR3);
 	updateR3Repairs(&_enterpriseR3);
 	if (_bridgeShipCount > 0) {
+		// A roll order only lasts a moment, standing in for the key being let go.
+		if (_enterpriseRollHold > 0 && --_enterpriseRollHold == 0)
+			_enterpriseR3.rollCommand = 0;
+
 		steerR3Ship(&_enterpriseR3);
 		_enterpriseR3.pos.x += _enterpriseR3.speed.x;
 		_enterpriseR3.pos.y += _enterpriseR3.speed.y;

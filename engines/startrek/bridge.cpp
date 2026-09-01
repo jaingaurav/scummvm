@@ -1270,6 +1270,14 @@ void StarTrekEngine::handleBridgeEvents() {
 			case Common::KEYCODE_SPACE:
 				handleBridgeMenu(kBridgeFireTorpedoes);
 				break;
+			case Common::KEYCODE_INSERT:
+			case Common::KEYCODE_KP0:
+				rollEnterprise(1);
+				break;
+			case Common::KEYCODE_DELETE:
+			case Common::KEYCODE_KP_PERIOD:
+				rollEnterprise(-1);
+				break;
 			case Common::KEYCODE_v:	// Toggle between the normal bridge view and full screen view
 				// TODO
 				break;
@@ -1320,12 +1328,11 @@ void StarTrekEngine::handleBridgeEvents() {
 				if (event.kbd.flags & Common::KBD_CTRL)
 					showQuitGamePrompt(20, 20);
 				break;
+			case Common::KEYCODE_BACKQUOTE:
 			case Common::KEYCODE_TILDE:	// Ship speed: reverse
-				// TODO
+				setEnterpriseThrottle(-1);
 				break;
-			case Common::KEYCODE_1:	// Ship speed: stop
-				// TODO
-				break;
+			case Common::KEYCODE_1:	// Ship speed: stop, then in ninths up to full
 			case Common::KEYCODE_2:
 			case Common::KEYCODE_3:
 			case Common::KEYCODE_4:
@@ -1334,9 +1341,10 @@ void StarTrekEngine::handleBridgeEvents() {
 			case Common::KEYCODE_7:
 			case Common::KEYCODE_8:
 			case Common::KEYCODE_9:
+				setEnterpriseThrottle(event.kbd.keycode - Common::KEYCODE_1);
+				break;
 			case Common::KEYCODE_0:
-				// Ship speed: toggle slow -> fast
-				// TODO
+				setEnterpriseThrottle(9);
 				break;
 			default:
 				break;

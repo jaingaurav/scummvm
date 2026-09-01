@@ -313,6 +313,7 @@ struct R3 {
 	int32 pitchRate = 0; // 0x128
 	int32 yawRate = 0; // 0x12c
 	int32 rollRate = 0; // 0x130
+
 	int32 range = 0; // 0x14c: distance to the ship it is fighting
 	int32 closingRate = 0; // 0x150: how fast that range is changing
 	int16 retreating = 0; // 0x1cc: set once the ship has taken enough and wants out
