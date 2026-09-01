@@ -385,6 +385,7 @@ private:
 	int32 r3Atan2(int32 x, int32 z);
 	int32 r3Acos(int32 ratio);
 	void loadR3ShapeView(R3 *r3);
+	void loadR3BillboardShape(R3 *r3);
 	void addBridgePlanet();
 	void setBridgePlanetSurface(int16 seed, int16 planetClass);
 	void chooseBridgePlanetSurface(int planet);

@@ -716,6 +716,42 @@ void StarTrekEngine::renderR3Planet(R3 *r3) {
 	r3->bitmap = bitmap;
 }
 
+// Billboard bitmap by weapon type. Torpedoes alternate two frames, impact flashes
+// run four, and Romulan plasma cycles on the frame counter while scaling up. The DOS
+// build keeps the names with a digit to overwrite: "expl0X" at DS:0x2bfc, "shotX" at
+// DS:0x2c07 and "plasm0" at DS:0x2c11, each followed by its extension. It is
+// FUN_1972_097b, which 1972:0f18 reaches through the object's loader hook.
+void StarTrekEngine::loadR3BillboardShape(R3 *r3) {
+	r3->bitmap = nullptr;
+
+	Common::String filename;
+	switch (r3->shapeId) {
+	case kR3ShotTorpedo:
+		filename = Common::String::format("shot%c.shp", '1' + (r3->lifetime & 1));
+		break;
+	case kR3ShotPhaserBeam:
+		// TODO: a phaser is a beam with no picture of its own; it needs the
+		// dedicated routine the DOS build draws it with.
+		return;
+	case kR3ShotPlasma:	// Romulan plasma, which grows on its way over
+		filename = Common::String::format("plasm%c.shp", '0' + (int)(_frameIndex & 3));
+		if ((_frameIndex & 3) == 0)
+			r3->scale++;
+		break;
+	case kR3ShotHitFlash:
+		filename = Common::String::format("expl0%c.shp", '0' + (r3->lifetime & 3));
+		if (r3->lifetime == 5)
+			_sound->playSoundEffectIndex(kSfxShieldHit);
+		break;
+	default:
+		return;
+	}
+
+	Common::MemoryReadStreamEndian *stream = _resource->loadFile(filename, 0, false);
+	if (stream != nullptr)
+		r3->bitmap = new Bitmap(stream);
+}
+
 // Port side: releases the copy applyR3Cloak took of a cached bitmap.
 void StarTrekEngine::freeR3ShapeView(R3 *r3) {
 	delete r3->bitmap;
@@ -726,13 +762,17 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 	if (r3->objectType != kR3ObjectPlanet && r3->objectType != kR3ObjectShip && r3->objectType != kR3ObjectBillboard)
 		return;
 
-	// Ships have no fixed bitmap; the view matching their current orientation is
-	// loaded just before drawing and released again afterwards. In the DOS build
-	// this is done through the object's funcPtr1/funcPtr2.
+	// A ship loads the view matching its orientation. Objects given a bitmap by their
+	// owner, such as the intro's planet and credits, keep it.
+	bool ownsBitmap = true;
 	if (r3->objectType == kR3ObjectShip)
 		loadR3ShapeView(r3);
 	else if (r3->objectType == kR3ObjectPlanet)
 		renderR3Planet(r3);
+	else if (r3->bitmap == nullptr)
+		loadR3BillboardShape(r3);
+	else
+		ownsBitmap = false;
 
 	if (r3->bitmap != nullptr) {
 		// Two 2x2 mappings between the bitmap's own axes (u, v) and the
@@ -1090,7 +1130,7 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 		delete[] leftBounds;
 	}
 
-	if (r3->objectType == kR3ObjectPlanet || r3->objectType == kR3ObjectShip)
+	if (ownsBitmap)
 		freeR3ShapeView(r3);
 }
 
