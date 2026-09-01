@@ -64,6 +64,7 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 	initR3AngleTables();
 	_bridgeRepairTarget = kR3RepairNone;
 	_battle.reset();
+	_bridgeEventCount = 0;
 	_enterpriseStatsLoaded = false;
 
 	// The pool is scanned whole when a battle is torn down, so every slot has to

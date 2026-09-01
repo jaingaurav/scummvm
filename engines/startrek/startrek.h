@@ -266,6 +266,8 @@ private:
 	void showBridgeScreenTalkerWithMessage(int textId, Common::String talkerHeader, Common::String talkerId, bool removeTalker = true);
 	void showBridgeScreenTalkerWithMessages(Common::String texts[], Common::String talkerHeader, Common::String talkerId, bool removeTalker = true);
 	void showMissionStartEnterpriseFlyby(Common::String sequence, Common::String name);
+	void queueBridgeEvent(int event, int arg = 0);
+	void speakBridgeEvent();
 	void startBattle(Common::String enemyShip);
 	bool battleIsOver();
 	void wrongDestinationRandomEncounter();
@@ -374,7 +376,9 @@ private:
 	void removeR3Projectiles();
 	void clearStarfieldPixels();
 	void drawStarfield();
-	void updateStarfieldAndShips(bool arg0);
+	void updateStarfieldAndShips(bool drawStatic);
+	bool rollViewscreenStatic();
+	void drawViewscreenStatic();
 	R3 *placeR3InView(R3 *r3);
 	void drawR3Shape(R3 *r3);
 	void initR3AngleTables();
@@ -822,6 +826,12 @@ public:
 		int endSequence;
 		void reset();
 	} _battle;
+	// Raised by the combat model during the redraw and spoken once it is done.
+	struct {
+		int event;
+		int arg;
+	} _bridgeEvents[4];
+	int _bridgeEventCount;
 	bool _enterpriseStatsLoaded;
 	R3 _bridgePlanetR3;
 	R3 _bridgeShipR3[3];

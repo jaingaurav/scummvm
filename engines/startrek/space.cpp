@@ -184,7 +184,8 @@ bool compareR3Objects(R3 *obj1, R3 *obj2) {
 	return obj1->viewDistance > obj2->viewDistance;
 }
 
-void StarTrekEngine::updateStarfieldAndShips(bool arg0) {
+// FUN_1972_04dd.
+void StarTrekEngine::updateStarfieldAndShips(bool drawStatic) {
 	bool enterpriseDestroyed = false;
 
 	_starfieldSprite.bitmapChanged = true;
@@ -265,7 +266,39 @@ void StarTrekEngine::updateStarfieldAndShips(bool arg0) {
 		return;
 	}
 
-	// TODO: static on enterprise viewscreen?
+	// FUN_1972_019b, gated by the sensor roll in handleBridgeEvents.
+	if (drawStatic)
+		drawViewscreenStatic();
+}
+
+// Static when sensors.charge < rand() % sensors.maxCharge: 11dc:1e41 draws the
+// number, 11dc:1e47 divides it by maxCharge and 11dc:1e4b compares the charge.
+bool StarTrekEngine::rollViewscreenStatic() {
+	const R3System &sensors = _enterpriseR3.systems[kR3SystemSensors];
+	return sensors.maxCharge > 0 && sensors.charge < getRandomWord() % sensors.maxCharge;
+}
+
+// A random static frame tiled across the viewscreen. FUN_1972_019b.
+void StarTrekEngine::drawViewscreenStatic() {
+	Bitmap *staticBitmap = new Bitmap(_resource->loadBitmapFile(Common::String::format("static%d", getRandomWord() % 5)));
+
+	byte *background = _gfx->getBackgroundPixels();
+	int vsLeft = _starfieldRect.left, vsTop = _starfieldRect.top;
+	int vsWidth = _starfieldRect.width(), vsHeight = _starfieldRect.height();
+	int sw = staticBitmap->width, sh = staticBitmap->height;
+
+	for (int sr = 0; sr < sh; sr++) {
+		for (int sc = 0; sc < sw; sc++) {
+			byte pixel = staticBitmap->pixels[sr * sw + sc];
+			if (pixel == 0)
+				continue;
+			for (int y = sr; y < vsHeight; y += sh)
+				for (int x = sc; x < vsWidth; x += sw)
+					background[(vsTop + y) * SCREEN_WIDTH + (vsLeft + x)] = pixel;
+		}
+	}
+
+	delete staticBitmap;
 }
 
 // Turn the object into the camera's frame and work out where it lands on
@@ -1184,7 +1217,8 @@ void StarTrekEngine::updateR3Power(R3 *ship) {
 		ship->shieldsUp = 0;
 	} else if (ship->power < SHIELD_POWER) {
 		if (ship->shieldsUp != 0) {
-			// TODO: the DOS build announces this on the bridge
+			if (ship == &_enterpriseR3)
+				queueBridgeEvent(kBridgeEventShieldsFailing);
 			ship->shieldsUp = 0;
 		}
 	} else {
@@ -1205,7 +1239,8 @@ void StarTrekEngine::updateR3Power(R3 *ship) {
 		ship->weaponsArmed = 0;
 	} else if (ship->power < WEAPON_POWER) {
 		if (ship->weaponsArmed != 0) {
-			// TODO: the DOS build announces this on the bridge
+			if (ship == &_enterpriseR3)
+				queueBridgeEvent(kBridgeEventWeaponsOffline);
 			ship->weaponsArmed = 0;
 		}
 	} else {
@@ -1279,7 +1314,7 @@ void StarTrekEngine::updateR3Repairs(R3 *ship) {
 	}
 
 	if (stillBroken == 0) {
-		// TODO: the DOS build has Scotty report the repair finished
+		queueBridgeEvent(kBridgeEventRepaired, _bridgeRepairTarget);
 		_bridgeRepairTarget = kR3RepairNone;
 	}
 }

@@ -58,6 +58,62 @@ void StarTrekEngine::initBridge(bool b) {
 	loadBridge();
 }
 
+// Scott's repair report puts the order's tagged name through "%s repaired,
+// Captain." (11dc:1d7a walks this table at DS:0x1e0); every order has one.
+static const struct {
+	int16 target;
+	const char *name;
+} r3RepairNames[] = {
+	{ kR3RepairShields, "#BRID\\SCOTSHIE#Shields" },
+	{ kR3SystemHull, "#BRID\\SCOTHULL#Hull" },
+	{ kR3SystemBridge, "#BRID\\SCOTBRID#Bridge" },
+	{ kR3SystemSensors, "#BRID\\SCOTSENS#Sensors" },
+	{ kR3SystemPortTorpedoes, "#BRID\\SCOTTORP#Torpedoes" },
+	{ kR3SystemPortPhasers, "#BRID\\SCOTPHAS#Phasers" },
+	{ kR3SystemImpulseEngines, "#BRID\\SCOTENGI#Engines" }
+};
+
+// The DOS build raises these on the shared action queue (FUN_1e8e_17b9; the repair
+// event is pushed at 2f0d:1b80).
+void StarTrekEngine::queueBridgeEvent(int event, int arg) {
+	if (_bridgeEventCount < ARRAYSIZE(_bridgeEvents)) {
+		_bridgeEvents[_bridgeEventCount].event = event;
+		_bridgeEvents[_bridgeEventCount].arg = arg;
+		_bridgeEventCount++;
+	}
+}
+
+// One event is spoken per frame, in the order they were raised. FUN_11dc_1c82 takes
+// one off the ring at DS:0xdc9a a call, advancing the read index at 11dc:1cb9.
+void StarTrekEngine::speakBridgeEvent() {
+	if (_bridgeEventCount == 0)
+		return;
+	int event = _bridgeEvents[0].event, arg = _bridgeEvents[0].arg;
+	for (int i = 1; i < _bridgeEventCount; i++)
+		_bridgeEvents[i - 1] = _bridgeEvents[i];
+	_bridgeEventCount--;
+
+	// All of them are Scott's: the DOS build passes the one header (DS:0x50).
+	switch (event) {
+	case kBridgeEventShieldsFailing:
+		showTextboxBridge(kBridgeTalkerScotty, "#BRID\\BRID_S45#The shields are falling!");
+		break;
+	case kBridgeEventWeaponsOffline:
+		showTextboxBridge(kBridgeTalkerScotty, "#BRID\\BRID_S37#Our weapons are off-line!");
+		break;
+	case kBridgeEventRepaired:
+		for (int i = 0; i < ARRAYSIZE(r3RepairNames); i++) {
+			if (r3RepairNames[i].target == arg) {
+				showTextboxBridge(kBridgeTalkerScotty, Common::String::format("%s repaired, Captain.", r3RepairNames[i].name));
+				break;
+			}
+		}
+		break;
+	default:
+		break;
+	}
+}
+
 void StarTrekEngine::loadBridge() {
 	// The Enterprise is the camera and is never drawn, but it still needs its own
 	// stats to fight with. Load them once so damage persists across bridge visits.
@@ -1143,7 +1199,13 @@ void StarTrekEngine::handleBridgeEvents() {
 			updateActorAnimations();
 
 			// Redraw the main viewscreen before the bridge sprites go on top of it.
-			updateStarfieldAndShips(false);
+			// Damaged sensors scramble it; 11dc:1de2 rolls their charge against
+			// maxCharge each tick.
+			updateStarfieldAndShips(rollViewscreenStatic());
+
+			// Anything the crew wanted to say during the redraw is safe to show
+			// now that the frame is done with.
+			speakBridgeEvent();
 
 			// A battle holds its sequence open until the last enemy is beaten.
 			if (_battle.endSequence != kSeqNone && battleIsOver()) {

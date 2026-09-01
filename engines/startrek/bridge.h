@@ -103,6 +103,17 @@ enum RandomEncounterType {
 	kRandomEncounterElasi = 3
 };
 
+// What the combat model has to tell the crew. The bridge picks the speaker and
+// the words, so the simulation carries no dialogue. The DOS build's dispatcher
+// speaks a third damage line, BRID_S47 "We can't maintain our speed!"
+// (11dc:1d43), but nothing in the bridge or combat modules ever queues its type,
+// so there is no event for it here.
+enum BridgeEvent {
+	kBridgeEventShieldsFailing,
+	kBridgeEventWeaponsOffline,
+	kBridgeEventRepaired // arg: the system, or kR3RepairShields
+};
+
 enum BridgeSequence {
 	kSeqNone = -1,
 	// -- Chapter 1 ----
