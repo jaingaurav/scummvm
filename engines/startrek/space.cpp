@@ -273,6 +273,10 @@ static const char *const r3ShapePrefixes[] = {
 	"rom"		// Romulan
 };
 
+// Sub-pixel offsets for magnified objects, in eighths of a pixel, bit-reversed. The
+// DOS build keeps them as bytes at DS:0x03ba and indexes them modulo 8 (1972:26f2).
+static const int16 r3DitherOffsets[8] = { 0x00, 0x80, 0x40, 0xc0, 0x20, 0xa0, 0x60, 0xe0 };
+
 // Which pre-rendered picture of a ship was shot from a given direction, by
 // [azimuth][elevation]. Both axes step 30 degrees: twelve azimuths around the
 // ship, seven elevations from nose-on to tail-on. The 0x8000 bit means the
@@ -912,16 +916,25 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 		if (shpImageTop <= shpImageBottom) {
 			bool lowDetail = false;
 			if (r3->objectType == kR3ObjectShip) {
-				// TODO
+				// Ships switch to the low-detail path later than other objects.
+				lowDetail = (((r3->scale * _starfieldCameraDistance) << 1) / 5 <= r3->viewPos.z);
 			} else
 				lowDetail = (((r3->scale * _starfieldCameraDistance) << 1) / 3 <= r3->viewPos.z);
 
+			// The offset phase is fixed per object so the pattern does not crawl each frame.
+			uint16 ditherSeed = 0;
 			if (!lowDetail) {
 				if (r3->objectType == kR3ObjectBillboard) {
-					// Is this used anywhere?
-					//uint16 var3fc = (_frameIndex << 3) ^ _frameIndex;
+					ditherSeed = (_frameIndex << 3) ^ _frameIndex;
+				} else if (r3->objectType == kR3ObjectPlanet) {
+					// A planet carries no view matrix, so its surface identity stands in.
+					ditherSeed = (uint16)((r3->planetSeed << 3) ^ r3->planetClass);
 				} else {
-					// TODO
+					int16 sum = 0;
+					for (int row = 0; row < 3; row++)
+						for (int col = 0; col < 3; col++)
+							sum += r3->viewMatrix[row][col].raw();
+					ditherSeed = (uint16)(((sum >> 3) + (sum >> 6)) ^ sum);
 				}
 			}
 
@@ -994,7 +1007,23 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 							*(di++) = b;
 					}
 				} else {
-					warning("Unimplemented branch in \"drawR3Shape\"");
+					// Magnified: nudge each sample by a sub-pixel offset to break up the blocks.
+					int16 cx = srcX;
+					int16 bx = srcY;
+					byte *di = bgPixels2;
+					int phase = (ditherSeed + leftBound + y) & 7;
+
+					int16 nudgeBase = r3DitherOffsets[phase];
+					for (int a = 0; a < rowWidth; a++) {
+						int16 nudge = r3DitherOffsets[(phase + a) & 7] - nudgeBase;
+						byte b = tmpBitmap.pixels[((bx + nudge) & 0xff00) + ((cx + nudge) >> 8)];
+						cx += xDiff;
+						bx += yDiff;
+						if (b == 0)
+							di++;
+						else
+							*(di++) = b;
+					}
 				}
 			}
 		}
