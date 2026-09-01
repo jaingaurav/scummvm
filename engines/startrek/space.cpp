@@ -1580,6 +1580,43 @@ static bool r3ShouldBreakOff(R3 *ship) {
 	return ship->closingRate > 0 && ship->range > ship->preferredRange;
 }
 
+// Steps of maneuver 1, held in R3::maneuverSubState.
+enum R3LoopStep {
+	kR3LoopCommit = 0,
+	kR3LoopTurning = 1
+};
+
+// Maneuver 1: pitch hard and hold. Breaks off after half a turn if the range has
+// opened, otherwise after a full circle. FUN_2f0d_2781 is the first of the three
+// arms the table at DS:0x1060 selects between (2f0d:0817).
+static int32 r3ManeuverLoop(R3 *ship, uint16 random, int32 maxTurnRate, int32 maxThrust) {
+	int32 thrust = THRUST_UNCHANGED;
+	switch (ship->maneuverSubState) {
+	case kR3LoopCommit:
+		thrust = maxThrust;	// 2f0d:279f
+		// Either way round, on the low bit of the roll (2f0d:27ac, 2f0d:27d6).
+		ship->pitchCommand = (random & 1) ? -maxTurnRate : maxTurnRate;
+		ship->yawCommand = 0;
+		ship->rollCommand = 0;
+		ship->accumPitch = 0;	// 2f0d:27ff
+		ship->maneuverSubState++;
+		break;
+	case kR3LoopTurning:
+		if ((ship->accumPitch >> 16) >= HALF_TURN) {	// 2f0d:2819
+			if (ship->closingRate > 0)	// 2f0d:2836
+				ship->attackState = kR3AttackIdle;	// 2f0d:2852
+			ship->maneuverSubState++;
+		}
+		break;
+	default:
+		if ((ship->accumPitch >> 16) >= FULL_TURN)	// 2f0d:2869
+			ship->attackState = kR3AttackIdle;
+		break;
+	}
+
+	return thrust;
+}
+
 // Steps of maneuver 3, held in R3::maneuverSubState. Each leg is issued on an even
 // step and waited out on the odd one after it.
 enum R3JinkStep {
@@ -1652,6 +1689,9 @@ void StarTrekEngine::runR3Maneuver(R3 *ship) {
 
 	int32 thrust;
 	switch (ship->maneuverId) {
+	case kR3ManeuverLoop:
+		thrust = r3ManeuverLoop(ship, random, maxTurnRate, maxThrust);
+		break;
 	case kR3ManeuverJink:
 	default:
 		thrust = r3ManeuverJink(ship, random, maxTurnRate, maxThrust);
