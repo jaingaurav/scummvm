@@ -166,21 +166,10 @@ void StarTrekEngine::drawStarfield() {
 	delete file;
 }
 
-/**
- * Compare 2 r3 objects for the purpose of sorting them by layer before drawing.
- * FIXME: Original returned an int, not a bool. This may affect the stability of the sort...
- */
 bool compareR3Objects(R3 *obj1, R3 *obj2) {
-	int32 diff = obj1->viewDistance - obj2->viewDistance;
-	if (diff < 0)
-		return true;
-// FIXME: Original had distinct value for diff == 0, rather than bool
-#if 0
-	else if (diff == 0)
-		return false;
-#endif
-	else
-		return false;
+	// The comparison is on the whole 32-bit distance, subtracted in halves
+	// (1972:0492, 1972:0495), and answers 1 when the first is the nearer (1972:04b5).
+	return obj1->viewDistance > obj2->viewDistance;
 }
 
 void StarTrekEngine::updateStarfieldAndShips(bool arg0) {

@@ -163,18 +163,18 @@ enum R3ObjectType {
 struct R3 {
 	Point3 pos; // 0x0
 	Matrix matrix; // 0xc
-	int16 objectType; // 0x1e: an R3ObjectType
-	int16 shapeId; // 0x20: index of the art set this object draws with
-	int16 boundRadius; // 0x22: the object's own width in world units
-	int16 scale; // 0x24: numerator of the apparent size at that distance
+	int16 objectType; // 0x1e
+	int16 shapeId; // 0x20
+	int16 boundRadius; // 0x22
+	int16 scale; // 0x24
 	Point3_Short speed; // 0x26
 	int32 funcPtr1; // 0x2c
 	int32 funcPtr2; // 0x30
 	int16 field34; // 0x34
-	Point3 viewPos; // 0x36: the position turned into the camera's frame
+	Point3 viewPos; // 0x36
 	Matrix matrix2; // 0x42
 	int32 viewDistance; // 0x54: how far off the object is, and the draw order
-	int16 screenX; // 0x58: where viewPos lands on the screen
+	int16 screenX; // 0x58
 	int16 screenY; // 0x5a
 	Bitmap *bitmap; // 0x68 (was: shpFile)
 	// 0x6a (was: bitmapOffset)
