@@ -1521,6 +1521,15 @@ void StarTrekEngine::steerR3Ship(R3 *ship) {
 	if (roll != 0.0)
 		rotateR3About(ship->matrix, 0, 1, roll);
 
+	// Accumulate the rotation on each axis, in 1024ths of a turn (2407:01b9). This
+	// counts distance turned rather than net direction, so a maneuver that turns
+	// back still completes.
+	ship->accumPitch += (int32)(ABS(ship->pitchRate) / (2.0 * M_PI));
+	ship->accumYaw += (int32)(ABS(ship->yawRate) / (2.0 * M_PI));
+	ship->accumRoll += (int32)(ABS(ship->rollRate) / (2.0 * M_PI));
+	if (ship->maneuverTimer > 0)
+		ship->maneuverTimer--;
+
 	setR3Velocity(ship, ship->thrust);
 }
 
@@ -1555,6 +1564,104 @@ void StarTrekEngine::rollEnterprise(int direction) {
 	_enterpriseRollHold = (direction != 0) ? 12 : 0;
 }
 
+// A maneuver step that leaves the throttle alone returns this. It cannot be -1:
+// thrust is signed now that ships back off, so -1 is a value a step could mean.
+#define THRUST_UNCHANGED INT32_MIN
+
+
+// Whether a ship is running one of the maneuvers, held in R3::attackState.
+enum R3AttackState {
+	kR3AttackIdle = 0,
+	kR3AttackManeuvering = 1
+};
+
+// True once the range is opening and the target is beyond the preferred distance.
+static bool r3ShouldBreakOff(R3 *ship) {
+	return ship->closingRate > 0 && ship->range > ship->preferredRange;
+}
+
+// Steps of maneuver 3, held in R3::maneuverSubState. Each leg is issued on an even
+// step and waited out on the odd one after it.
+enum R3JinkStep {
+	kR3JinkStartStraight = 0,
+	kR3JinkStraight = 1,
+	kR3JinkStartPitch = 2,
+	kR3JinkPitching = 3,
+	kR3JinkStartYaw = 4,
+	kR3JinkYawing = 5,
+	kR3JinkStartRoll = 6,
+	kR3JinkRolling = 7
+};
+
+// Maneuver 3: run straight for a random spell or turn a quarter circle either way
+// on one axis, repeating until the range opens (2f0d:2c8f, 2f0d:2da1, 2f0d:2eb3).
+static int32 r3ManeuverJink(R3 *ship, uint16 random, int32 maxTurnRate, int32 maxThrust) {
+	int32 thrust = THRUST_UNCHANGED;
+	switch (ship->maneuverSubState) {
+	case kR3JinkStartStraight:
+	case kR3JinkStartPitch:
+	case kR3JinkStartYaw:
+	case kR3JinkStartRoll:
+		if (r3ShouldBreakOff(ship)) {
+			ship->attackState = kR3AttackIdle;
+			return -1;
+		}
+		thrust = maxThrust;
+		ship->pitchCommand = 0;
+		ship->yawCommand = 0;
+		ship->rollCommand = 0;
+		if (ship->maneuverSubState == kR3JinkStartStraight) {
+			ship->maneuverTimer = random & 0x3f;	// 2f0d:2bf6
+		} else if (ship->maneuverSubState == kR3JinkStartPitch) {
+			ship->pitchCommand = (random & 1) ? -maxTurnRate : maxTurnRate;
+			ship->accumPitch = 0;
+		} else if (ship->maneuverSubState == kR3JinkStartYaw) {
+			ship->yawCommand = (random & 1) ? -maxTurnRate : maxTurnRate;
+			ship->accumYaw = 0;
+		} else {
+			ship->rollCommand = (random & 1) ? -maxTurnRate : maxTurnRate;
+			ship->accumRoll = 0;
+		}
+		ship->maneuverSubState++;
+		break;
+	default: {
+		bool done = false;
+		if (ship->maneuverSubState == kR3JinkStraight)
+			done = (ship->maneuverTimer <= 0);
+		else if (ship->maneuverSubState == kR3JinkPitching)
+			done = ((ship->accumPitch >> 16) >= QUARTER_TURN);
+		else if (ship->maneuverSubState == kR3JinkYawing)
+			done = ((ship->accumYaw >> 16) >= QUARTER_TURN);
+		else
+			done = ((ship->accumRoll >> 16) >= QUARTER_TURN);
+
+		if (done)	// pick another of the four legs at random
+			ship->maneuverSubState = (int16)((random & 3) * 2);
+		break;
+	}
+	}
+
+	return thrust;
+}
+
+// 2f0d:07d3 calls the arm through the pointer the ship carries at +0x156.
+void StarTrekEngine::runR3Maneuver(R3 *ship) {
+	int32 maxTurnRate = r3ShipParam32(ship, kR3ParamMaxTurnRate);
+	int32 maxThrust = r3ShipParam32(ship, kR3ParamMaxThrust);
+	uint16 random = getRandomWord();
+
+	int32 thrust;
+	switch (ship->maneuverId) {
+	case kR3ManeuverJink:
+	default:
+		thrust = r3ManeuverJink(ship, random, maxTurnRate, maxThrust);
+		break;
+	}
+
+	if (thrust != THRUST_UNCHANGED)
+		r3SetShipParam32(ship, kR3ParamWantThrust, thrust);
+}
+
 // FUN_2f0d_0480: locate the Enterprise, track the closing rate, fire when it is
 // inside the arc.
 void StarTrekEngine::updateR3ShipCombat(R3 *ship) {
@@ -1575,8 +1682,28 @@ void StarTrekEngine::updateR3ShipCombat(R3 *ship) {
 		return;
 	}
 
-	// Otherwise turn to face the target and close. The helm is only given pitch and
-	// bearing, so a crippled ship still turns to face its attacker.
+	// Inside its preferred range a ship commits to a maneuver; too little engine power
+	// abandons it.
+	int32 wantThrust = r3ShipParam32(ship, kR3ParamWantThrust);
+	if (ship->thrust <= wantThrust / 4) {
+		ship->attackState = kR3AttackIdle;
+	} else if (ship->attackState != kR3AttackIdle) {
+		runR3Maneuver(ship);
+		steerR3Ship(ship);
+		fireR3AtTarget(ship, toTarget, delta);
+		return;
+	} else if (range <= ship->preferredRange) {
+		ship->attackState = kR3AttackManeuvering;
+		ship->maneuverId = (int16)(getRandomWord() % 3);
+		ship->maneuverSubState = 0;	// every maneuver starts at its first step
+	}
+
+	// Otherwise point the nose at us and come on. The helm only ever gets pitch
+	// and bearing; closing speed is left to the engines, which is why a crippled
+	// ship still turns to face its attacker.
+	// Bearing and elevation of the target in the ship's own frame. The DOS build
+	// negates the bearing to suit its rotation helper; ours turns the other way
+	// round, so the sign follows ScummVM's matrix layout instead.
 	// Minus the target's elevation: a positive pitch is nose down, because the turn
 	// multiplies on the left (FUN_2407_0f9e, 2407:0ff1).
 	int32 pitch = (range != 0) ? (r3Acos(fixed14Ratio(toTarget.y, range)) - FULL_TURN / 4) : 0;
@@ -1587,8 +1714,13 @@ void StarTrekEngine::updateR3ShipCombat(R3 *ship) {
 	ship->rollCommand = 0;
 	steerR3Ship(ship);
 
-	// A cloaking ship stays hidden until lined up and fires only once fully decloaked.
-	// Aim is rolled against the charge left in the sensors.
+	fireR3AtTarget(ship, toTarget, delta);
+}
+
+// A cloaking ship stays hidden until lined up and fires only once fully decloaked.
+// Aim is rolled against the charge left in the sensors. FUN_2f0d_0480 has both
+// inline: the cloak gate at 2f0d:04ba and the sensor roll at 2f0d:04d0.
+void StarTrekEngine::fireR3AtTarget(R3 *ship, const Point3 &toTarget, const Point3 &delta) {
 	if (ship->cloakDevice != 0) {
 		ship->cloakRequested = 1;
 		if (MAX<int32>(ABS(toTarget.x), ABS(toTarget.y)) < toTarget.z)
@@ -1601,9 +1733,6 @@ void StarTrekEngine::updateR3ShipCombat(R3 *ship) {
 	int limit = sensorMax * 3 / 4;
 	if (limit > 0 && ship->systems[kR3SystemSensors].charge < (int16)(getRandomWord() % limit))
 		return;	// sensors too far gone to hold a firing solution
-
-	if (ship->cloakActive != 0 && ship->cloakPhase != 0)
-		return;	// still cloaked, so holding fire
 
 	fireR3Weapons(ship, toTarget, &delta);
 }

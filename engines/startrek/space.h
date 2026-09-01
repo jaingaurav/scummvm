@@ -228,6 +228,13 @@ enum R3ShipParam {
 	kR3ParamSpeedScalar = 0x124
 };
 
+// Which of the three attack maneuvers a ship committed to.
+enum R3ManeuverId {
+	kR3ManeuverLoop = 0,
+	kR3ManeuverReverse = 1,
+	kR3ManeuverJink = 2
+};
+
 // Which art set a ship draws with, held in R3::shapeId. The same value indexes the
 // pre-rendered views, the analysis silhouettes and the phaser colour below.
 enum R3ShipClass {
@@ -314,6 +321,18 @@ struct R3 {
 	int32 yawRate = 0; // 0x12c
 	int32 rollRate = 0; // 0x130
 
+	// How far the ship has turned on each axis since the count was last reset,
+	// which is how a maneuver knows when it has come far enough round.
+	int32 accumPitch = 0; // 0x134
+	int32 accumYaw = 0; // 0x138
+	int32 accumRoll = 0; // 0x13c
+	int16 maneuverTimer = 0; // 0x140: counts down a frame at a time
+
+	// The attack run. A ship that has closed to the range it likes picks one of
+	// three maneuvers and works through it a step at a time.
+	int16 attackState = 0; // 0x154: non-zero while a maneuver is running
+	int16 maneuverSubState = 0; // 0x15a: which step of it
+	int16 maneuverId = 0; // which of the three was chosen
 	int32 range = 0; // 0x14c: distance to the ship it is fighting
 	int32 closingRate = 0; // 0x150: how fast that range is changing
 	int16 retreating = 0; // 0x1cc: set once the ship has taken enough and wants out

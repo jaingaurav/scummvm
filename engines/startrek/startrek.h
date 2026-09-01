@@ -359,6 +359,8 @@ private:
 	bool loadR3ShipData(R3 *r3, const Common::String &shapeName);
 	void updateR3ShipCombat(R3 *ship);
 	void steerR3Ship(R3 *ship);
+	void runR3Maneuver(R3 *ship);
+	void fireR3AtTarget(R3 *ship, const Point3 &toTarget, const Point3 &delta);
 	void steerEnterpriseToCursor(int16 mouseX, int16 mouseY);
 	void setEnterpriseThrottle(int ninths);
 	void rollEnterprise(int direction);
