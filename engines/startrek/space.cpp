@@ -1806,12 +1806,8 @@ void StarTrekEngine::updateR3ShipCombat(R3 *ship) {
 		ship->maneuverSubState = 0;	// every maneuver starts at its first step
 	}
 
-	// Otherwise point the nose at us and come on. The helm only ever gets pitch
-	// and bearing; closing speed is left to the engines, which is why a crippled
-	// ship still turns to face its attacker.
-	// Bearing and elevation of the target in the ship's own frame. The DOS build
-	// negates the bearing to suit its rotation helper; ours turns the other way
-	// round, so the sign follows ScummVM's matrix layout instead.
+	// Otherwise turn to face the target and close. The helm is only given pitch and
+	// bearing, so a crippled ship still turns to face its attacker.
 	// Minus the target's elevation: a positive pitch is nose down, because the turn
 	// multiplies on the left (FUN_2407_0f9e, 2407:0ff1).
 	int32 pitch = (range != 0) ? (r3Acos(fixed14Ratio(toTarget.y, range)) - FULL_TURN / 4) : 0;

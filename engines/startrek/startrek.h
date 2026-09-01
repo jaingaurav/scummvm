@@ -249,6 +249,9 @@ public:
 	void initBridge(bool b);
 	void loadBridge();
 	void loadBridgeActors();
+	void removeBridgeActors();
+	void restoreBridgeScreen();
+	void setBridgeFullScreen(bool fullScreen);
 	void cleanupBridge();
 	void runBridge();
 	void setBridgeMouseCursor();
@@ -378,6 +381,7 @@ private:
 	void updateR3Repairs(R3 *ship);
 	void setR3Velocity(R3 *r3, int32 speed);
 	void removeR3Projectiles();
+	void initFullScreenStarfield();
 	void clearStarfieldPixels();
 	void drawStarfield();
 	void updateStarfieldAndShips(bool drawStatic);
@@ -837,6 +841,7 @@ public:
 		void reset();
 	} _battle;
 	int _enterpriseRollHold;
+	bool _bridgeFullScreen;
 	// Raised by the combat model during the redraw and spoken once it is done.
 	struct {
 		int event;

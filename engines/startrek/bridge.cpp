@@ -93,6 +93,10 @@ void StarTrekEngine::speakBridgeEvent() {
 		_bridgeEvents[i - 1] = _bridgeEvents[i];
 	_bridgeEventCount--;
 
+	// None is spoken once the ship is lost (11dc:1ce6).
+	if (_enterpriseR3.destroyed != 0)
+		return;
+
 	// All of them are Scott's: the DOS build passes the one header (DS:0x50).
 	switch (event) {
 	case kBridgeEventShieldsFailing:
@@ -246,6 +250,58 @@ void StarTrekEngine::chooseBridgePlanetSurface(int planet) {
 	setBridgePlanetSurface(seed, planetClass);
 }
 
+// FUN_11dc_0ab2: the crew come off in FUN_1000_1190, then the console sprites.
+void StarTrekEngine::removeBridgeActors() {
+	for (int i = 0; i < ARRAYSIZE(bridgeActorsAndMenus); ++i)
+		removeActorFromScreen(bridgeActorsAndMenus[i].id);
+}
+
+// Put the bridge back after a full screen starfield has been up: the viewport has
+// to be restored along with the art, or the starfield keeps the full screen rect.
+// FUN_11dc_08e6, which 11dc:2732 calls on the way out of that view.
+void StarTrekEngine::restoreBridgeScreen() {
+	// The viewscreen's own corners again (11dc:08fc, 11dc:08fa, 11dc:08f7,
+	// 11dc:08f5), with the same +1 as loadBridge().
+	initStarfield(72 + 1, 30, 247 + 1, 102, BRIDGE_VIEW_HALF_ANGLE);
+	_gfx->setBackgroundImage("bridge");
+	_gfx->loadPri("bridge");
+	_gfx->copyBackgroundScreen();
+	loadBridgeActors();
+	initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
+}
+
+// FUN_11dc_26ed enters this view and FUN_11dc_2717 leaves it: the crew and
+// consoles come off and the viewscreen takes the whole display but for a pixel at
+// each edge.
+void StarTrekEngine::initFullScreenStarfield() {
+	initStarfield(2, 2, 319, 199, FULL_SCREEN_VIEW_HALF_ANGLE);
+}
+
+// One setter for the pair FUN_11dc_26ed and FUN_11dc_2717, each of which tests the
+// flag it sets (11dc:26f3, 11dc:271d).
+void StarTrekEngine::setBridgeFullScreen(bool fullScreen) {
+	if (_bridgeFullScreen == fullScreen)
+		return;
+	_bridgeFullScreen = fullScreen;
+
+	if (fullScreen) {
+		removeBridgeActors();
+		// The starfield stops one pixel short of each edge; clear the bridge first or
+		// it shows through as a border.
+		_gfx->clearScreenAndPriBuffer();
+		initFullScreenStarfield();
+		initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
+	} else {
+		restoreBridgeScreen();
+	}
+
+	// Each mode expects the cursor somewhere different.
+	_gfx->warpMouse(SCREEN_WIDTH / 2,
+	                fullScreen ? (_starfieldRect.top + _starfieldRect.bottom) / 2
+	                           : _starfieldRect.bottom + 4);
+	setBridgeMouseCursor();
+}
+
 void StarTrekEngine::loadBridgeActors() {
 	for (int i = 0; i < ARRAYSIZE(bridgeActorsAndMenus); ++i) {
 		BridgeActorAndMenu a = bridgeActorsAndMenus[i];
@@ -259,7 +315,16 @@ void StarTrekEngine::loadBridgeActors() {
 // requests into the Enterprise, but leaves the cursor alone entirely while the
 // ship is not being flown (2f0d:3173).
 void StarTrekEngine::setBridgeMouseCursor() {
-	_gfx->setMouseBitmap("pushbtn" /*_mouseControllingShip ? "entcur" : "cursor"*/);
+	if (!_bridgeFullScreen) {
+		// Working the stations: an ordinary pointer.
+		_gfx->setMouseBitmap("pushbtn");
+		return;
+	}
+
+	// On the tactical view the pointer is the helm, and which of its two jobs it
+	// is doing shows: flying the ship while the weapons are cold, aiming them
+	// once they are armed.
+	_gfx->setMouseBitmap(_enterpriseR3.weaponsRequested == 0 ? "entcur" : "cursor");
 }
 
 void StarTrekEngine::showTextboxBridge(int talker, int textId) {
@@ -1155,6 +1220,8 @@ void StarTrekEngine::bridgeLeftClick() {
 }
 
 void StarTrekEngine::cleanupBridge() {
+	_bridgeFullScreen = false;
+
 	// Drop the viewscreen planet and any ships, otherwise the object list keeps
 	// pointing at them after the bridge has been torn down.
 	delR3(&_bridgePlanetR3);
@@ -1194,9 +1261,18 @@ void StarTrekEngine::handleBridgeEvents() {
 			return;
 		}
 
+		// Once the ship is lost only the tick gets through (11dc:051c).
+		if (_enterpriseR3.destroyed != 0 && event.type != TREKEVENT_TICK)
+			return;
+
 		switch (event.type) {
 		case TREKEVENT_TICK:
 			updateActorAnimations();
+
+			// FUN_11dc_042c latches once when the Enterprise is destroyed and calls
+			// FUN_11dc_033a(1), so the explosion plays clear of the consoles.
+			if (_enterpriseR3.destroyed != 0)
+				setBridgeFullScreen(true);
 
 			// Redraw the main viewscreen before the bridge sprites go on top of it.
 			// Damaged sensors scramble it; 11dc:1de2 rolls their charge against
@@ -1279,7 +1355,7 @@ void StarTrekEngine::handleBridgeEvents() {
 				rollEnterprise(-1);
 				break;
 			case Common::KEYCODE_v:	// Toggle between the normal bridge view and full screen view
-				// TODO
+				setBridgeFullScreen(!_bridgeFullScreen);
 				break;
 			case Common::KEYCODE_TAB:	// Toggle between movement/fire mode and crew selection mode
 				// TODO
@@ -1396,7 +1472,7 @@ void StarTrekEngine::handleBridgeMenu(int menuEvent) {
 		fireEnterpriseWeapons(true);
 		break;
 	case kBridgeStarfieldFullScreen:
-		// TODO
+		setBridgeFullScreen(!_bridgeFullScreen);
 		break;
 	case kBridgeKirkCaptainsLog: // Kirk, captain's log
 		captainsLog();
@@ -1461,7 +1537,9 @@ void StarTrekEngine::handleBridgeMenu(int menuEvent) {
 }
 
 void StarTrekEngine::showStarMap() {
-	// HACK: Move to the target planet and play its associated sequence, until the starmap code is implemented
+	// TODO: the star map itself, which is where the destination is chosen. Until
+	// there is one the course is simply set for wherever the mission wants the
+	// ship to go.
 	_currentPlanet = _targetPlanet;
 
 	switch (_targetPlanet) {

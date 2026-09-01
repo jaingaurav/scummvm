@@ -67,6 +67,7 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 	_bridgeRepairTarget = kR3RepairNone;
 	_battle.reset();
 	_enterpriseRollHold = 0;
+	_bridgeFullScreen = false;
 	_bridgeEventCount = 0;
 	_enterpriseStatsLoaded = false;
 
