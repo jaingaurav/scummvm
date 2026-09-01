@@ -142,6 +142,19 @@ void StarTrekEngine::playIntro() {
 			addR3(&_enterpriseR3);
 			_enterpriseR3.bitmap = nullptr;
 			_enterpriseR3.objectType = kR3ObjectShip;
+			// 252f:037c fills the ship's shape set, cull radius and scale from the
+			// first three words of its description file (252f:03d5, 252f:03e0,
+			// 252f:03e7) before playIntro() is called at 252f:00bd; the intro's own
+			// case 42 never opens it. Read them here, as loadR3ShipData() does.
+			{
+				Common::MemoryReadStreamEndian *dsc = _resource->loadFile("enterpri.dsc", 0, false);
+				if (dsc != nullptr) {
+					_enterpriseR3.shapeId = dsc->readSint16LE();
+					_enterpriseR3.boundRadius = dsc->readSint16LE();
+					_enterpriseR3.scale = dsc->readSint16LE();
+					delete dsc;
+				}
+			}
 			initIntroR3ObjectToMove(&_enterpriseR3, 330, 5000, 0, 0, 18);
 			break;
 
@@ -322,16 +335,36 @@ void StarTrekEngine::showCreditsScreen(R3 *creditsBuffer, int index, bool delete
 	creditsBuffer->objectType = kR3ObjectBillboard;
 	creditsBuffer->boundRadius = 1;
 	creditsBuffer->scale = 1;
+
+	// 2c64:061b anchors this object once, at frame 204, and 2c64:0632 clears its z
+	// speed; the DOS loop then holds it there by adding the starfield zoom to pos.z
+	// each frame (2c64:0c40), so every later credit inherits the position. This loop
+	// does not add the zoom, so each credit is anchored as it is loaded instead - the
+	// camera distance ahead either way, which is where a billboard draws full size.
+	creditsBuffer->pos = Point3(_starfieldPosition.x, _starfieldPosition.y,
+	                            _starfieldPosition.z + _starfieldCameraDistance);
+	creditsBuffer->speed.x = 0;
+	creditsBuffer->speed.y = 0;
+	creditsBuffer->speed.z = 0;
+
 	addR3(creditsBuffer);
 }
 
+// The angles passed in are degrees, while the tables hold a full turn in 1024 steps.
+static int angleToTableIndex(int16 degrees) {
+	int index = ((int32)degrees * 1024 / 360) % 1024;
+	if (index < 0)
+		index += 1024;
+	return index;
+}
+
 void StarTrekEngine::initIntroR3ObjectToMove(R3 *r3, int16 srcAngle, int16 srcDepth, int16 destAngle, int16 destDepth, int16 ticks) {
-	int32 srcAngleX = (int32)floor((double)_sineTable.at(srcAngle / 90) * srcDepth);
-	int32 srcAngleZ = (int32)floor((double)_cosineTable.at(srcAngle / 90) * srcDepth);
+	int32 srcAngleX = (int32)floor((double)_sineTable.at(angleToTableIndex(srcAngle)) * srcDepth);
+	int32 srcAngleZ = (int32)floor((double)_cosineTable.at(angleToTableIndex(srcAngle)) * srcDepth);
 	r3->pos = Point3(srcAngleX + _starfieldPosition.x, 0, srcAngleZ + _starfieldPosition.z);
 
-	int32 destAngleX = (int32)floor((double)_sineTable.at(destAngle / 90) * destDepth);
-	int32 destAngleZ = (int32)floor((double)_cosineTable.at(destAngle / 90) * destDepth);
+	int32 destAngleX = (int32)floor((double)_sineTable.at(angleToTableIndex(destAngle)) * destDepth);
+	int32 destAngleZ = (int32)floor((double)_cosineTable.at(angleToTableIndex(destAngle)) * destDepth);
 	int32 deltaX = destAngleX + _starfieldPosition.x - r3->pos.x;
 	int32 deltaZ = destAngleZ + _starfieldPosition.z - r3->pos.z;
 	Angle angle = atan2(deltaX, deltaZ);

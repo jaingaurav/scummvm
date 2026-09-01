@@ -187,6 +187,10 @@ void StarTrekEngine::updateStarfieldAndShips(bool arg0) {
 			continue;
 		r3->field34 = 0;
 
+		r3->pos.x += r3->speed.x;
+		r3->pos.y += r3->speed.y;
+		r3->pos.z += r3->speed.z;
+
 		switch (r3->objectType) {
 		case 1:
 			r3 = placeR3InView(r3);

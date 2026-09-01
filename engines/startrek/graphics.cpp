@@ -120,6 +120,12 @@ void Graphics::unlockScreenPixels() {
 void Graphics::clearScreenAndPriBuffer() {
 	Common::fill(_priData, _priData + sizeof(_priData), 0);
 
+	// Also clear the background image, since drawAllSprites() repaints each
+	// sprite's dirty rectangle from it.
+	if (_backgroundImage != nullptr)
+		Common::fill(_backgroundImage->pixels,
+		             _backgroundImage->pixels + _backgroundImage->width * _backgroundImage->height, 0);
+
 	_vm->_system->fillScreen(_screenRect, 0);
 	_vm->_system->updateScreen();
 	_vm->_system->delayMillis(10);
