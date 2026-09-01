@@ -634,6 +634,10 @@ void Graphics::addSprite(Sprite *sprite) {
 	_sprites[_numSprites++] = sprite;
 }
 
+bool Graphics::hasSprite(const Sprite *sprite) const {
+	return Common::find(_sprites, _sprites + _numSprites, sprite) != _sprites + _numSprites;
+}
+
 void Graphics::delSprite(Sprite *sprite) {
 	for (int i = 0; i < _numSprites; i++) {
 		if (sprite != _sprites[i])

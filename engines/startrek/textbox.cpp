@@ -184,6 +184,7 @@ Common::String StarTrekEngine::readTextFromRdf(int choiceIndex, uintptr data, Co
 	return (char *)&room->_rdfData[textOffset];
 }
 
+// FUN_1e8e_3116, the one-text form of showText.
 void StarTrekEngine::showTextbox(Common::String headerText, const Common::String &mainText, int xoffset, int yoffset, byte textColor, int maxTextLines) {
 	if (!headerText.empty())
 		headerText = centerTextboxHeader(headerText);

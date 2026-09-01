@@ -86,7 +86,11 @@ void StarTrekEngine::loadBridgeActors() {
 	}
 }
 
-// TODO: 2 params, change Enterprise state
+// The cursor selection at the tail of FUN_11dc_033a: 11dc:0376 chooses between
+// "cursor" and "entcur", and 11dc:03a1 is the one place that names "pushbtn".
+// The two-parameter FUN_2f0d_315a repeats the same choice after writing both
+// requests into the Enterprise, but leaves the cursor alone entirely while the
+// ship is not being flown (2f0d:3173).
 void StarTrekEngine::setBridgeMouseCursor() {
 	_gfx->setMouseBitmap("pushbtn" /*_mouseControllingShip ? "entcur" : "cursor"*/);
 }
@@ -187,7 +191,9 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_bridgeSequenceToLoad = kSeqShowDebriefDemon;
 		break;
 	case kSeqShowDebriefDemon:
-		setBridgeMouseCursor();	// 0, 0
+		// FUN_2f0d_315a(0, 0) when Sulu's line finishes (3c13:03db); standing down
+		// already zeroed both requests, so only the cursor is left to refresh.
+		setBridgeMouseCursor();
 		// TODO: Delete 3D object
 		showBridgeScreenTalkerWithMessage(12, "Admiral", "woman");
 		break;
@@ -971,11 +977,11 @@ void StarTrekEngine::bridgeLeftClick() {
 }
 
 void StarTrekEngine::cleanupBridge() {
-	// TODO
-	// if (!v_starfieldInitialized)
-	// sub_12691()
-	// else
-	// clearScreenAndDelSeveralSprites()
+	// TODO: the DOS build finishes tearing the screen down here, and which way it
+	// goes depends on the flag cleared above: 11dc:0b8b branches on DS:0x54, so with
+	// the starfield on the whole screen it only drops the starfield sprite
+	// (11dc:08d1), and otherwise runs the wider teardown at 11dc:0ab2, which drops
+	// seven. _bridgeFullScreen has to be read before it is cleared.
 	// v_mouseControllingShip = 0
 	// v_keyboardControlsMouse = 1
 }

@@ -371,8 +371,8 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 			int32 boundBase = (int32)(((top - thing[index1 * 2 + 1]) * dbl3f4 + thing[index1 * 2]) * 0x10000); // var3e8
 
 			for (int y = top; y <= bottom; y++) {
-				int16 rightBound = boundBase >> 16; // var3f6
-				int16 leftBound = (boundBase + 0xffff) >> 16; // var3f8
+				int16 rightBound = boundBase >> 16;
+				int16 leftBound = (boundBase + 0xffff) >> 16;
 
 				if (leftBound < _starfieldRect.left)
 					leftBound = _starfieldRect.left;
@@ -402,13 +402,13 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 		}
 
 		if (shpImageTop <= shpImageBottom) {
-			bool var3fa = false;
+			bool lowDetail = false;
 			if (r3->field1e == 2) {
 				// TODO
 			} else
-				var3fa = (((r3->field24 * _starfieldPointDivisor) << 1) / 3 <= r3->field36.z);
+				lowDetail = (((r3->field24 * _starfieldPointDivisor) << 1) / 3 <= r3->field36.z);
 
-			if (!var3fa) {
+			if (!lowDetail) {
 				if (r3->field1e == 3) {
 					// Is this used anywhere?
 					//uint16 var3fc = (_frameIndex << 3) ^ _frameIndex;
@@ -421,11 +421,11 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 			int16 xDiff = (int16)(dbl60 * 256);
 			int16 yDiff = (int16)(dbl58 * 256);
 
-			int16 var3f2 = (int16)(dbl50 * 256);
-			int16 var3f4 = (int16)(dbl48 * 256);
+			int16 uStepY = (int16)(dbl50 * 256);
+			int16 vStepY = (int16)(dbl48 * 256);
 
-			int16 var3f6 = var3f2 * shpImageTop + (int16)(dbl40 * 256);
-			int16 var3f8 = var3f4 * shpImageTop + (int16)(dbl38 * 256);
+			int16 uAtRow = uStepY * shpImageTop + (int16)(dbl40 * 256);
+			int16 vAtRow = vStepY * shpImageTop + (int16)(dbl38 * 256);
 
 			Bitmap tmpBitmap(256, 249);
 			byte *otherBuffer = new byte[256 * 256];
@@ -461,10 +461,10 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 				int16 leftBound = leftBounds[y];
 				int16 rowWidth = rightBounds[y] - leftBound;
 
-				int16 srcX = leftBound * xDiff + var3f6;
-				int16 srcY = leftBound * yDiff + var3f8;
-				var3f6 += var3f2;
-				var3f8 += var3f4;
+				int16 srcX = leftBound * xDiff + uAtRow;
+				int16 srcY = leftBound * yDiff + vAtRow;
+				uAtRow += uStepY;
+				vAtRow += vStepY;
 
 				byte *bgPixels2 = bgPixels + leftBound;
 				bgPixels += SCREEN_WIDTH;
@@ -472,7 +472,7 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 				if (rowWidth == 0)
 					continue;
 
-				if (var3fa) {
+				if (lowDetail) {
 					srcX += 0x80;
 					srcY += 0x80;
 

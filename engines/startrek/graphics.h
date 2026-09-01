@@ -136,6 +136,7 @@ public:
 	}
 
 	void addSprite(Sprite *sprite);
+	bool hasSprite(const Sprite *sprite) const;
 	void delSprite(Sprite *sprite);
 
 	// Save/load the current state of sprites. Can only push once for now.
