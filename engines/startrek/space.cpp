@@ -191,6 +191,13 @@ void StarTrekEngine::updateStarfieldAndShips(bool arg0) {
 		r3->pos.y += r3->speed.y;
 		r3->pos.z += r3->speed.z;
 
+		// Only objects from the projectile pool are shots; billboards share objectType.
+		if (r3 >= _r3Projectiles && r3 < _r3Projectiles + ARRAYSIZE(_r3Projectiles)) {
+			updateR3Projectile(r3);
+			if (_r3List[i] != r3)
+				continue;
+		}
+
 		switch (r3->objectType) {
 		case 1:
 			r3 = placeR3InView(r3);
@@ -1197,8 +1204,181 @@ bool StarTrekEngine::loadR3ShipData(R3 *r3, const Common::String &shapeName) {
 	return true;
 }
 
-// Ships approach the requested speed by at most maxAccel per frame; anything else
-// takes it immediately.
+// FUN_2f0d_0d22: ships approach the requested speed by at most maxAccel per frame;
+// anything else takes it immediately.
+void StarTrekEngine::setR3Velocity(R3 *r3, int32 speed) {
+	if (r3->objectType == kR3ObjectShip) {
+		int32 delta = speed - r3->speedScalar;
+		if (delta < -r3->maxAccel)
+			delta = -r3->maxAccel;
+		else if (delta > r3->maxAccel)
+			delta = r3->maxAccel;
+		r3->speedScalar += delta;
+		speed = r3->speedScalar;
+	}
+
+	int16 scalar = (int16)(speed >> 16);
+	r3->speed.x = r3->matrix[2][0].multToInt(scalar);
+	r3->speed.y = r3->matrix[2][1].multToInt(scalar);
+	r3->speed.z = r3->matrix[2][2].multToInt(scalar);
+}
+
+// FUN_2f0d_000a: the hardpoint must be reloaded, fitted and at least half charged.
+// `aim` is the direction to fire in; nullptr fires along the shooter's forward axis.
+bool StarTrekEngine::fireR3Weapon(R3 *shooter, R3Weapon *weapon, R3System *bank, const Point3 *aim) {
+	if (bank->charge < bank->maxCharge / 2)
+		return false;
+	if (_frameIndex < weapon->nextFireFrame)
+		return false;
+	if (bank->fitted == 0 || shooter->weaponsArmed == 0)
+		return false;
+
+	R3 *shot = nullptr;
+	for (int i = 0; i < ARRAYSIZE(_r3Projectiles); i++) {
+		if (_r3Projectiles[i].objectType == kR3ObjectNone) {
+			shot = &_r3Projectiles[i];
+			break;
+		}
+	}
+	if (shot == nullptr)	// every slot is busy; the shot is dropped
+		return false;
+
+	*shot = R3();
+	// The shot is born at the hardpoint, its muzzle offset turned onto the shooter's
+	// own axes (2f0d:00c2).
+	shot->pos = shooter->pos;
+	shot->pos += matrixMult(weapon->muzzle, shooter->matrix);
+
+	if (aim == nullptr) {
+		shot->matrix = shooter->matrix;
+	} else {
+		// Only the forward row matters for a billboard, so the aim direction is
+		// normalised straight into it.
+		int32 length = aim->getDiagonal();
+		if (length == 0)
+			length = 1;
+		shot->matrix[2][0] = Fixed14::fromRaw((int16)fixed14Ratio(aim->x, length));
+		shot->matrix[2][1] = Fixed14::fromRaw((int16)fixed14Ratio(aim->y, length));
+		shot->matrix[2][2] = Fixed14::fromRaw((int16)fixed14Ratio(aim->z, length));
+	}
+
+	shot->objectType = kR3ObjectBillboard;
+	shot->shapeId = weapon->shapeId;
+	shot->boundRadius = 0x3c;	// 2f0d:01b9
+	shot->scale = 3;	// 2f0d:01c1
+
+	// The shot inherits whatever the shooter was already doing, so a ship under
+	// way cannot outrun its own fire.
+	setR3Velocity(shot, ((int32)weapon->speed << 16) + shooter->speedScalar);
+
+	shot->owner = shooter;
+	shot->lifetime = weapon->lifetime;
+	shot->damage = bank->maxCharge;
+	// A beam takes its colour from the ship that fired it (2f0d:024c, 2f0d:0240,
+	// 2f0d:0234); a Romulan falls through to whatever the shot already had.
+	switch (shooter->shapeId) {
+	case kR3ShipEnterprise:
+		shot->beamColor = 0xa0;
+		break;
+	case kR3ShipKlingon:
+		shot->beamColor = 0xb8;
+		break;
+	case kR3ShipOrion:
+		shot->beamColor = 0xea;
+		break;
+	default:
+		break;
+	}
+
+	weapon->nextFireFrame = _frameIndex + weapon->reload;
+	addR3(shot);
+	return true;
+}
+
+// The DOS build compares the larger lateral offset against the distance along the
+// line of sight, so the arc is a square pyramid: 45 degrees on the axes, wider on
+// the diagonals. FUN_2f0d_2f68 in the DOS build.
+bool StarTrekEngine::fireR3Weapons(R3 *shooter, const Point3 &toTarget, const Point3 *aim) {
+	int32 lateral = MAX<int32>(ABS(toTarget.x), ABS(toTarget.y));
+	if (lateral >= toTarget.z)
+		return false;
+
+	// The first two hardpoints are torpedoes, the other two phasers, so which one
+	// went off decides the sound.
+	bool firedTorpedo = false, firedPhaser = false;
+	for (int i = 0; i < ARRAYSIZE(shooter->weapons); i++) {
+		if (!fireR3Weapon(shooter, &shooter->weapons[i], &shooter->systems[kR3SystemPortTorpedoes + i], aim))
+			continue;
+		if (i < 2)
+			firedTorpedo = true;
+		else
+			firedPhaser = true;
+	}
+
+	if (firedTorpedo)
+		_sound->playSoundEffectIndex(kSfxPhotonTorpedoes);
+	else if (firedPhaser)
+		_sound->playSoundEffectIndex(kSfxPhaser2);
+	return firedTorpedo || firedPhaser;
+}
+
+// The box is axis aligned in the target's frame, with boundRadius as its half-extent.
+// FUN_2f0d_09b6 in the DOS build.
+bool StarTrekEngine::r3ProjectileHits(R3 *shot, R3 *ship) {
+	int32 radius = ship->boundRadius;
+	Point3 local = matrixMult(ship->matrix, shot->pos - ship->pos);
+
+	return ABS(local.x) <= radius && ABS(local.y) <= radius && ABS(local.z) <= radius;
+}
+
+// FUN_2f0d_1029 takes the target's orientation and velocity so the flash travels
+// with it.
+void StarTrekEngine::turnR3ProjectileIntoHit(R3 *shot, R3 *ship) {
+	shot->shapeId = kR3ShotHitFlash;
+	shot->lifetime = 8;
+	shot->boundRadius = 0x3c;
+	shot->scale = 6;
+	shot->matrix = ship->matrix;
+	shot->speed = ship->speed;
+}
+
+// Only ships are solid, and a projectile never hits its own shooter. FUN_2f0d_02a8
+// does this for the whole pool at once.
+void StarTrekEngine::updateR3Projectile(R3 *shot) {
+	if (shot->lifetime-- <= 0) {	// out of range
+		delR3(shot);
+		return;
+	}
+
+	if (shot->shapeId == kR3ShotHitFlash)	// nothing left for a flash to hit
+		return;
+
+	// The Enterprise is the camera and so is never in the drawn object list, but it
+	// is still a valid target.
+	for (int i = -1; i < NUM_SPACE_OBJECTS; i++) {
+		R3 *ship = (i < 0) ? &_enterpriseR3 : _r3List[i];
+		if (ship == nullptr || ship->objectType != kR3ObjectShip || ship == shot->owner)
+			continue;
+		if (!r3ProjectileHits(shot, ship))
+			continue;
+
+		// Only fire that crosses between us and them counts, which keeps the
+		// enemy from shooting each other apart while manoeuvring.
+		bool targetIsEnterprise = (ship == &_enterpriseR3);
+		bool shooterIsEnterprise = (shot->owner == &_enterpriseR3);
+		if (targetIsEnterprise != shooterIsEnterprise) {
+			turnR3ProjectileIntoHit(shot, ship);
+			damageR3Ship(ship, shot);
+			if (!targetIsEnterprise)
+				_r3LastTargetHit = ship;
+			return;
+		}
+
+		delR3(shot);
+		return;
+	}
+}
+
 // Each row is a span of a 0-99 roll. The DOS build reaches the six tables through the
 // pointer table at DS:0x1192, with the entry counts at DS:0x119e, and holds each row
 // as three words (2f0d:185f); the address on each below is its own.
@@ -1319,6 +1499,14 @@ void StarTrekEngine::damageR3Ship(R3 *ship, R3 *shot) {
 	if (damageR3SystemsFromSide(ship, side, damage) && ship->destroyed == 0) {
 		ship->destroyed = 1;
 		ship->explosionFrame = -1;
+	}
+}
+
+// FUN_2f0d_03f3: every billboard in the 32-slot pool at DS:0x7420 (2f0d:0421).
+void StarTrekEngine::removeR3Projectiles() {
+	for (int i = 0; i < ARRAYSIZE(_r3Projectiles); i++) {
+		if (_r3Projectiles[i].objectType == kR3ObjectBillboard)
+			delR3(&_r3Projectiles[i]);
 	}
 }
 

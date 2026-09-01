@@ -360,6 +360,13 @@ private:
 	int findR3HitSide(const Point3 &local);
 	bool damageR3SystemsFromSide(R3 *ship, int side, int16 damage);
 	void damageR3Ship(R3 *ship, R3 *shot);
+	bool fireR3Weapon(R3 *shooter, R3Weapon *weapon, R3System *bank, const Point3 *aim);
+	bool fireR3Weapons(R3 *shooter, const Point3 &toTarget, const Point3 *aim);
+	bool r3ProjectileHits(R3 *shot, R3 *ship);
+	void turnR3ProjectileIntoHit(R3 *shot, R3 *ship);
+	void updateR3Projectile(R3 *shot);
+	void setR3Velocity(R3 *r3, int32 speed);
+	void removeR3Projectiles();
 	void clearStarfieldPixels();
 	void drawStarfield();
 	void updateStarfieldAndShips(bool arg0);

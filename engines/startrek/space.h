@@ -35,7 +35,7 @@ struct TPoint {
 	TPoint() : x(0), y(0), z(0) {}
 	TPoint(T _x, T _y, T _z) : x(_x), y(_y), z(_z) {}
 
-	int32 getDiagonal() {
+	int32 getDiagonal() const {
 		return (int32)sqrt((double)x * x + y * y + z * z);
 	}
 
@@ -217,6 +217,24 @@ enum R3ShipParam {
 	kR3ParamMaxAccel = 0x10c,
 	kR3ParamWantThrust = 0x110,
 	kR3ParamSpeedScalar = 0x124
+};
+
+// Which art set a ship draws with, held in R3::shapeId. The same value indexes the
+// pre-rendered views, the analysis silhouettes and the phaser colour below.
+enum R3ShipClass {
+	kR3ShipEnterprise = 0,
+	kR3ShipKlingon = 1,
+	kR3ShipOrion = 2,
+	kR3ShipRomulan = 3
+};
+
+// Which billboard a shot or impact draws with, also held in R3::shapeId. The .dsc
+// gives a weapon one of these and the shot inherits it.
+enum R3ShotShape {
+	kR3ShotTorpedo = 0,
+	kR3ShotPhaserBeam = 1,
+	kR3ShotPlasma = 2,
+	kR3ShotHitFlash = 3
 };
 
 // What an object is, and so how it is drawn. A free slot is left at none.
