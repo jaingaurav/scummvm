@@ -49,10 +49,14 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 	Engine(syst),
 	_gameDescription(gamedesc),
 	_randomSource("Star Trek"),
+	_planetRandom("Star Trek planet surfaces"),
 	_kirkActor(&_actorList[0]),
 	_spockActor(&_actorList[1]),
 	_mccoyActor(&_actorList[2]),
 	_redshirtActor(&_actorList[3]),
+	_planetTexture(nullptr),
+	_planetData(nullptr),
+	_planetTextureKey(-1),
 	_sineTable(1024),
 	_cosineTable(1024) {
 	initR3AngleTables();
@@ -132,6 +136,9 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 StarTrekEngine::~StarTrekEngine() {
 	delete _activeMenu->nextMenu;
 	delete _activeMenu;
+
+	delete[] _planetTexture;
+	delete[] _planetData;
 
 	delete _gfx;
 	delete _sound;

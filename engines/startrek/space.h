@@ -166,15 +166,15 @@ struct R3 {
 	int16 objectType; // 0x1e
 	int16 shapeId; // 0x20
 	int16 boundRadius; // 0x22
-	int16 scale; // 0x24
+	int16 scale; // 0x24: numerator of the apparent size at that distance
 	Point3_Short speed; // 0x26
 	int32 funcPtr1; // 0x2c
 	int32 funcPtr2; // 0x30
 	int16 field34; // 0x34
-	Point3 viewPos; // 0x36
+	Point3 viewPos; // 0x36: the position turned into the camera's frame
 	Matrix matrix2; // 0x42
 	int32 viewDistance; // 0x54: how far off the object is, and the draw order
-	int16 screenX; // 0x58
+	int16 screenX; // 0x58: where viewPos lands on the screen
 	int16 screenY; // 0x5a
 	Bitmap *bitmap; // 0x68 (was: shpFile)
 	// 0x6a (was: bitmapOffset)
@@ -182,6 +182,9 @@ struct R3 {
 	double field88; // 0x88
 	double field90; // 0x90
 	double field98; // 0x98
+	int16 planetSeed = 0;    // 0xb0: seed for this planet's generated surface
+	int16 planetClass = 0;   // 0xb2: which row of planetSurfaceColors to draw with
+	int16 planetRadius = 0;  // 0xa0
 };
 
 // Angles are measured in units of 0x400 to the full turn, and ratios are Fixed14.

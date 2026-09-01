@@ -258,6 +258,305 @@ R3 *StarTrekEngine::placeR3InView(R3 *r3) {
 		return nullptr;
 }
 
+// num over den as a Fixed14 fraction. The two lookups below search tables of Fixed14
+// values, so the ratio handed to them has to be in the same format.
+static int32 fixed14Ratio(int32 num, int32 den) {
+	if (den == 0)
+		return 0;
+	return (int32)(((int64)num << 14) / den);
+}
+
+// FUN_2407_0468: the direction of (x, z) in 1024ths of a turn. It searches the tangent
+// table rather than calling atan2, so the answer lands on the same step the DOS build
+// lands on, which is what picks the pre-rendered view below. Only the first eighth of
+// the circle is tabulated: the ratio is always the shorter side over the longer, and
+// the signs of the inputs then place the answer in the right octant.
+int32 StarTrekEngine::r3Atan2(int32 x, int32 z) {
+	if (x == 0 && z == 0)
+		return 0;
+
+	int zSign = (z < 0) ? -1 : 0;
+	int xSign = (x < 0) ? -1 : 0;
+	int32 ax = ABS(x), az = ABS(z);
+
+	// Divide the smaller by the larger so the ratio always lands inside the table.
+	bool zIsSmaller = (az <= ax);
+	int32 ratio = zIsSmaller ? fixed14Ratio(az, ax) : fixed14Ratio(ax, az);
+
+	int lo = 0, hi = EIGHTH_TURN, mid = 0;
+	while (lo <= hi) {
+		mid = (lo + hi) >> 1;
+		if (ratio < _r3TanTable[mid])
+			hi = mid - 1;
+		else if (ratio > _r3TanTable[mid])
+			lo = mid + 1;
+		else
+			break;
+	}
+
+	int32 angle = mid;
+	if (zIsSmaller) {
+		if (zSign == 0 && xSign == 0)
+			angle = QUARTER_TURN - angle;
+		else if (zSign == -1 && xSign == 0)
+			angle = angle + QUARTER_TURN;
+		else if (zSign == -1 && xSign == -1)
+			angle = -QUARTER_TURN - angle;
+		else
+			angle = angle - QUARTER_TURN;
+	} else if (zSign != 0 || xSign != 0) {
+		if (zSign == 0 && xSign == -1)
+			angle = -angle;
+		else if (zSign == -1 && xSign == 0)
+			angle = HALF_TURN - angle;
+		else
+			angle = angle - HALF_TURN;
+	}
+	return angle;
+}
+
+// FUN_2407_06e4: the angle whose cosine is the Fixed14 ratio, in 1024ths of a turn,
+// from zero to a half turn. A table search for the same reason as above; the table
+// falls from a cosine of one to zero, so its comparisons run the opposite way.
+int32 StarTrekEngine::r3Acos(int32 ratio) {
+	int sign = 1;
+	if (ratio < 0) {
+		sign = -1;
+		ratio = -ratio;
+	}
+
+	int lo = 0, hi = QUARTER_TURN, mid = 0;
+	while (lo <= hi) {
+		mid = (lo + hi) >> 1;
+		if (ratio < _r3CosTable[mid])
+			lo = mid + 1;
+		else if (ratio > _r3CosTable[mid])
+			hi = mid - 1;
+		else
+			break;
+	}
+
+	if (sign < 0)
+		return HALF_TURN - mid;
+	return mid;
+}
+
+// Planet surfaces are built by midpoint displacement (FUN_2d4b_0e6e) and wrapped
+// onto a sphere using the tables in planet.dat, seeded per system.
+// The generated surface is 128 by 128, which is the 0x4000 entries the sphere table
+// indexes (2d4b:066f steps it a row per latitude and a texel per longitude).
+#define PLANET_TEX_SIZE 128
+#define PLANET_TEX_MASK 0x3fff
+#define PLANET_SPHERE_MASK 0x3fff // the 0x4000-byte sphere table
+
+// planet.dat starts with the 0x4000-byte sphere table, then one disc table per level of
+// detail, size*size 16-bit entries each. The DOS build has no table for this: it inlines
+// the five offset/size/divisor triples as immediates, one per branch, at 2d4b:0326,
+// 2d4b:0377, 2d4b:03db, 2d4b:0432 and 2d4b:045e.
+struct PlanetLod {
+	uint32 offset;
+	int16 size;
+	int16 divisor; // the planet is drawn at radius / divisor at this level
+};
+static const PlanetLod planetLods[] = {
+	{ 0x4000, 11, 1 }, { 0x40f2, 21, 2 }, { 0x4464, 31, 3 }, { 0x4be6, 41, 4 }, { 0x5908, 61, 6 }
+};
+
+// Surface colours for a generated planet: one row per planet class, then one of
+// 25 height bands. The DOS build holds this at 4472:0000 as rows of 25 words and
+// stores only the low byte (2d4b:126c); 2d4b:0e7f clamps the class to 21, which
+// fixes the row count at 22. Several rows run up and back down rather than
+// ramping. Classes 1 to 5 are unreachable: the named planets use 0 and 6 to 18
+// (FUN_3383_0008), a random encounter 6 to 21 (2d4b:0d3d).
+static const byte planetSurfaceColors[22][25] = {
+	// 0  Strahkeer
+	{ 0x73, 0x6e, 0x69, 0x64, 0xa2, 0xa3, 0xa4, 0xa5, 0x98, 0x99, 0x9a, 0x9b, 0x9c, 0x9d, 0x9e, 0x9f, 0xcb, 0xca, 0xc9, 0xc8, 0xc7, 0xc6, 0xc5, 0xc4, 0xc3 },
+	// 1  unused
+	{ 0x63, 0xc0, 0xc1, 0xc2, 0xc3, 0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xc8, 0x96, 0x97, 0x98, 0x99, 0x9a, 0x9b, 0xa7, 0x9d, 0x9e, 0xaf, 0xae, 0xad },
+	// 2  unused
+	{ 0x8c, 0x8b, 0x8a, 0x89, 0x88, 0x87, 0x86, 0x85, 0x84, 0x83, 0x82, 0x81, 0x80, 0x7f, 0x80, 0x81, 0x82, 0x1d, 0xa8, 0xa9, 0xaa, 0xab, 0xac, 0xad, 0xae },
+	// 3  unused
+	{ 0x78, 0xd8, 0xd9, 0xda, 0xdb, 0xb0, 0xb1, 0xb2, 0xb3, 0xb4, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9a, 0x9c, 0x9d, 0x9e, 0x9f, 0x22, 0xa9, 0xab, 0xac, 0xad },
+	// 4  unused
+	{ 0x8b, 0x89, 0x87, 0x86, 0x85, 0x84, 0x83, 0x07, 0x23, 0x0a, 0x0b, 0x28, 0x2e, 0x5f, 0x5a, 0xb0, 0xb1, 0x55, 0xb4, 0x38, 0x25, 0x22, 0xa9, 0xab, 0xac },
+	// 5  unused
+	{ 0x8a, 0x88, 0x86, 0x4a, 0x48, 0x49, 0x46, 0x45, 0x41, 0x3f, 0x05, 0x24, 0x0b, 0x28, 0x2e, 0x5f, 0x5a, 0x42, 0xc6, 0x25, 0x22, 0xa9, 0xab, 0xac, 0xad },
+	// 6  Centurius
+	{ 0x8c, 0x8b, 0x8a, 0x89, 0x88, 0x87, 0x86, 0x85, 0x84, 0x83, 0x82, 0x81, 0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x88, 0x89, 0x8a, 0x8b },
+	// 7  Elasi Prime, Argos IV
+	{ 0xa5, 0x98, 0x99, 0x9a, 0x9b, 0x9c, 0x9d, 0x9e, 0x9f, 0xbf, 0xbe, 0xbd, 0xbc, 0xbb, 0xba, 0xb9, 0xb8, 0xa9, 0xaa, 0xab, 0xac, 0xad, 0xae, 0xaf, 0xaf },
+	// 8  Digifal
+	{ 0xa4, 0xa3, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7, 0xa6, 0xa5, 0xa4, 0xa3, 0xa2, 0xa3, 0xa4, 0xa3, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7, 0xa6, 0xa5, 0xa4 },
+	// 9  Pollux, Christgen
+	{ 0x89, 0x8a, 0x8b, 0x8c, 0x63, 0x31, 0x98, 0x99, 0x9a, 0x9b, 0x9c, 0xbf, 0xbe, 0xbd, 0xbc, 0xbb, 0xba, 0xb9, 0xb8, 0xaa, 0xab, 0xac, 0xad, 0xae, 0xae },
+	// 10 Cameron's Star, Omega Maelstrom; also the startup default
+	{ 0x90, 0x91, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9a, 0x9b, 0x9c, 0x9d, 0x9e, 0x9f, 0x9e, 0x9d, 0x9c, 0x9b, 0x9a, 0x99, 0x98, 0x97, 0x96 },
+	// 11 Ark 7, Alpha Proxima
+	{ 0xaf, 0x01, 0x01, 0x80, 0x80, 0x01, 0x01, 0xa7, 0x01, 0x01, 0x80, 0x80, 0x01, 0x01, 0xaf, 0x01, 0x01, 0x80, 0x80, 0x01, 0x01, 0xb7, 0x01, 0x01, 0x80 },
+	// 12 Harlequin, Shiva Omicron
+	{ 0xc0, 0xc1, 0xc2, 0xc3, 0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xcb, 0xcc, 0xcd, 0xce, 0xcf, 0xce, 0xcd, 0xcc, 0xcb, 0xca, 0xc9, 0xc8, 0xc7, 0xc6 },
+	// 13 Tri-Rho Nautica
+	{ 0xac, 0xab, 0xaa, 0xab, 0xac, 0xad, 0xae, 0xaf, 0xae, 0xad, 0xac, 0xab, 0xaa, 0xab, 0xac, 0xab, 0xaa, 0xab, 0xac, 0xad, 0xae, 0xaf, 0xae, 0xad, 0xac },
+	// 14 Hrakkour, Beta Myamid
+	{ 0xb4, 0xb3, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6, 0xb7, 0xb6, 0xb5, 0xb4, 0xb3, 0xb2, 0xb3, 0xb4, 0xb3, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6, 0xb7, 0xb6, 0xb5, 0xb4 },
+	// 15 Sirius
+	{ 0x79, 0x78, 0xd8, 0xd9, 0xda, 0xdb, 0xb0, 0xdb, 0xda, 0xd9, 0xd8, 0x78, 0x79, 0x78, 0xd8, 0xd9, 0xda, 0xdb, 0xb0, 0xdb, 0xda, 0xd9, 0xd8, 0x78, 0x79 },
+	// 16 Sigma Zhukova
+	{ 0x8c, 0x8c, 0x8c, 0x8c, 0x63, 0x63, 0x63, 0x31, 0x31, 0x63, 0x63, 0x63, 0x8c, 0x8c, 0x8c, 0x8c, 0x63, 0x63, 0x63, 0x31, 0x31, 0x63, 0x63, 0x63, 0x8c },
+	// 17 Castor
+	{ 0x6e, 0x69, 0x69, 0xa1, 0xa1, 0xa1, 0xa2, 0xa1, 0xa1, 0xa1, 0x69, 0x69, 0x6e, 0x69, 0x69, 0xa1, 0xa1, 0xa1, 0xa2, 0xa1, 0xa1, 0xa1, 0x69, 0x69, 0x6e },
+	// 18 Harrapa
+	{ 0xbc, 0xbb, 0xba, 0xbb, 0xbc, 0xbd, 0xbe, 0xbf, 0xbe, 0xbd, 0xbc, 0xbb, 0xba, 0xbb, 0xbc, 0xbb, 0xba, 0xbb, 0xbc, 0xbd, 0xbe, 0xbf, 0xbe, 0xbd, 0xbc },
+	// 19 random encounters only
+	{ 0xd0, 0xd1, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7, 0xd0, 0xd1, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7, 0xd0, 0xd1, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7, 0xd0 },
+	// 20 random encounters only
+	{ 0xe0, 0xe1, 0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe0, 0xe1, 0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe0, 0xe1, 0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe0 },
+	// 21 random encounters only
+	{ 0xe8, 0xe9, 0xea, 0xeb, 0xec, 0xed, 0xee, 0xef, 0xe8, 0xe9, 0xea, 0xeb, 0xec, 0xed, 0xee, 0xef, 0xe8, 0xe9, 0xea, 0xeb, 0xec, 0xed, 0xee, 0xef, 0xe8 }
+};
+
+namespace {
+
+class PlanetSurface {
+public:
+	PlanetSurface(int16 dim, Common::RandomSource &rnd) : _dim(dim), _rnd(rnd) {
+		_height = new int16[dim * dim]();
+	}
+	~PlanetSurface() { delete[] _height; }
+
+	void generate() {
+		displace(0, 0, _dim, 0);
+		displace(0, 0, 0, _dim);
+		subdivide(0, 0, _dim, _dim);
+	}
+
+	void toPixels(byte *dest, int planetClass) {
+		int16 lo = 0x7fff, hi = -0x8000;
+		for (int i = 0; i < _dim * _dim; i++) {
+			lo = MIN(lo, _height[i]);
+			hi = MAX(hi, _height[i]);
+		}
+		for (int i = 0; i < _dim * _dim; i++)
+			dest[i] = planetSurfaceColors[planetClass][((_height[i] - lo) * 25) / ((hi - lo) + 1)];
+	}
+
+private:
+	// Displace the midpoint of a line, then each half. The far endpoint wraps, so the
+	// surface tiles around the sphere.
+	void displace(int16 x1, int16 y1, int16 x2, int16 y2) {
+		int16 dx = (int16)(x2 - x1) >> 1;
+		int16 dy = (int16)(y2 - y1) >> 1;
+		int16 startHeight = _height[(x1 * _dim + y1) % (_dim * _dim)];
+		int16 endHeight = _height[((((_dim - 1) & x2) * _dim) + ((_dim - 1) & y2)) % (_dim * _dim)];
+		_height[((x1 + dx) * _dim + y1 + dy) % (_dim * _dim)] =
+			(int16)((startHeight + endHeight) / 2 + ((int16)_rnd.getRandomNumber(0x7fff) - 0x4000) % (dx + dy));
+		if (dx + dy > 1) {
+			displace(x1, y1, x1 + dx, y1 + dy);
+			displace(x1 + dx, y1 + dy, x2, y2);
+		}
+	}
+
+	void subdivide(int16 x1, int16 y1, int16 x2, int16 y2) {
+		int16 hx = (x2 - x1) >> 1;
+		int16 hy = (y2 - y1) >> 1;
+		displace(x1, y1 + hy, x2, y1 + hy);
+		if (hx + hy > 2) {
+			displace(x1 + hx, y1, x1 + hx, y1 + hy);
+			displace(x1 + hx, y1 + hy, x1 + hx, y2);
+		}
+		if (hx + hy > 3) {
+			subdivide(x1, y1, x1 + hx, y1 + hy);
+			subdivide(x1 + hx, y1, x2, y1 + hy);
+			subdivide(x1, y1 + hy, x1 + hx, y2);
+			subdivide(x1 + hx, y1 + hy, x2, y2);
+		}
+	}
+
+	int16 _dim;
+	int16 *_height;
+	Common::RandomSource &_rnd;
+};
+
+} // End of anonymous namespace
+
+// Build the planet image for its current direction into r3->bitmap. FUN_2d4b_0008,
+// which the planet's loader hook FUN_2d4b_0e10 calls (2d4b:0e31).
+void StarTrekEngine::renderR3Planet(R3 *r3) {
+	r3->bitmap = nullptr;
+
+	// The sphere tables are the same for every planet, so they are only read once.
+	if (_planetData == nullptr) {
+		Common::MemoryReadStreamEndian *datFile = _resource->loadFile("planet.dat", 0, false);
+		if (datFile == nullptr)
+			return;
+		const PlanetLod &last = planetLods[ARRAYSIZE(planetLods) - 1];
+		if (datFile->size() < (int64)(last.offset + last.size * last.size * 2))
+			error("planet.dat is too short");
+		_planetData = new byte[datFile->size()];
+		datFile->read(_planetData, datFile->size());
+		delete datFile;
+	}
+	const byte *planetData = _planetData;
+
+	// A planet's surface is fixed for its system, so regenerate only when the seed
+	// or class changes.
+	int32 textureKey = ((uint16)r3->planetSeed << 8) | (r3->planetClass & 0xff);
+	if (_planetTexture == nullptr || _planetTextureKey != textureKey) {
+		if (_planetTexture == nullptr)
+			_planetTexture = new byte[PLANET_TEX_SIZE * PLANET_TEX_SIZE];
+		_planetRandom.setSeed(r3->planetSeed);
+		PlanetSurface surface(PLANET_TEX_SIZE, _planetRandom);
+		surface.generate();
+		surface.toPixels(_planetTexture, CLIP<int>(r3->planetClass, 0, 21));
+		_planetTextureKey = textureKey;
+	}
+
+	// Nearer planets use a finer table, scaled down by the same factor to keep size;
+	// FUN_2d4b_0008 picks the level.
+	int32 threshold = (int32)r3->planetRadius * _starfieldCameraDistance;
+	int32 z = r3->viewPos.z;
+	int lod = 0;
+	while (lod < ARRAYSIZE(planetLods) - 1 && z < threshold / (lod + 1))
+		lod++;
+	int16 size = planetLods[lod].size;
+	r3->scale = r3->planetRadius / planetLods[lod].divisor;
+
+	// Which part of the surface faces the camera.
+	Point3 toCamera;
+	toCamera.x = -r3->viewPos.x;
+	toCamera.y = -r3->viewPos.y;
+	toCamera.z = -r3->viewPos.z;
+	Point3 local = matrixMult(r3->matrix2, toCamera);
+	int32 distance = r3->viewDistance ? r3->viewDistance : 1;
+	int32 lon = r3Atan2(local.x, local.z) * 128 / FULL_TURN;
+	int32 lat = r3Acos(fixed14Ratio(local.y, distance)) * 128 / FULL_TURN;
+	// FUN_2d4b_0008 masks both to 0x7f (2d4b:0664, 2d4b:0668) and shifts each left by
+	// seven (2d4b:066f, 2d4b:0678): one row each. The extra factor of two for the
+	// sphere table's 16-bit entries is folded in here. Only the longitude changes as
+	// the planet spins.
+	int32 lonOffset = (lon & 0x7f) * PLANET_TEX_SIZE;
+	int32 latOffset = (lat & 0x7f) * PLANET_TEX_SIZE * 2;
+
+	Bitmap *bitmap = new Bitmap(size, size);
+	bitmap->xoffset = (size - 1) / 2;
+	bitmap->yoffset = (size - 1) / 2;
+
+	const byte *lodTable = planetData + planetLods[lod].offset;
+	for (int i = 0; i < size * size; i++) {
+		int16 entry = (int16)READ_LE_UINT16(lodTable + i * 2);
+		int16 sphereOffset = (int16)(entry + latOffset);
+		if (sphereOffset < 0) {
+			// Off the edge of the disc.
+			bitmap->pixels[i] = 0;
+		} else {
+			uint16 texel = READ_LE_UINT16(planetData + (sphereOffset & PLANET_SPHERE_MASK));
+			bitmap->pixels[i] = _planetTexture[(texel + lonOffset) & PLANET_TEX_MASK];
+		}
+	}
+
+	r3->bitmap = bitmap;
+}
+
 void StarTrekEngine::drawR3Shape(R3 *r3) {
 	if (r3->objectType != kR3ObjectBillboard) // TODO: remove this
 		return;

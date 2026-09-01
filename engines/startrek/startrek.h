@@ -360,6 +360,9 @@ private:
 	R3 *placeR3InView(R3 *r3);
 	void drawR3Shape(R3 *r3);
 	void initR3AngleTables();
+	int32 r3Atan2(int32 x, int32 z);
+	int32 r3Acos(int32 ratio);
+	void renderR3Planet(R3 *r3);
 	bool isR3InView(R3 *r3);
 
 	Point3 constructPoint3ForStarfield(int16 x, int16 y, int16 z);
@@ -778,6 +781,9 @@ public:
 	Point3 _starfieldPosition;
 	int16 _r3TanTable[EIGHTH_TURN + 1];		// Fixed14 tangent, zero to an eighth turn
 	int16 _r3CosTable[QUARTER_TURN + 1];		// Fixed14 cosine, zero to a quarter turn
+	byte *_planetTexture;
+	byte *_planetData;
+	int32 _planetTextureKey;
 	int32 _starfieldCameraDistance;	// how far the camera sits from the viewport
 	int16 _starfieldCenterX, _starfieldCenterY;
 	int16 _starfieldHalfWidth, _starfieldHalfHeight;
@@ -805,6 +811,9 @@ private:
 	void bridgeLeftClick();
 
 	Common::RandomSource _randomSource;
+	// Kept apart from _randomSource: generating one surface draws thousands of
+	// numbers, which would swamp the sequence the rest of the game uses.
+	Common::RandomSource _planetRandom;
 	Math::SineTable _sineTable;
 	Math::CosineTable _cosineTable;
 	Room *_room;
