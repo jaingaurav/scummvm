@@ -20,6 +20,7 @@
  */
 
 #include "startrek/resource.h"
+#include "startrek/bridge.h"
 #include "startrek/startrek.h"
 
 #include "common/algorithm.h"
@@ -1158,6 +1159,12 @@ static int32 r3ShipParam32(const R3 *ship, int offset) {
 	return (int32)(low | (high << 16));
 }
 
+static void r3SetShipParam32(R3 *ship, int offset, int32 value) {
+	int i = (offset - 0x100) / 2;
+	ship->shipParams[i] = (int16)(value & 0xffff);
+	ship->shipParams[i + 1] = (int16)((value >> 16) & 0xffff);
+}
+
 // Power drawn per frame by each subsystem a ship can switch on: shields ten
 // (2f0d:1101), a cloak twenty (2f0d:1173), weapons ten (2f0d:11cc), and 0x46 buys
 // full thrust (2f0d:1231).
@@ -1277,6 +1284,70 @@ void StarTrekEngine::updateR3Repairs(R3 *ship) {
 	}
 }
 
+// Step one axis towards its command by at most maxStep, scaled by bridge damage.
+static void slewR3Rate(int32 *rate, int32 command, int32 maxRate, int32 maxStep, int32 handling) {
+	int32 delta = command - *rate;
+	if (delta == 0)
+		return;
+
+	delta = CLIP<int32>(delta, -maxStep, maxStep);
+	*rate += (int32)(((int64)delta * handling) >> 14);
+	*rate = CLIP<int32>(*rate, -maxRate, maxRate);
+}
+
+// `a` and `b` name the two rows that swing; the third is the one turned about. The rows
+// are held within a unit: the DOS build's fixed-point products cannot exceed
+// one, and Fixed14 will not hold more.
+static void rotateR3About(Matrix &m, int a, int b, double radians) {
+	double c = cos(radians), s = sin(radians);
+	for (int i = 0; i < 3; i++) {
+		double va = m[a][i].toDouble(), vb = m[b][i].toDouble();
+		m[a][i] = Fixed14(CLIP(c * va + s * vb, -1.0, 1.0));
+		m[b][i] = Fixed14(CLIP(c * vb - s * va, -1.0, 1.0));
+	}
+}
+
+// FUN_2f0d_1bd5 steps the control rates, rotates by them, then sets velocity along the
+// new heading.
+void StarTrekEngine::steerR3Ship(R3 *ship) {
+	int32 handling = 0x4000;	// Fixed14 one: undamaged
+	const R3System &bridge = ship->systems[kR3SystemBridge];
+	if (bridge.maxCharge > 0)
+		handling = fixed14Ratio(bridge.charge, bridge.maxCharge);
+
+	int32 maxRate = r3ShipParam32(ship, kR3ParamMaxTurnRate);
+	int32 maxStep = r3ShipParam32(ship, kR3ParamTurnStep);
+
+	slewR3Rate(&ship->pitchRate, ship->pitchCommand, maxRate, maxStep, handling);
+	slewR3Rate(&ship->yawRate, ship->yawCommand, maxRate, maxStep, handling);
+	slewR3Rate(&ship->rollRate, ship->rollCommand, maxRate, maxStep, handling);
+
+	// The rates are in 1/1024 radian a frame (2407:013d, 2407:0144), the unit of the
+	// DOS build's tables.
+	double yaw = (double)(ship->yawRate >> 16) / RATE_UNITS_PER_RADIAN;
+	double pitch = (double)(ship->pitchRate >> 16) / RATE_UNITS_PER_RADIAN;
+	if (pitch != 0.0)
+		rotateR3About(ship->matrix, 1, 2, pitch);
+	if (yaw != 0.0)
+		rotateR3About(ship->matrix, 2, 0, yaw);
+
+	setR3Velocity(ship, ship->thrust);
+}
+
+// The cursor's offset from the viewscreen's center is the helm order; FUN_11dc_042c
+// does it inline in its mouse-motion arm.
+void StarTrekEngine::steerEnterpriseToCursor(int16 mouseX, int16 mouseY) {
+	int16 halfW = MAX<int16>(1, _starfieldRect.width() / 2);
+	int16 halfH = MAX<int16>(1, _starfieldRect.height() / 2);
+	int16 centerX = _starfieldRect.left + halfW;
+	int16 centerY = _starfieldRect.top + halfH;
+
+	// Right of center asks for starboard, below center for the nose down, a unit of
+	// command a pixel and unclamped (11dc:0601); the rate limit does the rest.
+	_enterpriseR3.yawCommand = (int32)(mouseX - centerX) << 16;
+	_enterpriseR3.pitchCommand = (int32)(mouseY - centerY) << 16;
+}
+
 // FUN_2f0d_0480: locate the Enterprise, track the closing rate, fire when it is
 // inside the arc.
 void StarTrekEngine::updateR3ShipCombat(R3 *ship) {
@@ -1290,12 +1361,29 @@ void StarTrekEngine::updateR3ShipCombat(R3 *ship) {
 	ship->closingRate = range - ship->range;
 	ship->range = range;
 
-	int16 sensorMax = ship->systems[kR3SystemSensors].maxCharge;
-	int limit = sensorMax * 3 / 4;
-	if (limit > 0 && ship->systems[kR3SystemSensors].charge < (int16)(getRandomWord() % limit)) {
-		// TODO: the DOS build falls back to a blind attack run here (2f0d:1bd5)
+	// A ship driven far enough off leaves the battle.
+	if (ship->closingRate >= 0 && range > 12000) {	// 2f0d:06c2
+		delR3(ship);
+		ship->objectType = kR3ObjectNone;
 		return;
 	}
+
+	// Otherwise turn to face the target and close. The helm is only given pitch and
+	// bearing, so a crippled ship still turns to face its attacker.
+	// Minus the target's elevation: a positive pitch is nose down, because the turn
+	// multiplies on the left (FUN_2407_0f9e, 2407:0ff1).
+	int32 pitch = (range != 0) ? (r3Acos(fixed14Ratio(toTarget.y, range)) - FULL_TURN / 4) : 0;
+	int32 yaw = r3Atan2(toTarget.x, toTarget.z);
+	r3SetShipParam32(ship, kR3ParamWantThrust, r3ShipParam32(ship, kR3ParamMaxThrust));
+	ship->pitchCommand = pitch << 16;
+	ship->yawCommand = yaw << 16;
+	ship->rollCommand = 0;
+	steerR3Ship(ship);
+
+	int16 sensorMax = ship->systems[kR3SystemSensors].maxCharge;
+	int limit = sensorMax * 3 / 4;
+	if (limit > 0 && ship->systems[kR3SystemSensors].charge < (int16)(getRandomWord() % limit))
+		return;	// sensors too far gone to hold a firing solution
 
 	if (ship->cloakActive != 0 && ship->cloakPhase != 0)
 		return;	// still cloaked, so holding fire
@@ -1332,6 +1420,16 @@ void StarTrekEngine::fireEnterpriseWeapons(bool torpedoes) {
 void StarTrekEngine::updateR3Ships() {
 	updateR3Power(&_enterpriseR3);
 	updateR3Repairs(&_enterpriseR3);
+	if (_bridgeShipCount > 0) {
+		steerR3Ship(&_enterpriseR3);
+		_enterpriseR3.pos.x += _enterpriseR3.speed.x;
+		_enterpriseR3.pos.y += _enterpriseR3.speed.y;
+		_enterpriseR3.pos.z += _enterpriseR3.speed.z;
+
+		// The viewscreen is the Enterprise's own view, so the camera rides it.
+		_starfieldPosition = _enterpriseR3.pos;
+		_someMatrix = _enterpriseR3.matrix;
+	}
 
 	for (int i = 0; i < _bridgeShipCount; i++) {
 		R3 *ship = &_bridgeShipR3[i];

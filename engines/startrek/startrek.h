@@ -356,6 +356,8 @@ private:
 	// Space combat
 	bool loadR3ShipData(R3 *r3, const Common::String &shapeName);
 	void updateR3ShipCombat(R3 *ship);
+	void steerR3Ship(R3 *ship);
+	void steerEnterpriseToCursor(int16 mouseX, int16 mouseY);
 	void fireEnterpriseWeapons(bool torpedoes);
 	void updateR3Power(R3 *ship);
 	int findR3HitSide(const Point3 &local);

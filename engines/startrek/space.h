@@ -305,6 +305,14 @@ struct R3 {
 	int16 cloakActive = 0; // 0x1c4
 	int16 cloakPhase = 0; // 0x1c6: how far the cloak has faded the ship out
 	int16 power = 0; // 0x142: recomputed every frame from the engines
+	// Flight controls. The command is what the helm is asking for and the rate
+	// is what the ship has actually worked up to; the second chases the first.
+	int32 pitchCommand = 0; // 0x114
+	int32 yawCommand = 0; // 0x118
+	int32 rollCommand = 0; // 0x11c
+	int32 pitchRate = 0; // 0x128
+	int32 yawRate = 0; // 0x12c
+	int32 rollRate = 0; // 0x130
 	int32 range = 0; // 0x14c: distance to the ship it is fighting
 	int32 closingRate = 0; // 0x150: how fast that range is changing
 	int16 retreating = 0; // 0x1cc: set once the ship has taken enough and wants out
@@ -345,6 +353,13 @@ double r3Radians(int32 units);
 // magnification keys are still a TODO in the bridge key handler.
 #define BRIDGE_VIEW_HALF_ANGLE (HALF_TURN / 6)
 #define FULL_SCREEN_VIEW_HALF_ANGLE (HALF_TURN / 4)
+
+// Turn rates are counted in a different unit from bearings: 1/1024 of a radian a
+// frame, which happens to share the divisor above without being the same thing. The
+// DOS build scales a rate by the 16.0 at DS:0x3052 against Fixed14's 0x4000, which
+// is this divisor (2407:013d, 2407:0144). What the accumulators hold in their top
+// half is a bearing instead, which 2f0d:2869 wraps at a full turn.
+#define RATE_UNITS_PER_RADIAN 0x400
 
 // Maximum number of stars visible at once in the starfields
 #define NUM_STARS 16

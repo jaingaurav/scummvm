@@ -114,8 +114,12 @@ void StarTrekEngine::BridgeBattle::reset() {
 // The DOS build's chapter handlers drop the one ship they spawned, guarded on its
 // type (3c13:03ea, 3cb2:057a).
 void StarTrekEngine::removeBridgeShips() {
-	for (int i = 0; i < _bridgeShipCount; i++)
-		delR3(&_bridgeShipR3[i]);
+	for (int i = 0; i < _bridgeShipCount; i++) {
+		// A ship that broke off has already removed itself from the list.
+		if (_bridgeShipR3[i].objectType != kR3ObjectNone)
+			delR3(&_bridgeShipR3[i]);
+		_bridgeShipR3[i].objectType = kR3ObjectNone;
+	}
 	_bridgeShipCount = 0;
 }
 
@@ -1168,9 +1172,15 @@ void StarTrekEngine::handleBridgeEvents() {
 			bridgeLeftClick();
 			break;
 
-		case TREKEVENT_MOUSEMOVE:
-			// TODO
+		case TREKEVENT_MOUSEMOVE: {
+			// The cursor flies the ship only while it is over the viewscreen, which
+			// is the whole display in the tactical view and the bridge's own window
+			// otherwise. Anywhere else on the bridge it belongs to the stations.
+			Common::Point at = _gfx->getMousePos();
+			if (_bridgeShipCount > 0 && _starfieldRect.contains(at))
+				steerEnterpriseToCursor(at.x, at.y);
 			break;
+		}
 
 		case TREKEVENT_RBUTTONDOWN:
 			// TODO
@@ -1450,7 +1460,7 @@ bool StarTrekEngine::battleIsOver() {
 		R3 *ship = &_bridgeShipR3[i];
 		if (ship->systems[kR3SystemHull].charge * 2 <= ship->systems[kR3SystemHull].maxCharge)
 			ship->retreating = 1;
-		if (ship->destroyed == 0 && ship->retreating == 0)
+		if (ship->objectType != kR3ObjectNone && ship->destroyed == 0 && ship->retreating == 0)
 			return false;
 	}
 	return true;
