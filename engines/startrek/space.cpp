@@ -1199,4 +1199,127 @@ bool StarTrekEngine::loadR3ShipData(R3 *r3, const Common::String &shapeName) {
 
 // Ships approach the requested speed by at most maxAccel per frame; anything else
 // takes it immediately.
+// Each row is a span of a 0-99 roll. The DOS build reaches the six tables through the
+// pointer table at DS:0x1192, with the entry counts at DS:0x119e, and holds each row
+// as three words (2f0d:185f); the address on each below is its own.
+// Every table covers the full range, the hull taking the last 40%, or 35% astern.
+// A hit from ahead spares the impulse engines; one from astern reaches nothing but
+// the engines and the hull.
+struct R3DamageChance {
+	byte lowRoll;
+	byte highRoll;
+	byte system;
+};
+
+static const R3DamageChance r3DamageStarboard[] = {	// DS:0x106c
+	{ 0, 19, kR3SystemStarboardWarpEngine }, { 20, 24, kR3SystemPortWarpEngine },
+	{ 25, 34, kR3SystemImpulseEngines }, { 35, 39, kR3SystemBridge },
+	{ 40, 49, kR3SystemSensors }, { 50, 51, kR3SystemPortPhasers },
+	{ 52, 54, kR3SystemStarboardPhasers }, { 55, 56, kR3SystemPortTorpedoes },
+	{ 57, 59, kR3SystemStarboardTorpedoes }, { 60, 99, kR3SystemHull }
+};
+
+static const R3DamageChance r3DamageAft[] = {	// DS:0x10a8
+	{ 0, 24, kR3SystemStarboardWarpEngine }, { 25, 49, kR3SystemPortWarpEngine },
+	{ 50, 64, kR3SystemImpulseEngines }, { 65, 99, kR3SystemHull }
+};
+
+static const R3DamageChance r3DamagePort[] = {	// DS:0x10c0
+	{ 0, 19, kR3SystemPortWarpEngine }, { 20, 24, kR3SystemStarboardWarpEngine },
+	{ 25, 34, kR3SystemImpulseEngines }, { 35, 39, kR3SystemBridge },
+	{ 40, 49, kR3SystemSensors }, { 50, 51, kR3SystemStarboardPhasers },
+	{ 52, 54, kR3SystemPortPhasers }, { 55, 56, kR3SystemStarboardTorpedoes },
+	{ 57, 59, kR3SystemPortTorpedoes }, { 60, 99, kR3SystemHull }
+};
+
+static const R3DamageChance r3DamageForward[] = {	// DS:0x10fc
+	{ 0, 9, kR3SystemPortWarpEngine }, { 10, 19, kR3SystemStarboardWarpEngine },
+	{ 20, 24, kR3SystemBridge }, { 25, 39, kR3SystemSensors },
+	{ 40, 44, kR3SystemStarboardPhasers }, { 45, 49, kR3SystemPortPhasers },
+	{ 50, 54, kR3SystemStarboardTorpedoes }, { 55, 59, kR3SystemPortTorpedoes },
+	{ 60, 99, kR3SystemHull }
+};
+
+static const R3DamageChance r3DamageUpper[] = {	// DS:0x1132
+	{ 0, 19, kR3SystemPortWarpEngine }, { 20, 39, kR3SystemStarboardWarpEngine },
+	{ 40, 49, kR3SystemImpulseEngines }, { 50, 54, kR3SystemBridge },
+	{ 55, 56, kR3SystemStarboardTorpedoes }, { 57, 59, kR3SystemPortTorpedoes },
+	{ 60, 99, kR3SystemHull }
+};
+
+static const R3DamageChance r3DamageLower[] = {	// DS:0x115c
+	{ 0, 14, kR3SystemPortWarpEngine }, { 15, 29, kR3SystemStarboardWarpEngine },
+	{ 30, 34, kR3SystemImpulseEngines }, { 35, 44, kR3SystemSensors },
+	{ 45, 49, kR3SystemStarboardPhasers }, { 50, 54, kR3SystemPortPhasers },
+	{ 55, 57, kR3SystemStarboardTorpedoes }, { 58, 59, kR3SystemPortTorpedoes },
+	{ 60, 99, kR3SystemHull }
+};
+
+static const R3DamageChance *const r3DamageTables[NUM_R3_SIDES] = {
+	r3DamageStarboard, r3DamageAft, r3DamagePort,
+	r3DamageForward, r3DamageUpper, r3DamageLower
+};
+
+static const int r3DamageTableSizes[NUM_R3_SIDES] = {
+	ARRAYSIZE(r3DamageStarboard), ARRAYSIZE(r3DamageAft), ARRAYSIZE(r3DamagePort),
+	ARRAYSIZE(r3DamageForward), ARRAYSIZE(r3DamageUpper), ARRAYSIZE(r3DamageLower)
+};
+
+// FUN_2f0d_1442: which face a hit landed on, whichever axis it lies furthest along
+// in ship space.
+int StarTrekEngine::findR3HitSide(const Point3 &local) {
+	int32 ax = ABS(local.x), ay = ABS(local.y), az = ABS(local.z);
+
+	if (ax >= ay && ax >= az)
+		return local.x < 0 ? kR3SidePort : kR3SideStarboard;
+	if (ay >= ax && ay >= az)
+		return local.y < 0 ? kR3SideLower : kR3SideUpper;
+	return local.z < 0 ? kR3SideAft : kR3SideForward;
+}
+
+// FUN_2f0d_1807: damage the system cannot absorb carries into the hull. Returns true
+// if the ship was destroyed; the DOS build is handed the table rather than the side.
+bool StarTrekEngine::damageR3SystemsFromSide(R3 *ship, int side, int16 damage) {
+	const R3DamageChance *table = r3DamageTables[side];
+	int entries = r3DamageTableSizes[side];
+	int roll = getRandomWord() % 100;
+
+	int i = 0;
+	while (i < entries && !(table[i].lowRoll <= roll && roll <= table[i].highRoll))
+		i++;
+	R3System *system = &ship->systems[table[i].system];
+	int16 absorbed = MIN<int16>(damage, system->charge);
+	system->charge -= absorbed;
+
+	int16 leftover = damage - absorbed;
+	if (leftover != 0) {
+		ship->systems[kR3SystemHull].charge -= leftover;
+		if (ship->systems[kR3SystemHull].charge < 1)
+			return true;
+	}
+	return false;
+}
+
+// FUN_2f0d_12e4. A raised shield facing absorbs damage in proportion to its
+// remaining charge.
+void StarTrekEngine::damageR3Ship(R3 *ship, R3 *shot) {
+	Point3 local = matrixMult(ship->matrix, shot->pos - ship->pos);
+	int side = findR3HitSide(local);
+	int16 damage = shot->damage;
+
+	if (ship->shieldsUp != 0) {
+		R3System *shield = &ship->shields[side];
+		int16 held = shield->charge;
+
+		shield->charge -= MIN<int16>(damage, held);
+		if (shield->maxCharge != 0)
+			damage -= (int16)((int32)damage * held / shield->maxCharge);
+	}
+
+	if (damageR3SystemsFromSide(ship, side, damage) && ship->destroyed == 0) {
+		ship->destroyed = 1;
+		ship->explosionFrame = -1;
+	}
+}
+
 } // End of namespace StarTrek

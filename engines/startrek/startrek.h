@@ -357,6 +357,9 @@ private:
 
 	// Space combat
 	bool loadR3ShipData(R3 *r3, const Common::String &shapeName);
+	int findR3HitSide(const Point3 &local);
+	bool damageR3SystemsFromSide(R3 *ship, int side, int16 damage);
+	void damageR3Ship(R3 *ship, R3 *shot);
 	void clearStarfieldPixels();
 	void drawStarfield();
 	void updateStarfieldAndShips(bool arg0);
