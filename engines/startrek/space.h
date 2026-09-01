@@ -163,8 +163,8 @@ enum R3ObjectType {
 struct R3 {
 	Point3 pos; // 0x0
 	Matrix matrix; // 0xc
-	int16 objectType; // 0x1e
-	int16 shapeId; // 0x20
+	int16 objectType; // 0x1e: an R3ObjectType
+	int16 shapeId; // 0x20: index of the art set this object draws with
 	int16 boundRadius; // 0x22
 	int16 scale; // 0x24: numerator of the apparent size at that distance
 	Point3_Short speed; // 0x26
@@ -182,6 +182,8 @@ struct R3 {
 	double field88; // 0x88
 	double field90; // 0x90
 	double field98; // 0x98
+	Matrix viewMatrix;   // 0x6c: orientation the current view was rendered from
+	bool mirrored = false; // 0x7e: this view is drawn horizontally mirrored
 	int16 planetSeed = 0;    // 0xb0: seed for this planet's generated surface
 	int16 planetClass = 0;   // 0xb2: which row of planetSurfaceColors to draw with
 	int16 planetRadius = 0;  // 0xa0

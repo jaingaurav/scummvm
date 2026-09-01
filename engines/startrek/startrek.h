@@ -362,6 +362,8 @@ private:
 	void initR3AngleTables();
 	int32 r3Atan2(int32 x, int32 z);
 	int32 r3Acos(int32 ratio);
+	void loadR3ShapeView(R3 *r3);
+	void freeR3ShapeView(R3 *r3);
 	void renderR3Planet(R3 *r3);
 	bool isR3InView(R3 *r3);
 

@@ -187,11 +187,14 @@ void StarTrekEngine::updateStarfieldAndShips(bool arg0) {
 			continue;
 		r3->field34 = 0;
 
-		switch (r3->objectType) { // TODO
+		switch (r3->objectType) {
 		case 1:
 			r3 = placeR3InView(r3);
 			break;
-		case 2: // TODO (specifically for the enterprise?)
+		case 2:
+			// A ship. The DOS build only skips this while it is exploding, which
+			// isn't implemented yet.
+			r3 = placeR3InView(r3);
 			break;
 		case kR3ObjectBillboard:
 			r3 = placeR3InView(r3);
@@ -211,14 +214,16 @@ void StarTrekEngine::updateStarfieldAndShips(bool arg0) {
 			R3 *r3 = _orderedR3List[i];
 			r3->field34 = 1;
 
-			switch (r3->objectType) { // TODO
-			case 1:
+			switch (r3->objectType) {
+			case kR3ObjectPlanet:
+				drawR3Shape(r3);
 				break;
-			case 2:
+			case kR3ObjectShip:
+				drawR3Shape(r3);
 				break;
 			case 3:
 				if (r3->shapeId == 1) {
-					// TODO
+					// TODO: the DOS build draws this kind through a separate routine
 				} else
 					drawR3Shape(r3);
 				break;
@@ -257,6 +262,40 @@ R3 *StarTrekEngine::placeR3InView(R3 *r3) {
 	} else
 		return nullptr;
 }
+
+// Ships are drawn from pre-rendered views rather than from a 3D model. The set of
+// views is chosen by R3::shapeId; the DOS build keeps four pointers at DS:0x03b2
+// (1972:0e09) to the same names in upper case.
+static const char *const r3ShapePrefixes[] = {
+	"ent",		// Enterprise
+	"kling",	// Klingon
+	"orion",	// Orion
+	"rom"		// Romulan
+};
+
+// Which pre-rendered picture of a ship was shot from a given direction, by
+// [azimuth][elevation]. Both axes step 30 degrees: twelve azimuths around the
+// ship, seven elevations from nose-on to tail-on. The 0x8000 bit means the
+// picture is drawn mirrored, which is how the far half of the circle reuses the
+// near half. The first and last columns look straight along the ship's axis, so
+// they are the same from every azimuth and are never mirrored. The DOS build holds
+// this at DS:0x0dc4 as 24 rows of 13 words (1972:0de4, 1972:0de7) and samples every
+// other row (1972:0de2) and column (1972:0def, 1972:0df1).
+static const uint16 r3ShipViews[12][7] = {
+	//   0     30      60      90     120     150     180   elevation
+	{ 0x0000, 0x0002, 0x0004, 0x0006, 0x0008, 0x000a, 0x000c },	//   0 deg
+	{ 0x0000, 0x0022, 0x0024, 0x0026, 0x0028, 0x002a, 0x000c },	//  30 deg
+	{ 0x0000, 0x0042, 0x0044, 0x0046, 0x0048, 0x004a, 0x000c },	//  60 deg
+	{ 0x0000, 0x0062, 0x0064, 0x0066, 0x0068, 0x006a, 0x000c },	//  90 deg
+	{ 0x0000, 0x0082, 0x0084, 0x0086, 0x0088, 0x008a, 0x000c },	// 120 deg
+	{ 0x0000, 0x00a2, 0x00a4, 0x00a6, 0x00a8, 0x00aa, 0x000c },	// 150 deg
+	{ 0x0000, 0x00c2, 0x00c4, 0x00c6, 0x00c8, 0x00ca, 0x000c },	// 180 deg
+	{ 0x0000, 0x80a2, 0x80a4, 0x80a6, 0x80a8, 0x80aa, 0x000c },	// 210 deg, mirrored
+	{ 0x0000, 0x8082, 0x8084, 0x8086, 0x8088, 0x808a, 0x000c },	// 240 deg, mirrored
+	{ 0x0000, 0x8062, 0x8064, 0x8066, 0x8068, 0x806a, 0x000c },	// 270 deg, mirrored
+	{ 0x0000, 0x8042, 0x8044, 0x8046, 0x8048, 0x804a, 0x000c },	// 300 deg, mirrored
+	{ 0x0000, 0x8022, 0x8024, 0x8026, 0x8028, 0x802a, 0x000c }	// 330 deg, mirrored
+};
 
 // num over den as a Fixed14 fraction. The two lookups below search tables of Fixed14
 // values, so the ratio handed to them has to be in the same format.
@@ -339,6 +378,64 @@ int32 StarTrekEngine::r3Acos(int32 ratio) {
 	if (sign < 0)
 		return HALF_TURN - mid;
 	return mid;
+}
+
+// Load the view matching the ship's orientation into r3->bitmap. The shapeId != 4
+// arm of 1972:0b83, whose file read is FUN_2b1e_0843.
+void StarTrekEngine::loadR3ShapeView(R3 *r3) {
+	r3->bitmap = nullptr;
+
+	if (r3->shapeId < 0 || r3->shapeId >= ARRAYSIZE(r3ShapePrefixes))
+		return;
+
+	// Work out where the camera is relative to the ship, in the ship's own frame,
+	// and pick the view that was rendered from that direction.
+	Point3 toCamera;
+	toCamera.x = -r3->viewPos.x;
+	toCamera.y = -r3->viewPos.y;
+	toCamera.z = -r3->viewPos.z;
+	Point3 local = matrixMult(r3->matrix2, toCamera);
+
+	// Half a bucket, so the division picks the nearest of the twelve azimuths.
+	int32 azimuth = r3Atan2(local.x, local.z) + FULL_TURN / 24;
+	azimuth %= FULL_TURN;
+	if (azimuth < 0)
+		azimuth += FULL_TURN;
+	int azIndex = (int)((azimuth * 12) / FULL_TURN);
+	azIndex = CLIP(azIndex, 0, 11);
+
+	int32 distance = r3->viewDistance;
+	int32 elevation = r3Acos(fixed14Ratio(local.y, distance ? distance : 1));
+	int elevIndex = (int)((elevation * 6 + QUARTER_TURN) / HALF_TURN);
+	elevIndex = CLIP(elevIndex, 0, 6);
+
+	uint16 view = r3ShipViews[azIndex][elevIndex];
+	r3->mirrored = (view & 0x8000) != 0;
+	int viewIndex = (view & 0x7fff) >> 1;
+
+	Common::String filename = Common::String::format("%s%02x.r3s", r3ShapePrefixes[r3->shapeId], viewIndex);
+	Common::MemoryReadStreamEndian *stream = _resource->loadFile(filename, 0, false);
+	if (stream == nullptr)
+		return;
+
+	// The file begins with the orientation this view was rendered from, which is what
+	// lets the drawing code work out how the ship should sit on screen.
+	stream->seek(0);
+	for (int row = 0; row < 3; row++)
+		for (int col = 0; col < 3; col++)
+			r3->viewMatrix[row][col] = Fixed14::fromRaw(stream->readSint16());
+
+	// Mirrored views reflect the rendered orientation rather than the pixels.
+	if (r3->mirrored) {
+		r3->viewMatrix[0][1] = -r3->viewMatrix[0][1];
+		r3->viewMatrix[0][2] = -r3->viewMatrix[0][2];
+		r3->viewMatrix[1][0] = -r3->viewMatrix[1][0];
+		r3->viewMatrix[2][0] = -r3->viewMatrix[2][0];
+	}
+
+	// The bitmap itself starts partway into the file.
+	stream->seek(0x24);
+	r3->bitmap = new Bitmap(stream);
 }
 
 // Planet surfaces are built by midpoint displacement (FUN_2d4b_0e6e) and wrapped
@@ -557,89 +654,181 @@ void StarTrekEngine::renderR3Planet(R3 *r3) {
 	r3->bitmap = bitmap;
 }
 
+// Port side: releases the copy applyR3Cloak took of a cached bitmap.
+void StarTrekEngine::freeR3ShapeView(R3 *r3) {
+	delete r3->bitmap;
+	r3->bitmap = nullptr;
+}
+
 void StarTrekEngine::drawR3Shape(R3 *r3) {
-	if (r3->objectType != kR3ObjectBillboard) // TODO: remove this
+	if (r3->objectType != kR3ObjectPlanet && r3->objectType != kR3ObjectShip && r3->objectType != kR3ObjectBillboard)
 		return;
 
-	if (r3->funcPtr1 != 0) {
-		// TODO: call it
-	}
+	// Ships have no fixed bitmap; the view matching their current orientation is
+	// loaded just before drawing and released again afterwards. In the DOS build
+	// this is done through the object's funcPtr1/funcPtr2.
+	if (r3->objectType == kR3ObjectShip)
+		loadR3ShapeView(r3);
+	else if (r3->objectType == kR3ObjectPlanet)
+		renderR3Planet(r3);
 
 	if (r3->bitmap != nullptr) {
-		double dbl68 = ((double)r3->scale * _starfieldCameraDistance) / r3->viewPos.z;
-		double dbl70 = 1.0 / dbl68;
+		// Two 2x2 mappings between the bitmap's own axes (u, v) and the
+		// screen, each the inverse of the other with the apparent size
+		// folded in.
+		double sizeRatio = ((double)r3->scale * _starfieldCameraDistance) / r3->viewPos.z;
+		double invSizeRatio = 1.0 / sizeRatio;
 
-		double dbl30 = 1.0;
-		double dbl28 = 0.0;
-		double dbl20 = 0.0;
-		double dbl18 = 1.0;
-		double dbl60 = 1.0;
-		double dbl58 = 0.0;
-		double dbl50 = 0.0;
-		double dbl48 = 0.0;
+		double xFromU = 1.0;
+		double yFromU = 0.0;
+		double xFromV = 0.0;
+		double yFromV = 1.0;
+		double uFromX = 1.0;
+		double vFromX = 0.0;
+		double uFromY = 0.0;
+		double vFromY = 0.0;
 
 		switch (r3->objectType) {
-		case 1: // TODO
+		case kR3ObjectShip: {
+			// Pre-rendered views need turning to match the ship's orientation: pair the
+			// view's axes whose projection is least edge-on and build the mapping from those.
+			const Matrix &view = r3->viewMatrix;
+			const Matrix &ship = r3->matrix2;
+
+			double minorXY = view[0][0].toDouble() * view[1][1].toDouble()
+			               - view[1][0].toDouble() * view[0][1].toDouble();
+			double minorYZ = view[1][0].toDouble() * view[2][1].toDouble()
+			               - view[2][0].toDouble() * view[1][1].toDouble();
+			double minorXZ = view[0][0].toDouble() * view[2][1].toDouble()
+			               - view[2][0].toDouble() * view[0][1].toDouble();
+
+			// The three are compared at fixed weights, each divided after an abs:
+			// four, two and one (1972:124f, 1972:1270, 1972:1291). X and Z is the
+			// pair unless one of the others wins (1972:129b).
+			int axisA = 0, axisB = 2;
+			double weightedXY = ABS(minorXY) / 4.0;
+			double weightedYZ = ABS(minorYZ) / 2.0;
+			double weightedXZ = ABS(minorXZ);
+			if (weightedYZ < weightedXY) {
+				if (weightedXZ < weightedXY)
+					axisB = 1;
+			} else if (weightedXZ < weightedYZ) {
+				axisA = 1;
+			}
+
+			// Two rows of three, one from each of the view's first two columns.
+			double rowA[3], rowB[3];
+			for (int col = 0; col < 3; col++) {
+				rowA[col] = view[axisB][1].toDouble() * ship[axisA][col].toDouble()
+				          - view[axisA][1].toDouble() * ship[axisB][col].toDouble();
+				rowB[col] = view[axisB][0].toDouble() * ship[axisA][col].toDouble()
+				          - view[axisA][0].toDouble() * ship[axisB][col].toDouble();
+			}
+
+			// Divide through by depth to get the flat mapping onto the screen.
+			double ratioX = (double)r3->viewPos.x / r3->viewPos.z;
+			double ratioY = (double)r3->viewPos.y / r3->viewPos.z;
+			// The DOS build builds the second row the other way round and negates
+			// one term of each row (1972:1439, 1972:17a5, 1972:17b2).
+			xFromU = rowA[0] - rowA[2] * ratioX;
+			yFromU = -(rowA[1] - rowA[2] * ratioY);
+			xFromV = rowB[0] - rowB[2] * ratioX;
+			yFromV = -(rowB[1] - rowB[2] * ratioY);
+
+			double minor = view[axisA][0].toDouble() * view[axisB][1].toDouble()
+			             - view[axisB][0].toDouble() * view[axisA][1].toDouble();
+			if (minor != 0.0)
+				sizeRatio /= minor;
+
+			if (r3->mirrored) {
+				xFromU = -xFromU;
+				yFromU = -yFromU;
+			}
+
+			double determinant = xFromU * yFromV - yFromU * xFromV;
+			if (determinant == 0.0 || sizeRatio == 0.0)
+				determinant = sizeRatio = 1.0;
+			// The forward mapping is scaled below, so the reverse has to undo that too.
+			invSizeRatio = 1.0 / (sizeRatio * determinant);
+
+			uFromX = yFromV;
+			vFromX = -yFromU;
+			uFromY = -xFromV;
+			vFromY = xFromU;
+
+			xFromU *= sizeRatio;
+			yFromU *= sizeRatio;
+			xFromV *= sizeRatio;
+			yFromV *= sizeRatio;
+			uFromX *= invSizeRatio;
+			vFromX *= invSizeRatio;
+			uFromY *= invSizeRatio;
+			vFromY *= invSizeRatio;
 			break;
-		case 3:
-			dbl30 = dbl68;
-			dbl28 = 0.0;
-			dbl20 = 0.0;
-			dbl18 = dbl68;
-			dbl60 = dbl70;
-			dbl58 = 0.0;
-			dbl50 = 0.0;
-			dbl48 = dbl70;
+		}
+		case 1:
+			// A planet. Its image is rebuilt every frame for the direction it is seen
+			// from, so it only needs scaling here, within limits.
+			sizeRatio = CLIP(sizeRatio, 0.01, 10.0);	// 1972:10ea
+			invSizeRatio = 1.0 / sizeRatio;
+			// fall through
+		case kR3ObjectBillboard:
+			xFromU = sizeRatio;
+			yFromU = 0.0;
+			xFromV = 0.0;
+			yFromV = sizeRatio;
+			uFromX = invSizeRatio;
+			vFromX = 0.0;
+			uFromY = 0.0;
+			vFromY = invSizeRatio;
 			break;
-		case 4: // TODO
-			break;
-		default: // TODO
+		default:
 			break;
 		}
 
-		r3->field80 = dbl60;
-		r3->field88 = dbl58;
-		r3->field90 = dbl50;
-		r3->field98 = dbl48;
+		r3->field80 = uFromX;
+		r3->field88 = vFromX;
+		r3->field90 = uFromY;
+		r3->field98 = vFromY;
 
-		// dbl30, (bitmap->xoffset + 2), r3->screenX,
-		double tmp = r3->screenX - ((double)r3->bitmap->xoffset + 2) * dbl30;
-		// dbl20, (bitmap->yoffset + 2), tmp
-		double dbl10 = tmp - ((double)r3->bitmap->yoffset + 2) * dbl20;
+		// xFromU, (bitmap->xoffset + 2), r3->screenX,
+		double tmp = r3->screenX - ((double)r3->bitmap->xoffset + 2) * xFromU;
+		// xFromV, (bitmap->yoffset + 2), tmp
+		double xOrigin = tmp - ((double)r3->bitmap->yoffset + 2) * xFromV;
 
-		// dbl28, (bitmap->xoffset + 2), r3->screenY
-		tmp = r3->screenY - ((double)r3->bitmap->xoffset + 2) * dbl28;
-		// dbl18, (bitmap->yoffset + 2), tmp
-		double dbl8 = tmp - ((double)r3->bitmap->yoffset + 2) * dbl18;
+		// yFromU, (bitmap->xoffset + 2), r3->screenY
+		tmp = r3->screenY - ((double)r3->bitmap->xoffset + 2) * yFromU;
+		// yFromV, (bitmap->yoffset + 2), tmp
+		double yOrigin = tmp - ((double)r3->bitmap->yoffset + 2) * yFromV;
 
-		// dbl60, r3->screenX, bitmap->xoffset + 2
-		tmp = ((double)r3->bitmap->xoffset + 2) - dbl60 * r3->screenX;
-		double dbl40 = tmp - dbl50 * r3->screenY;
+		// uFromX, r3->screenX, bitmap->xoffset + 2
+		tmp = ((double)r3->bitmap->xoffset + 2) - uFromX * r3->screenX;
+		double uOrigin = tmp - uFromY * r3->screenY;
 
-		tmp = ((double)r3->bitmap->yoffset + 2) - dbl58 * r3->screenX;
-		double dbl38 = tmp - dbl48 * r3->screenY;
+		tmp = ((double)r3->bitmap->yoffset + 2) - vFromX * r3->screenX;
+		double vOrigin = tmp - vFromY * r3->screenY;
 
 		double dbl3e4 = (double)r3->bitmap->width + 2;
 		double dbl3ec = (double)r3->bitmap->height + 2;
 
 		double thing[8];
-		tmp = 1.0 * dbl30;
-		thing[0] = 1.0 * dbl20 + tmp + dbl10;
+		tmp = 1.0 * xFromU;
+		thing[0] = 1.0 * xFromV + tmp + xOrigin;
 
-		tmp = 1.0 * dbl28;
-		thing[1] = 1.0 * dbl18 + tmp + dbl8;
+		tmp = 1.0 * yFromU;
+		thing[1] = 1.0 * yFromV + tmp + yOrigin;
 
-		tmp = 1.0 * dbl30;
-		thing[2] = dbl3ec * dbl20 + tmp + dbl10;
+		tmp = 1.0 * xFromU;
+		thing[2] = dbl3ec * xFromV + tmp + xOrigin;
 
-		tmp = 1.0 * dbl28;
-		thing[3] = dbl3ec * dbl18 + tmp + dbl8;
+		tmp = 1.0 * yFromU;
+		thing[3] = dbl3ec * yFromV + tmp + yOrigin;
 
-		thing[4] = dbl3ec * dbl20 + dbl3e4 * dbl30 + dbl10;
-		thing[5] = dbl3ec * dbl18 + dbl3e4 * dbl28 + dbl8;
+		thing[4] = dbl3ec * xFromV + dbl3e4 * xFromU + xOrigin;
+		thing[5] = dbl3ec * yFromV + dbl3e4 * yFromU + yOrigin;
 
-		thing[6] = 1.0 * dbl20 + dbl3e4 * dbl30 + dbl10;
-		thing[7] = 1.0 * dbl18 + dbl3e4 * dbl28 + dbl8;
+		thing[6] = 1.0 * xFromV + dbl3e4 * xFromU + xOrigin;
+		thing[7] = 1.0 * yFromV + dbl3e4 * yFromU + yOrigin;
 
 		int16 *rightBounds = new int16[SCREEN_HEIGHT];
 		int16 *leftBounds = new int16[SCREEN_HEIGHT];
@@ -737,17 +926,16 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 			}
 
 			// Amount added to X/Y positions after each pixel is drawn
-			int16 xDiff = (int16)(dbl60 * 256);
-			int16 yDiff = (int16)(dbl58 * 256);
+			int16 xDiff = (int16)(uFromX * 256);
+			int16 yDiff = (int16)(vFromX * 256);
 
-			int16 uStepY = (int16)(dbl50 * 256);
-			int16 vStepY = (int16)(dbl48 * 256);
+			int16 uStepY = (int16)(uFromY * 256);
+			int16 vStepY = (int16)(vFromY * 256);
 
-			int16 uAtRow = uStepY * shpImageTop + (int16)(dbl40 * 256);
-			int16 vAtRow = vStepY * shpImageTop + (int16)(dbl38 * 256);
+			int16 uAtRow = uStepY * shpImageTop + (int16)(uOrigin * 256);
+			int16 vAtRow = vStepY * shpImageTop + (int16)(vOrigin * 256);
 
 			Bitmap tmpBitmap(256, 249);
-			byte *otherBuffer = new byte[256 * 256];
 
 			int16 bitmapWidth = r3->bitmap->width;
 			int16 bitmapHeight = r3->bitmap->height;
@@ -758,21 +946,18 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 				error("Shape width too big in drawR3Shape!");
 
 			for (int i = 0; i < 2; i++)
-				memset(otherBuffer + i * 256, 0, bitmapWidth + 4);
+				memset(tmpBitmap.pixels + i * 256, 0, bitmapWidth + 4);
 			for (int i = 0; i < 2; i++)
-				memset(otherBuffer + (bitmapHeight + 2 + i) * 256, 0, bitmapWidth + 4);
+				memset(tmpBitmap.pixels + (bitmapHeight + 2 + i) * 256, 0, bitmapWidth + 4);
 
 			for (int i = 0; i < bitmapHeight; i++) {
-				otherBuffer[512 + i * 256 + 0] = 0;
-				otherBuffer[512 + i * 256 + 1] = 0;
-				otherBuffer[512 + i * 256 + bitmapWidth + 2] = 0;
-				otherBuffer[512 + i * 256 + bitmapWidth + 3] = 0;
+				tmpBitmap.pixels[512 + i * 256 + 0] = 0;
+				tmpBitmap.pixels[512 + i * 256 + 1] = 0;
+				tmpBitmap.pixels[512 + i * 256 + bitmapWidth + 2] = 0;
+				tmpBitmap.pixels[512 + i * 256 + bitmapWidth + 3] = 0;
 			}
 
-			if (r3->objectType == kR3ObjectShip) {
-				// TODO
-			} else
-				_gfx->copyRectBetweenBitmaps(&tmpBitmap, 2, 2, r3->bitmap, 0, 0, bitmapWidth, bitmapHeight);
+			_gfx->copyRectBetweenBitmaps(&tmpBitmap, 2, 2, r3->bitmap, 0, 0, bitmapWidth, bitmapHeight);
 
 			byte *bgPixels = _gfx->getBackgroundPixels() + shpImageTop * SCREEN_WIDTH;
 
@@ -812,17 +997,14 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 					warning("Unimplemented branch in \"drawR3Shape\"");
 				}
 			}
-
-			delete[] otherBuffer;
 		}
 
 		delete[] rightBounds;
 		delete[] leftBounds;
 	}
 
-	if (r3->funcPtr2 != 0) {
-		// TODO: call it
-	}
+	if (r3->objectType == kR3ObjectPlanet || r3->objectType == kR3ObjectShip)
+		freeR3ShapeView(r3);
 }
 
 bool StarTrekEngine::isR3InView(R3 *r3) {
