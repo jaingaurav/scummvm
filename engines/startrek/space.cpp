@@ -1036,11 +1036,34 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 		freeR3ShapeView(r3);
 }
 
+// Anything nearer than 50 is at or behind the camera: 1972:00e5 puts the 50 in
+// DS:0xae48, 1972:2924 loads it and 1972:2930 rejects. Beyond that the object is
+// treated as a sphere of radius boundRadius and tested against the four edge planes
+// of the view: the signs of x and y pick one horizontal and one vertical plane
+// (1972:293b, 1972:29e5) and each plane value is sign-checked (1972:2a8f, 1972:2aa6).
 bool StarTrekEngine::isR3InView(R3 *r3) {
-	//Point3 point = r3->viewPos;
-	//if (point.z < _flt_50898)
-	//	return false;
-	return true; // TODO: finish this properly
+	int32 x = r3->viewPos.x;
+	int32 y = r3->viewPos.y;
+	int32 z = r3->viewPos.z;
+	int32 radius = r3->boundRadius;
+	int32 divisor = _starfieldCameraDistance;
+
+	if (z < _flt_50898)	// the near plane the starfield already culls against
+		return false;
+
+	int64 horizontal;
+	if (x <= 0)
+		horizontal = (int64)divisor * (x + radius) + (int64)_starfieldHalfWidth * z;
+	else
+		horizontal = (int64)_starfieldHalfWidth * z - (int64)divisor * (x - radius);
+
+	int64 vertical;
+	if (y <= 0)
+		vertical = (int64)divisor * (y + radius) + (int64)_starfieldHalfHeight * z;
+	else
+		vertical = (int64)_starfieldHalfHeight * z - (int64)divisor * (y - radius);
+
+	return horizontal > 0 && vertical > 0;
 }
 
 Point3 StarTrekEngine::constructPoint3ForStarfield(int16 x, int16 y, int16 z) {

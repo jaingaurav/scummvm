@@ -165,7 +165,7 @@ struct R3 {
 	Matrix matrix; // 0xc
 	int16 objectType; // 0x1e: an R3ObjectType
 	int16 shapeId; // 0x20: index of the art set this object draws with
-	int16 boundRadius; // 0x22
+	int16 boundRadius; // 0x22: the object's own width in world units
 	int16 scale; // 0x24: numerator of the apparent size at that distance
 	Point3_Short speed; // 0x26
 	int32 funcPtr1; // 0x2c
