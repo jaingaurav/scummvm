@@ -55,12 +55,18 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 	_mccoyActor(&_actorList[2]),
 	_redshirtActor(&_actorList[3]),
 	_planetTexture(nullptr),
+	_r3LastTargetHit(nullptr),
 	_planetData(nullptr),
 	_planetTextureKey(-1),
 	_bridgeShipCount(0),
 	_sineTable(1024),
 	_cosineTable(1024) {
 	initR3AngleTables();
+
+	// The pool is scanned whole when a battle is torn down, so every slot has to
+	// start empty or delR3() frees a bitmap that was never loaded.
+	for (int i = 0; i < ARRAYSIZE(_r3Projectiles); i++)
+		_r3Projectiles[i] = R3();
 
 	if (getPlatform() == Common::kPlatformAmiga)
 		error("Amiga versions of Star Trek: 25th Anniversary are not yet supported");

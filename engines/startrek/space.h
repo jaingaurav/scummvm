@@ -146,6 +146,79 @@ struct Star {
 	Point3 pos;
 };
 
+// One of a ship's four weapon hardpoints, 0x18 bytes each from 0x15c in the DOS
+// build's ship struct (11dc:1538 and 11dc:15b3 pass the Enterprise's first and last,
+// DS:0xd5fa and DS:0xd642, against her R3 at DS:0xd49e).
+struct R3Weapon {
+	uint32 nextFireFrame; // 0x0: may not fire until the frame counter passes this
+	int16 lifetime; // 0x4: frames the projectile lasts before expiring
+	int16 speed; // 0x6: muzzle speed, added to the shooter's own velocity
+	int16 reload; // 0x8: frames between shots
+	Point3 muzzle; // 0xa: emission point, in ship space
+	int16 shapeId; // 0x16: copied into the shot R3
+
+	R3Weapon() : nextFireFrame(0), lifetime(0), speed(0), reload(0), shapeId(0) {}
+};
+
+// Which face of a ship a shot landed on, as returned by findR3HitSide(). Indexes
+// both the shield facings and the damage tables. The values are FUN_2f0d_1442's:
+// 0 and 2 on the sign of x (2f0d:157a, 2f0d:1571), 1 and 3 on z (2f0d:17e9,
+// 2f0d:17f2), 4 and 5 on y (2f0d:16b6, 2f0d:16ad).
+enum R3Side {
+	kR3SideStarboard = 0, // +x
+	kR3SideAft = 1, // -z
+	kR3SidePort = 2, // -x
+	kR3SideForward = 3, // +z
+	kR3SideUpper = 4, // +y
+	kR3SideLower = 5 // -y
+};
+
+// The hull absorbs what the others do not, and is system 0: 2f0d:18a3 charges the
+// leftover to 0xc8. Systems 2 to 5 back the weapon hardpoints, so knocking one out
+// silences the hardpoint it feeds; 11dc:148b starts the bank pointer at DS:0xd56e,
+// the Enterprise's system 2, and steps it on by one system a hardpoint (11dc:1549).
+// DS:0x11ba lists the ten names in this order.
+enum R3SystemType {
+	kR3SystemHull = 0,
+	kR3SystemBridge = 1,
+	kR3SystemPortTorpedoes = 2,
+	kR3SystemStarboardTorpedoes = 3,
+	kR3SystemPortPhasers = 4,
+	kR3SystemStarboardPhasers = 5,
+	kR3SystemSensors = 6,
+	kR3SystemImpulseEngines = 7,
+	kR3SystemPortWarpEngine = 8,
+	kR3SystemStarboardWarpEngine = 9,
+	kR3NumSystems = 10
+};
+
+// Shield facings, six of them from 0xa0 in the DOS build's ship structure, six bytes
+// apart (2f0d:1351, 2f0d:1359).
+#define NUM_R3_SIDES 6
+
+// One system (0xc4 in the DOS build, ten in a row: 2f0d:1854, 2f0d:185f) or one
+// shield facing (0xa0, six); they share a layout. A bank will not fire below half
+// charge (2f0d:0016, 2f0d:001b) and its maxCharge doubles as the damage its
+// hardpoint deals (2f0d:0063, 2f0d:0224).
+struct R3System {
+	int16 fitted; // 0x0: zero if the ship simply does not carry this
+	int16 maxCharge; // 0x2
+	int16 charge; // 0x4
+
+	R3System() : fitted(0), maxCharge(0), charge(0) {}
+};
+
+// Offsets into the ship performance block, which the .dsc supplies as one
+// blob at 0x100 in the DOS build's ship structure.
+enum R3ShipParam {
+	kR3ParamMaxTurnRate = 0x100,
+	kR3ParamTurnStep = 0x104,
+	kR3ParamMaxThrust = 0x108,
+	kR3ParamMaxAccel = 0x10c,
+	kR3ParamWantThrust = 0x110,
+	kR3ParamSpeedScalar = 0x124
+};
+
 // What an object is, and so how it is drawn. A free slot is left at none.
 enum R3ObjectType {
 	kR3ObjectNone = 0,
@@ -187,6 +260,30 @@ struct R3 {
 	int16 planetSeed = 0;    // 0xb0: seed for this planet's generated surface
 	int16 planetClass = 0;   // 0xb2: which row of planetSurfaceColors to draw with
 	int16 planetRadius = 0;  // 0xa0
+
+	// Combat state. Ships carry four hardpoints and the charges backing them;
+	// projectiles reuse owner/damage/lifetime, which the DOS build overlays on
+	// the same bytes (so e.g. 0xa0 is a planet's radius but a shot's shooter).
+	// FUN_2f0d_000a fills a new shot's four at 2f0d:020d, 2f0d:021a, 2f0d:0224
+	// and 2f0d:024c.
+	R3Weapon weapons[4]; // 0x15c, fed by systems[kR3SystemPortTorpedoes + i]
+	R3System shields[NUM_R3_SIDES]; // 0xa0, indexed by R3Side
+	R3System systems[kR3NumSystems]; // 0xc4
+	int16 shieldsUp = 0; // 0x146: with these down a hit goes straight to the systems
+	int16 destroyed = 0; // 0x1c8: set once the hull gives out (2f0d:141d)
+	int16 explosionFrame = 0; // 0x1ca: counts the destruction sequence (2f0d:1426)
+	// Ship performance, 0x100 to 0x141, read from the .dsc as one block. Only part is
+	// understood, so it is kept whole with the known fields named alongside.
+	int16 shipParams[33] = {};
+	int32 maxAccel = 0; // 0x10c: caps how fast speedScalar may change in one frame
+	int32 speedScalar = 0; // 0x124: signed speed along the ship's own forward axis
+	int16 cloakDevice = 0; // 0x1c0: non-zero on ships that can cloak
+	int32 preferredRange = 0; // 0x1bc: the range this ship likes to fight at
+	int16 weaponsArmed = 0; // 0x14a: hardpoints stay cold while this is clear (2f0d:0050)
+	R3 *owner = nullptr; // 0xa0: for a projectile, the ship that fired it
+	int16 damage = 0; // 0xa4: what a hit takes off the target
+	int16 lifetime = 0; // 0xa2: counts down each frame; the projectile dies at zero
+	int16 beamColor = 0; // 0xa6
 };
 
 // Angles are measured in units of 0x400 to the full turn, and ratios are Fixed14.

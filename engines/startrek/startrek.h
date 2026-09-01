@@ -354,6 +354,9 @@ private:
 	void initStarfield(int16 x, int16 y, int16 width, int16 height, int16 viewHalfAngle);
 	void addR3(R3 *r3);
 	void delR3(R3 *r3);
+
+	// Space combat
+	bool loadR3ShipData(R3 *r3, const Common::String &shapeName);
 	void clearStarfieldPixels();
 	void drawStarfield();
 	void updateStarfieldAndShips(bool arg0);
@@ -795,6 +798,8 @@ public:
 	int16 _starfieldHalfWidth, _starfieldHalfHeight;
 	Common::Rect _starfieldRect;
 	R3 _enterpriseR3;
+	R3 _r3Projectiles[32]; // every shot in flight, from either side
+	R3 *_r3LastTargetHit;
 	R3 _bridgePlanetR3;
 	R3 _bridgeShipR3[3];
 	int _bridgeShipCount;

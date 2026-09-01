@@ -1126,4 +1126,77 @@ Matrix StarTrekEngine::initSpeedMatrixForXZMovement(Angle angle, const Matrix &m
 	return matrix * matrix1;
 }
 
+
+// Space combat, ported from segment 2f0d. Projectiles are billboard R3 objects from
+// the same pool as everything else.
+
+// Ship performance values, indexed by their offset in the DOS build's structure.
+static int32 r3ShipParam32(const R3 *ship, int offset) {
+	int i = (offset - 0x100) / 2;
+	uint32 low = (uint16)ship->shipParams[i];
+	uint32 high = (uint16)ship->shipParams[i + 1];
+	return (int32)(low | (high << 16));
+}
+
+// Shield and system strengths, performance block and the four hardpoints, in the
+// order the DOS build scatters them into the ship structure. Ship classes differ
+// only by this file. Returns false if the file is missing or short. The same read
+// appears in FUN_2f0d_0e49 (2f0d:0ef7) and, for the Enterprise, in FUN_252f_037c.
+bool StarTrekEngine::loadR3ShipData(R3 *r3, const Common::String &shapeName) {
+	Common::MemoryReadStreamEndian *dsc = _resource->loadFile(shapeName + ".dsc", 0, false);
+	if (dsc == nullptr)
+		return false;
+	// Ours: the block this reads is 270 bytes, and a short file would leave a ship
+	// half loaded rather than not loaded at all.
+	if (dsc->size() < 270) {
+		delete dsc;
+		return false;
+	}
+
+	*r3 = R3();
+	r3->matrix = initMatrix();
+	r3->objectType = kR3ObjectShip;
+
+	r3->shapeId = dsc->readSint16LE();
+	r3->boundRadius = dsc->readSint16LE();
+	r3->scale = dsc->readSint16LE();
+
+	for (int i = 0; i < NUM_R3_SIDES; i++) {
+		r3->shields[i].fitted = dsc->readSint16LE();
+		r3->shields[i].maxCharge = dsc->readSint16LE();
+		r3->shields[i].charge = dsc->readSint16LE();
+	}
+
+	for (int i = 0; i < kR3NumSystems; i++) {
+		r3->systems[i].fitted = dsc->readSint16LE();
+		r3->systems[i].maxCharge = dsc->readSint16LE();
+		r3->systems[i].charge = dsc->readSint16LE();
+	}
+
+	for (int i = 0; i < ARRAYSIZE(r3->shipParams); i++)
+		r3->shipParams[i] = dsc->readSint16LE();
+	r3->maxAccel = r3ShipParam32(r3, kR3ParamMaxAccel);
+	r3->speedScalar = r3ShipParam32(r3, kR3ParamSpeedScalar);
+
+	r3->preferredRange = dsc->readSint32LE();
+	r3->cloakDevice = dsc->readSint16LE();
+
+	for (int i = 0; i < 4; i++) {
+		R3Weapon *weapon = &r3->weapons[i];
+		weapon->nextFireFrame = dsc->readUint32LE();
+		weapon->lifetime = dsc->readSint16LE();
+		weapon->speed = dsc->readSint16LE();
+		weapon->reload = dsc->readSint16LE();
+		weapon->muzzle.x = dsc->readSint32LE();
+		weapon->muzzle.y = dsc->readSint32LE();
+		weapon->muzzle.z = dsc->readSint32LE();
+		weapon->shapeId = dsc->readSint16LE();
+	}
+
+	delete dsc;
+	return true;
+}
+
+// Ships approach the requested speed by at most maxAccel per frame; anything else
+// takes it immediately.
 } // End of namespace StarTrek
