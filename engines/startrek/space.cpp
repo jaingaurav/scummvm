@@ -288,10 +288,11 @@ void StarTrekEngine::updateStarfieldAndShips(bool drawStatic) {
 					r3->scale = savedScale;
 				}
 				break;
-			case 3:
-				if (r3->shapeId == 1) {
-					// TODO: the DOS build draws this kind through a separate routine
-				} else
+			case kR3ObjectBillboard:
+				// The DOS build draws phasers through a dedicated beam routine.
+				if (r3->shapeId == kR3ShotPhaserBeam)
+					drawR3PhaserBeam(r3);
+				else
 					drawR3Shape(r3);
 				break;
 			default:
@@ -771,10 +772,8 @@ void StarTrekEngine::loadR3BillboardShape(R3 *r3) {
 		filename = Common::String::format("shot%c.shp", '1' + (r3->lifetime & 1));
 		break;
 	case kR3ShotPhaserBeam:
-		// TODO: a phaser is a beam with no picture of its own; it needs the
-		// dedicated routine the DOS build draws it with.
-		return;
-	case kR3ShotPlasma:	// Romulan plasma, which grows on its way over
+		return;	// a beam has no picture; drawR3PhaserBeam draws it
+	case kR3ShotPlasma:	// Romulan plasma grows on its way over
 		filename = Common::String::format("plasm%c.shp", '0' + (int)(_frameIndex & 3));
 		if ((_frameIndex & 3) == 0)
 			r3->scale++;
@@ -860,6 +859,95 @@ void StarTrekEngine::applyR3Cloak(R3 *r3) {
 void StarTrekEngine::freeR3ShapeView(R3 *r3) {
 	delete r3->bitmap;
 	r3->bitmap = nullptr;
+}
+
+// Phasers are a capsule spanning 200 either side of the projectile (1972:2bc3),
+// filled in beamColor + 2, cored in beamColor and outlined in beamColor + 4, in
+// that order (1972:2e2d, 1972:2e3f, 1972:2e5e).
+void StarTrekEngine::drawR3PhaserBeam(R3 *shot) {
+	Point3 nearEnd = shot->viewPos;
+	Point3 farEnd = shot->viewPos;
+	for (int i = 0; i < 3; i++) {
+		int32 step = shot->matrix2[2][i].multToInt(200);
+		nearEnd[i] -= step;
+		farEnd[i] += step;
+	}
+	// Both ends must be at least 50 in front of the camera (1972:2c45), the distance
+	// initStarfield stores as a double (1972:00e5).
+	if (nearEnd.z < 50 || farEnd.z < 50)
+		return;
+
+	// Both widths are clamped to 1 to 99 (1972:2cb3).
+	int16 nearWidth = (int16)CLIP<int32>(scaleSpacePosition(shot->boundRadius >> 3, nearEnd.z), 1, 99);
+	int16 farWidth = (int16)CLIP<int32>(scaleSpacePosition(shot->boundRadius >> 3, farEnd.z), 1, 99);
+
+	int16 x1 = _starfieldCenterX + scaleSpacePosition(nearEnd.x, nearEnd.z);
+	int16 y1 = _starfieldCenterY - scaleSpacePosition(nearEnd.y, nearEnd.z);
+	int16 x2 = _starfieldCenterX + scaleSpacePosition(farEnd.x, farEnd.z);
+	int16 y2 = _starfieldCenterY - scaleSpacePosition(farEnd.y, farEnd.z);
+
+	// One span per row, widened by each part of the shape in turn, so the pieces
+	// join up rather than overdrawing one another.
+	int top = _starfieldRect.top;
+	int rows = _starfieldRect.height();
+	int16 *spanLeft = new int16[rows];
+	int16 *spanRight = new int16[rows];
+	for (int i = 0; i < rows; i++) {
+		spanLeft[i] = 0x7fff;
+		spanRight[i] = -0x7fff;
+	}
+
+	for (int end = 0; end < 2; end++) {
+		int16 cx = end ? x2 : x1, cy = end ? y2 : y1, r = end ? farWidth : nearWidth;
+		for (int dy = -r; dy <= r; dy++) {
+			int row = cy + dy - top;
+			if (row < 0 || row >= rows)
+				continue;
+			double rr = r, off = dy;
+			int half = (int)sqrt(rr * rr - off * off);
+			spanLeft[row] = MIN<int16>(spanLeft[row], cx - half);
+			spanRight[row] = MAX<int16>(spanRight[row], cx + half);
+		}
+	}
+
+	// The band joining them, its width running from one end's to the other's.
+	int steps = MAX(ABS(y2 - y1), ABS(x2 - x1));
+	for (int i = 0; i <= steps; i++) {
+		int cx = (steps == 0) ? x1 : x1 + (x2 - x1) * i / steps;
+		int cy = (steps == 0) ? y1 : y1 + (y2 - y1) * i / steps;
+		int half = (steps == 0) ? nearWidth : nearWidth + (farWidth - nearWidth) * i / steps;
+		int row = cy - top;
+		if (row < 0 || row >= rows)
+			continue;
+		spanLeft[row] = MIN<int16>(spanLeft[row], cx - half);
+		spanRight[row] = MAX<int16>(spanRight[row], cx + half);
+	}
+
+	byte *pixels = _gfx->getBackgroundPixels();
+	byte fill = (byte)(shot->beamColor + 2);
+	byte edge = (byte)(shot->beamColor + 4);
+
+	for (int row = 0; row < rows; row++) {
+		if (spanLeft[row] > spanRight[row])
+			continue;
+		int y = top + row;
+		int left = MAX<int>(spanLeft[row], _starfieldRect.left);
+		int right = MIN<int>(spanRight[row], _starfieldRect.right - 1);
+		for (int x = left; x <= right; x++)
+			pixels[y * SCREEN_WIDTH + x] =
+			    (x == spanLeft[row] || x == spanRight[row]) ? edge : fill;
+	}
+
+	delete[] spanLeft;
+	delete[] spanRight;
+
+	int coreSteps = MAX(ABS(y2 - y1), ABS(x2 - x1));
+	for (int i = 0; i <= coreSteps; i++) {
+		int x = (coreSteps == 0) ? x1 : x1 + (x2 - x1) * i / coreSteps;
+		int y = (coreSteps == 0) ? y1 : y1 + (y2 - y1) * i / coreSteps;
+		if (_starfieldRect.contains(x, y))
+			pixels[y * SCREEN_WIDTH + x] = (byte)shot->beamColor;
+	}
 }
 
 void StarTrekEngine::drawR3Shape(R3 *r3) {

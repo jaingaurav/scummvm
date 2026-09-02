@@ -389,6 +389,7 @@ private:
 	void drawViewscreenStatic();
 	R3 *placeR3InView(R3 *r3);
 	void drawR3Shape(R3 *r3);
+	void drawR3PhaserBeam(R3 *shot);
 	void initR3AngleTables();
 	int32 r3Atan2(int32 x, int32 z);
 	int32 r3Acos(int32 ratio);

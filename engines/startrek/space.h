@@ -350,7 +350,7 @@ struct R3 {
 	R3 *owner = nullptr; // 0xa0: for a projectile, the ship that fired it
 	int16 damage = 0; // 0xa4: what a hit takes off the target
 	int16 lifetime = 0; // 0xa2: counts down each frame; the projectile dies at zero
-	int16 beamColor = 0; // 0xa6
+	int16 beamColor = 0; // 0xa6: base color a phaser beam is drawn in
 };
 
 // Angles are measured in units of 0x400 to the full turn, and ratios are Fixed14.
