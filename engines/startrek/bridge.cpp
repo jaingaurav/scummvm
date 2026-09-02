@@ -470,7 +470,6 @@ void StarTrekEngine::loadBridgeActors() {
 // ship is not being flown (2f0d:3173).
 void StarTrekEngine::setBridgeMouseCursor() {
 	if (!_bridgeFullScreen) {
-		// Working the stations: an ordinary pointer.
 		_gfx->setMouseBitmap("pushbtn");
 		return;
 	}
@@ -2002,7 +2001,110 @@ void StarTrekEngine::showStarMap() {
 }
 
 void StarTrekEngine::showMissionStartEnterpriseFlyby(Common::String sequence, Common::String name) {
-	// TODO
+	// Ship and camera each run along a straight line, the ship the faster and
+	// starting behind, from the two tables FUN_11dc_39a7 fills (11dc:39e8 through
+	// 11dc:3a2a, 11dc:3a0c, 11dc:39ee).
+	int32 shipStart[3] = { 0, 0, 0 };
+	int32 shipStep[3] = { 125, 0, 0 };
+	static const int32 cameraStart[3] = { 1974, 0, 720 };
+	static const int32 cameraStep[3] = { 100, 0, 0 };
+	const int frames = 150;			// 11dc:3c88
+	// The bridge is back from here, the camera riding the ship for the rest.
+	const int exteriorFrames = 105;		// 11dc:3c78
+	const int titleShownFrame = 65;		// 11dc:3c38
+	const int titleHiddenFrame = 96;	// 11dc:3c58
+
+	_sound->playMidiMusicTracks(MIDITRACK_11);
+
+	// Nothing here is the player's to point at, and the DOS build blanks the
+	// pointer's bitmap for the same reason.
+	_gfx->toggleMouse(false);
+
+	removeBridgeActors();
+
+	_gfx->clearScreenAndPriBuffer();
+	initStarfieldPosition();
+	initFullScreenStarfield();
+	initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
+
+	_enterpriseR3.matrix = initSpeedMatrixForXZMovement(Angle(M_PI / 2), initMatrix());
+	_enterpriseR3.objectType = kR3ObjectShip;
+	_enterpriseR3.destroyed = false;
+	_enterpriseR3.bitmap = nullptr;
+	resetR3FlightControls(&_enterpriseR3);
+	addR3(&_enterpriseR3);
+
+	Sprite title;
+	_gfx->addSprite(&title);
+	title.setBitmap(new StubBitmap(0, 0));
+	title.setXYAndPriority(160, 60, 14);	// 11dc:3aa1..11dc:3aad
+	bool titleShown = false;
+
+	for (int frame = 0; frame < frames; frame++) {
+		if (_system->getEventManager()->shouldQuit())
+			break;
+
+		for (int i = 0; i < 3; i++)
+			_enterpriseR3.pos[i] = shipStart[i] + shipStep[i] * frame;
+
+		if (frame == exteriorFrames) {
+			restoreBridgeScreen();
+			// The ship carries on from where the shot leaves it, under way.
+			shipStart[0] = _enterpriseR3.pos.x;
+			shipStep[0] = setEnterpriseCruiseThrottle();
+		}
+
+		if (frame < exteriorFrames) {
+			for (int i = 0; i < 3; i++)
+				_starfieldPosition[i] = cameraStart[i] + cameraStep[i] * frame;
+
+			faceCameraAtEnterprise();
+		} else {
+			_starfieldPosition = _enterpriseR3.pos;
+			_someMatrix = _enterpriseR3.matrix;
+		}
+
+		if (frame == titleShownFrame && !titleShown) {
+			Common::MemoryReadStreamEndian *stream = _resource->loadFile(name + ".bmp", 0, false);
+			if (stream != nullptr) {
+				Bitmap *bitmap = new Bitmap(stream);
+				bitmap->xoffset = bitmap->width / 2;
+				bitmap->yoffset = bitmap->height / 2;
+				title.setBitmap(bitmap);
+				titleShown = true;
+			}
+		} else if (frame == titleHiddenFrame && titleShown) {
+			title.setBitmap(new StubBitmap(0, 0));
+			titleShown = false;
+		}
+
+		if (frame >= exteriorFrames)
+			updateActorAnimations();
+		updateStarfieldAndShips(false);
+		if (frame >= exteriorFrames)
+			drawTacticalScope();
+
+		TrekEvent event;
+		do {
+			if (!popNextEvent(&event))
+				break;
+		} while (event.type != TREKEVENT_TICK);
+
+		_gfx->drawAllSprites();
+		_system->updateScreen();
+
+		// The shot is not necessarily faded in when it starts, so it fades in as it
+		// runs (1da2:0e6c).
+		if (frame > 2)
+			_gfx->incPaletteFadeLevel();
+	}
+
+	_gfx->delSprite(&title);
+	delR3(&_enterpriseR3);
+	_enterpriseR3.objectType = kR3ObjectShip;
+
+	setBridgeMouseCursor();
+	_gfx->toggleMouse(true);
 }
 
 void StarTrekEngine::startBattle(Common::String enemyShip) {

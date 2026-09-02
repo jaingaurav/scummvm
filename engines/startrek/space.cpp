@@ -1697,6 +1697,24 @@ void StarTrekEngine::setEnterpriseThrottle(int ninths) {
 	r3SetShipParam32(&_enterpriseR3, kR3ParamWantThrust, thrust);
 }
 
+// A shot leaves the ship under way at a quarter of its thrust. Returns the
+// distance a frame that throttle covers, for the shot to move it by meanwhile.
+// FUN_11dc_3b21 does both inline, at 11dc:3bf5 and 11dc:3bd9.
+int32 StarTrekEngine::setEnterpriseCruiseThrottle() {
+	int32 maxThrust = r3ShipParam32(&_enterpriseR3, kR3ParamMaxThrust);
+	r3SetShipParam32(&_enterpriseR3, kR3ParamWantThrust, maxThrust >> 2);
+	// Thrust is 16.16, so a quarter of it in whole units is a shift of 16 plus 2.
+	return maxThrust >> 18;
+}
+
+// FUN_346c_091c.
+void StarTrekEngine::resetR3FlightControls(R3 *ship) {
+	ship->pitchCommand = ship->yawCommand = ship->rollCommand = 0;
+	ship->pitchRate = ship->yawRate = ship->rollRate = 0;
+	ship->speedScalar = 0;
+	r3SetShipParam32(ship, kR3ParamWantThrust, 0);
+}
+
 // The DOS build polls the key as held, so the order is given a timeout instead.
 void StarTrekEngine::rollEnterprise(int direction) {
 	int32 maxRate = r3ShipParam32(&_enterpriseR3, kR3ParamMaxTurnRate);

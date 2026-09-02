@@ -374,6 +374,8 @@ private:
 	void fireR3AtTarget(R3 *ship, const Point3 &toTarget, const Point3 &delta);
 	void steerEnterpriseToCursor(int16 mouseX, int16 mouseY);
 	void setEnterpriseThrottle(int ninths);
+	int32 setEnterpriseCruiseThrottle();
+	void resetR3FlightControls(R3 *ship);
 	void rollEnterprise(int direction);
 	void fireEnterpriseWeapons(bool torpedoes);
 	void updateR3Power(R3 *ship);
