@@ -147,6 +147,10 @@ void StarTrekEngine::loadBridge() {
 	// and any ships are rendered into the background underneath it.
 	initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
 
+	// The schematics are drawn straight onto the background, so keep a clean copy of
+	// the panels or a smaller silhouette leaves the edges of a larger one behind.
+	captureAnalysisPanels();
+
 	addBridgePlanet();
 }
 
@@ -168,6 +172,7 @@ void StarTrekEngine::addBridgeShip(R3 *r3, const Common::String &shapeName, cons
 }
 
 void StarTrekEngine::BridgeBattle::reset() {
+	active = false;
 	endSequence = kSeqNone;
 }
 
@@ -300,6 +305,144 @@ void StarTrekEngine::setBridgeFullScreen(bool fullScreen) {
 	                fullScreen ? (_starfieldRect.top + _starfieldRect.bottom) / 2
 	                           : _starfieldRect.bottom + 4);
 	setBridgeMouseCursor();
+}
+
+// The silhouettes and overlays are held per ship class, under these names. The
+// original keeps the same four pointers at DS:0x014e, indexed by R3::shapeId.
+static const char *const r3AnalysisPrefixes[] = {
+	"ent",	// Enterprise
+	"klg",	// Klingon
+	"ori",	// Orion
+	"rom"	// Romulan
+};
+
+// FUN_11dc_1166, with FUN_11dc_11e5's recolor folded in as the shade argument.
+// Each bitmap carries its own position and color zero is transparent, so the pieces
+// stack. A non-zero shade repaints the whole piece, used for shield facings.
+void StarTrekEngine::drawAnalysisBitmap(const Common::String &filename, byte shade) {
+	Common::MemoryReadStreamEndian *stream = _resource->loadFile(filename, 0, false);
+	if (stream == nullptr)
+		return;
+
+	Bitmap *bitmap = new Bitmap(stream);
+	if (shade != 0) {
+		int count = bitmap->width * bitmap->height;
+		for (int i = 0; i < count; i++) {
+			if (bitmap->pixels[i] != 0)
+				bitmap->pixels[i] = shade;
+		}
+	}
+
+	// A bitmap stores its position as a negative offset, so negate to get it back.
+	int16 left = -bitmap->xoffset;
+	int16 top = -bitmap->yoffset;
+	Common::Rect rect(left, top, left + bitmap->width, top + bitmap->height);
+	Common::Rect drawRect = Common::Rect(SCREEN_WIDTH, SCREEN_HEIGHT).findIntersectingRect(rect);
+	if (!drawRect.isEmpty())
+		_gfx->drawBitmapToBackground(rect, drawRect, bitmap);
+	delete bitmap;
+}
+
+// The DOS build leaves the consoles as sprites and forces those to refresh instead
+// (11dc:0f4b); its own panel rects, at DS:0x010c and DS:0x0114, are 0,66-61,107 and
+// 257,68-319,108, which these cover. Common::Rect has a constructor and ScummVM
+// builds with -Wglobal-constructors, so the panels are kept as plain left, top,
+// right, bottom and made into rects on use.
+static const int16 analysisPanelRects[][4] = {
+	{ 0, 30, 66, 110 },
+	{ 254, 0, 320, 110 }
+};
+
+static Common::Rect analysisPanelRect(int i) {
+	const int16 *r = analysisPanelRects[i];
+	return Common::Rect(r[0], r[1], r[2], r[3]);
+}
+
+// Copy the bridge art behind the condition panels, so each redraw starts clean.
+// No counterpart in the DOS build: FUN_11dc_0f0c only flags the console sprites
+// for refresh (11dc:0f4b).
+void StarTrekEngine::captureAnalysisPanels() {
+	const byte *pixels = _gfx->getBackgroundPixels();
+	if (pixels == nullptr)
+		return;
+
+	if (_analysisPanelBackup == nullptr) {
+		int total = 0;
+		for (int i = 0; i < ARRAYSIZE(analysisPanelRects); i++)
+			total += analysisPanelRect(i).width() * analysisPanelRect(i).height();
+		_analysisPanelBackup = new byte[total];
+	}
+
+	byte *dest = _analysisPanelBackup;
+	for (int i = 0; i < ARRAYSIZE(analysisPanelRects); i++) {
+		const Common::Rect r = analysisPanelRect(i);
+		for (int y = r.top; y < r.bottom; y++) {
+			memcpy(dest, pixels + y * SCREEN_WIDTH + r.left, r.width());
+			dest += r.width();
+		}
+	}
+}
+
+// The other half of captureAnalysisPanels(), and has no counterpart either.
+void StarTrekEngine::restoreAnalysisPanels() {
+	if (_analysisPanelBackup == nullptr)
+		return;
+
+	byte *pixels = _gfx->getBackgroundPixels();
+	if (pixels == nullptr)
+		return;
+
+	const byte *src = _analysisPanelBackup;
+	for (int i = 0; i < ARRAYSIZE(analysisPanelRects); i++) {
+		const Common::Rect r = analysisPanelRect(i);
+		for (int y = r.top; y < r.bottom; y++) {
+			memcpy(pixels + y * SCREEN_WIDTH + r.left, src, r.width());
+			src += r.width();
+		}
+	}
+}
+
+// FUN_11dc_0f0c. Plan and side outlines, a damage graphic over any system below
+// three quarters charge, and the six shield facings shaded by remaining charge.
+// Target analysis selects the enemy; otherwise the Enterprise is shown.
+void StarTrekEngine::drawTargetAnalysis(R3 *ship) {
+	if (_bridgeFullScreen || ship == nullptr)
+		return;
+	if (ship->shapeId < 0 || ship->shapeId >= ARRAYSIZE(r3AnalysisPrefixes))
+		return;
+
+	restoreAnalysisPanels();
+
+	const char *prefix = r3AnalysisPrefixes[ship->shapeId];
+
+	drawAnalysisBitmap(Common::String::format("t%s.bmp", prefix));
+	drawAnalysisBitmap(Common::String::format("s%s.bmp", prefix));
+
+	for (int i = 0; i < kR3NumSystems; i++) {
+		const R3System &system = ship->systems[i];
+		if (system.charge * 4 < system.maxCharge * 3) {
+			drawAnalysisBitmap(Common::String::format("t%s%02d.bmp", prefix, i));
+			drawAnalysisBitmap(Common::String::format("s%s%02d.bmp", prefix, i));
+		}
+	}
+
+	for (int i = 0; i < NUM_R3_SIDES; i++) {
+		const R3System &shield = ship->shields[i];
+		// A facing is shaded by how much charge it has lost: eight shades from 0xb0
+		// over the whole range (11dc:10c8, 11dc:10d4, 11dc:10e6). With the shields
+		// down every facing takes 0xb7 instead (11dc:10fb).
+		byte shade = 0xb7;
+		if (ship->shieldsUp != 0)
+			shade = (byte)(0xb0 + ((shield.maxCharge - shield.charge) * 8) / (shield.maxCharge + 1));
+		drawAnalysisBitmap(Common::String::format("%sshd%02d.bmp", prefix, i), shade);
+	}
+
+	// Nothing covers the panels, so the compositor never refreshes them; push
+	// them to the screen as the DOS build forces the console sprites.
+	for (int i = 0; i < ARRAYSIZE(analysisPanelRects); i++) {
+		const Common::Rect r = analysisPanelRect(i);
+		_gfx->copyBackgroundScreenRect(r);
+	}
 }
 
 void StarTrekEngine::loadBridgeActors() {
@@ -1279,17 +1422,27 @@ void StarTrekEngine::handleBridgeEvents() {
 			// maxCharge each tick.
 			updateStarfieldAndShips(rollViewscreenStatic());
 
-			// Anything the crew wanted to say during the redraw is safe to show
-			// now that the frame is done with.
+			// The condition panel is refreshed every few frames rather than every
+			// one, as the DOS build does.
+			if ((_frameIndex & 3) == 0) {
+				R3 *analyzed = &_enterpriseR3;
+				if (_enterpriseState.targetAnalysis && _r3LastTargetHit != nullptr &&
+				    _r3LastTargetHit->objectType != kR3ObjectNone)
+					analyzed = _r3LastTargetHit;
+				drawTargetAnalysis(analyzed);
+			}
+
 			speakBridgeEvent();
 
-			// A battle holds its sequence open until the last enemy is beaten.
-			if (_battle.endSequence != kSeqNone && battleIsOver()) {
+			// A battle blocks the sequence until the last enemy is beaten. Some have
+			// no follow-on sequence, so the cleanup must not depend on one.
+			if (_battle.active && battleIsOver()) {
 				removeBridgeShips();
 				removeR3Projectiles();
 				_enterpriseState.underAttack = false;
-				_bridgeSequenceToLoad = _battle.endSequence;
-				_battle.endSequence = kSeqNone;
+				if (_battle.endSequence != kSeqNone)
+					_bridgeSequenceToLoad = _battle.endSequence;
+				_battle.reset();
 			}
 
 			//updateMouseBitmap();
@@ -1529,7 +1682,18 @@ void StarTrekEngine::handleBridgeMenu(int menuEvent) {
 	case kBridgeSuluTargetAnalysis: // Chekov, target analysis
 		_enterpriseState.targetAnalysis = !_enterpriseState.targetAnalysis;
 		showTextboxBridge(kBridgeTalkerSulu, _enterpriseState.targetAnalysis ? targetAnalysisOnText : targetAnalysisOffText);
-		// TODO: Target analysis
+
+		// Switching it on picks up whichever ship is present; a later hit moves
+		// the subject to whatever was last struck.
+		_r3LastTargetHit = nullptr;
+		if (_enterpriseState.targetAnalysis) {
+			for (int i = 0; i < _bridgeShipCount; i++) {
+				if (_bridgeShipR3[i].objectType != kR3ObjectNone) {
+					_r3LastTargetHit = &_bridgeShipR3[i];
+					break;
+				}
+			}
+		}
 		break;
 	default:
 		break;
@@ -1595,6 +1759,7 @@ void StarTrekEngine::startBattle(Common::String enemyShip) {
 	_bridgeShipCount++;
 
 	_enterpriseState.underAttack = true;
+	_battle.active = true;
 }
 
 // Ships break off at half hull; that is the Elasi pirates surrendering (3cb2:0490).

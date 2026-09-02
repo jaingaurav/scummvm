@@ -68,6 +68,7 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 	_battle.reset();
 	_enterpriseRollHold = 0;
 	_bridgeFullScreen = false;
+	_analysisPanelBackup = nullptr;
 	_bridgeEventCount = 0;
 	_enterpriseStatsLoaded = false;
 
@@ -157,6 +158,7 @@ StarTrekEngine::~StarTrekEngine() {
 
 	for (int i = 0; i < ARRAYSIZE(_r3CloakMaps); i++)
 		delete[] _r3CloakMaps[i];
+	delete[] _analysisPanelBackup;
 
 	delete _gfx;
 	delete _sound;

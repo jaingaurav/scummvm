@@ -252,6 +252,10 @@ public:
 	void removeBridgeActors();
 	void restoreBridgeScreen();
 	void setBridgeFullScreen(bool fullScreen);
+	void drawTargetAnalysis(R3 *ship);
+	void drawAnalysisBitmap(const Common::String &filename, byte shade = 0);
+	void captureAnalysisPanels();
+	void restoreAnalysisPanels();
 	void cleanupBridge();
 	void runBridge();
 	void setBridgeMouseCursor();
@@ -838,11 +842,13 @@ public:
 	int _bridgeRepairTarget;
 	// The battle in progress on the bridge.
 	struct BridgeBattle {
+		bool active;
 		int endSequence;
 		void reset();
 	} _battle;
 	int _enterpriseRollHold;
 	bool _bridgeFullScreen;
+	byte *_analysisPanelBackup;
 	// Raised by the combat model during the redraw and spoken once it is done.
 	struct {
 		int event;

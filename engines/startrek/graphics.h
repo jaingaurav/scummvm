@@ -146,6 +146,7 @@ public:
 	byte *getFontGfx(char c);
 
 	void copyBackgroundScreen();
+	void copyBackgroundScreenRect(const Common::Rect &rect);
 	void loadEGAData(const char *egaFile);
 	void drawBackgroundImage(const char *filename);
 

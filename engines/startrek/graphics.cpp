@@ -683,6 +683,13 @@ byte *Graphics::getFontGfx(char c) {
 	return _font->getCharData(c & 0xff);
 }
 
+// Copy one rectangle of the background to the screen, for an area no sprite covers.
+void Graphics::copyBackgroundScreenRect(const Common::Rect &rect) {
+	int offset = rect.top * _backgroundImage->width + rect.left;
+	_vm->_system->copyRectToScreen(_backgroundImage->pixels + offset, _backgroundImage->width,
+	                               rect.left, rect.top, rect.width(), rect.height());
+}
+
 void Graphics::copyBackgroundScreen() {
 	_vm->_system->copyRectToScreen(
 		_backgroundImage->pixels,
