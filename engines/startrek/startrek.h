@@ -260,6 +260,8 @@ public:
 	void cleanupBridge();
 	void runBridge();
 	void setBridgeMouseCursor();
+	void setBridgeControlMode(bool controllingShip);
+	void confineBridgeCursor();
 	void playBridgeSequence(int sequenceId);
 	void handleBridgeEvents();
 	void handleBridgeComputer();

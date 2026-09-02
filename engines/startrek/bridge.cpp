@@ -311,11 +311,7 @@ void StarTrekEngine::setBridgeFullScreen(bool fullScreen) {
 		restoreBridgeScreen();
 	}
 
-	// Each mode expects the cursor somewhere different.
-	_gfx->warpMouse(SCREEN_WIDTH / 2,
-	                fullScreen ? (_starfieldRect.top + _starfieldRect.bottom) / 2
-	                           : _starfieldRect.bottom + 4);
-	setBridgeMouseCursor();
+	setBridgeControlMode(_mouseControllingShip);
 }
 
 // The silhouettes and overlays are held per ship class, under these names. The
@@ -469,15 +465,46 @@ void StarTrekEngine::loadBridgeActors() {
 // requests into the Enterprise, but leaves the cursor alone entirely while the
 // ship is not being flown (2f0d:3173).
 void StarTrekEngine::setBridgeMouseCursor() {
-	if (!_bridgeFullScreen) {
+	if (!_mouseControllingShip) {
 		_gfx->setMouseBitmap("pushbtn");
 		return;
 	}
 
-	// On the tactical view the pointer is the helm, and which of its two jobs it
-	// is doing shows: flying the ship while the weapons are cold, aiming them
-	// once they are armed.
+	// Flying the ship. The cursor shows which job the helm is doing: flying while
+	// the weapons are cold, aiming once they are armed.
 	_gfx->setMouseBitmap(_enterpriseR3.weaponsRequested == 0 ? "entcur" : "cursor");
+}
+
+// The cursor stays below the viewscreen while the stations are worked, at the full
+// width of the screen, and inside it while flying, as FUN_11dc_1b92 keeps it in the
+// original.
+void StarTrekEngine::confineBridgeCursor() {
+	Common::Point at = _gfx->getMousePos();
+	Common::Point to = at;
+
+	if (!_mouseControllingShip) {
+		// The full screen starfield reaches the last row, so the floor below it has
+		// to be clamped back onto the screen.
+		int16 floor = MIN<int16>(_starfieldRect.bottom + 4, SCREEN_HEIGHT - 1);
+		if (to.y < floor)
+			to.y = floor;
+	} else {
+		to.x = CLIP<int16>(to.x, _starfieldRect.left, _starfieldRect.right - 1);
+		to.y = CLIP<int16>(to.y, _starfieldRect.top, _starfieldRect.bottom - 1);
+	}
+
+	if (to != at)
+		_gfx->warpMouse(to.x, to.y);
+}
+
+// FUN_11dc_033a in the DOS build. Also parks the cursor where the mode expects it:
+// a fixed 160,166 for the stations (11dc:03d8 and 11dc:03f7), the middle of the
+// viewscreen rect for flying (11dc:03f2 halves its top plus bottom).
+void StarTrekEngine::setBridgeControlMode(bool controllingShip) {
+	_mouseControllingShip = controllingShip;
+	setBridgeMouseCursor();
+	_gfx->warpMouse(SCREEN_WIDTH / 2,
+	                controllingShip ? (_starfieldRect.top + _starfieldRect.bottom) / 2 : 166);
 }
 
 void StarTrekEngine::showTextboxBridge(int talker, int textId) {
@@ -550,8 +577,6 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		showTextboxBridge(kBridgeTalkerCaptainsLog, 0);
 		showTextboxBridge(kBridgeTalkerUhura, 1);
 		showTextboxBridge(kBridgeTalkerSpock, 2);
-		// TODO: sub_2FF19("enterpri") // random number generation
-		// TODO: changeBridgeMode 1
 		_sound->playMidiMusicTracks(MIDITRACK_2);
 		_sound->playSoundEffectIndex(kSfxRedAlert);
 
@@ -1434,10 +1459,15 @@ void StarTrekEngine::handleBridgeEvents() {
 		case TREKEVENT_TICK:
 			updateActorAnimations();
 
-			// FUN_11dc_042c latches once when the Enterprise is destroyed and calls
-			// FUN_11dc_033a(1), so the explosion plays clear of the consoles.
-			if (_enterpriseR3.destroyed != 0)
+			// FUN_11dc_042c latches once when the Enterprise is destroyed: the
+			// viewscreen takes the whole screen (11dc:04a8) so the explosion plays
+			// clear of the consoles, and FUN_11dc_033a(1) at 11dc:04af hands the
+			// cursor to the helm whichever mode it was working in.
+			if (_enterpriseR3.destroyed != 0) {
 				setBridgeFullScreen(true);
+				if (!_mouseControllingShip)
+					setBridgeControlMode(true);
+			}
 
 			// Redraw the main viewscreen before the bridge sprites go on top of it.
 			// Damaged sensors scramble it; 11dc:1de2 rolls their charge against
@@ -1488,21 +1518,26 @@ void StarTrekEngine::handleBridgeEvents() {
 			break;
 
 		case TREKEVENT_LBUTTONDOWN:
-			bridgeLeftClick();
+			// Flying, the buttons fire; the stations only take clicks otherwise.
+			if (_mouseControllingShip)
+				handleBridgeMenu(kBridgeFirePhasers);
+			else
+				bridgeLeftClick();
 			break;
 
-		case TREKEVENT_MOUSEMOVE: {
-			// The cursor flies the ship only while it is over the viewscreen, which
-			// is the whole display in the tactical view and the bridge's own window
-			// otherwise. Anywhere else on the bridge it belongs to the stations.
-			Common::Point at = _gfx->getMousePos();
-			if (_bridgeShipCount > 0 && _starfieldRect.contains(at))
+		case TREKEVENT_MOUSEMOVE:
+			confineBridgeCursor();
+			// The cursor only flies the ship in that mode; otherwise it works the
+			// stations. Opening a menu clears the flag for as long as it is up.
+			if (_mouseControllingShip && _bridgeShipCount > 0) {
+				Common::Point at = _gfx->getMousePos();
 				steerEnterpriseToCursor(at.x, at.y);
+			}
 			break;
-		}
 
 		case TREKEVENT_RBUTTONDOWN:
-			// TODO
+			if (_mouseControllingShip)
+				handleBridgeMenu(kBridgeFireTorpedoes);
 			break;
 
 		case TREKEVENT_KEYDOWN:
@@ -1538,8 +1573,8 @@ void StarTrekEngine::handleBridgeEvents() {
 			case Common::KEYCODE_v:	// Toggle between the normal bridge view and full screen view
 				setBridgeFullScreen(!_bridgeFullScreen);
 				break;
-			case Common::KEYCODE_TAB:	// Toggle between movement/fire mode and crew selection mode
-				// TODO
+			case Common::KEYCODE_TAB:	// Toggle between flying the ship and the stations
+				setBridgeControlMode(!_mouseControllingShip);
 				break;
 			case Common::KEYCODE_COMMA:	// Reduce the main view screen magnification
 				// TODO
@@ -2103,7 +2138,9 @@ void StarTrekEngine::showMissionStartEnterpriseFlyby(Common::String sequence, Co
 	delR3(&_enterpriseR3);
 	_enterpriseR3.objectType = kR3ObjectShip;
 
-	setBridgeMouseCursor();
+	// FUN_11dc_3b21 ends the shot at frame 150 with FUN_11dc_033a(1): the mission
+	// starts with the cursor flying the ship.
+	setBridgeControlMode(true);
 	_gfx->toggleMouse(true);
 }
 
@@ -2127,6 +2164,8 @@ void StarTrekEngine::startBattle(Common::String enemyShip) {
 	ship->cloakPhase = 0;
 
 	_bridgeShipCount++;
+
+	setBridgeControlMode(true);
 
 	_enterpriseState.underAttack = true;
 	_battle.active = true;
