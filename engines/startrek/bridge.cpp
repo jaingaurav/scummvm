@@ -1781,6 +1781,101 @@ static int nearestStarMapSystem(const Common::Point &at) {
 	return best;
 }
 
+// Turn the camera to look along the line from where it is watching to the ship.
+// The orbit approach does it inline: 346c:056c takes the bearing from the camera
+// to the ship and 346c:057c turns the camera onto it.
+void StarTrekEngine::faceCameraAtEnterprise() {
+	Point3 toShip = _enterpriseR3.pos - _starfieldPosition;
+	_someMatrix = initSpeedMatrixForXZMovement(Angle(atan2((double)toShip.x, (double)toShip.z)), initMatrix());
+}
+
+// 64 frames: the drive sound at frame 44, the ship gone at 52, and warp00.bmp to
+// warp15.bmp over the last 16. The DOS build builds those names from the "warp%02d"
+// and "bmp" at DS:0x3d96 (346c:035a); the data indexes only warp00 and warp10, and
+// Resource::loadSequentialFile walks back to whichever group holds the frame.
+void StarTrekEngine::playWarpAnimation() {
+	// The jump is played against the starfield, with the ship pulling away from
+	// the camera before it goes.
+	removeBridgeActors();
+
+	_gfx->toggleMouse(false);
+	// 346c:007c and 346c:0098 zero both screen-sized bitmaps before the
+	// starfield goes up, so nothing shows around or through it.
+	_gfx->clearScreenAndPriBuffer();
+	initStarfieldPosition();
+	initFullScreenStarfield();
+	initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
+
+	_enterpriseR3.pos = Point3(0, 0, 0);
+	// 346c:005d passes 0x100 to FUN_2407_09f4 (346c:0060), turning the ship so it
+	// leaves across the camera axis rather than along it; the heading and speed are
+	// set each frame below.
+	_enterpriseR3.matrix = initSpeedMatrixForXZMovement(Angle(r3Radians(0x100)), initMatrix());
+	_enterpriseR3.objectType = kR3ObjectShip;
+	_enterpriseR3.bitmap = nullptr;
+	addR3(&_enterpriseR3);
+	bool shipShown = true;
+
+	// The camera sits 2000 ahead and 500 to the side along the ship's axes.
+	_starfieldPosition = _enterpriseR3.pos + matrixMult(Point3(500, 0, 2000), _enterpriseR3.matrix);
+
+	// 346c:02ef copies the ship's position into the burst and 346c:02f5 makes it a
+	// billboard; here it is a centered sprite.
+	Sprite warp;
+	_gfx->addSprite(&warp);
+	warp.setBitmap(new StubBitmap(0, 0));
+	warp.setXYAndPriority(_starfieldRect.left + _starfieldRect.width() / 2,
+	                      _starfieldRect.top + _starfieldRect.height() / 2, 15);
+	warp.drawMode = 2;
+
+	for (int frame = 0; frame < 64; frame++) {
+		if (_system->getEventManager()->shouldQuit())
+			break;
+
+		if (frame == 44)
+			_sound->playSoundEffectIndex(kSfxWarp);
+
+		if (frame == 52 && shipShown) {	// gone to warp
+			delR3(&_enterpriseR3);
+			shipShown = false;
+		}
+
+		if (frame >= 48) {
+			Common::MemoryReadStreamEndian *stream =
+			    _resource->loadFile(Common::String::format("warp%02d.bmp", frame - 48), 0, false);
+			if (stream != nullptr)
+				warp.setBitmap(stream);
+		}
+
+		// The ship turns back one unit a frame for 48 frames (FUN_2407_09f4 with -1).
+		// The heading is set from the frame count rather than accumulated, as Angle
+		// holds 1/256 of a radian.
+		if (frame < 48) {
+			_enterpriseR3.matrix = initSpeedMatrixForXZMovement(Angle(r3Radians(0x100 - frame - 1)), initMatrix());
+			Point3 velocity = matrixMult(Point3(0, 0, 100), _enterpriseR3.matrix);
+			_enterpriseR3.speed = Point3_Short(velocity.x, velocity.y, velocity.z);
+		}
+
+		faceCameraAtEnterprise();
+
+		updateStarfieldAndShips(false);
+
+		TrekEvent event;
+		do {
+			if (!popNextEvent(&event))
+				break;
+		} while (event.type != TREKEVENT_TICK);
+
+		_gfx->drawAllSprites();
+		_system->updateScreen();
+	}
+
+	if (shipShown)
+		delR3(&_enterpriseR3);
+	_gfx->delSprite(&warp);
+	_gfx->toggleMouse(true);
+}
+
 // FUN_3383_027e. The marker follows the cursor between systems; click, Enter,
 // space or F1/F2 commits to it.
 int StarTrekEngine::chooseStarMapDestination() {
@@ -1854,6 +1949,13 @@ int StarTrekEngine::chooseStarMapDestination() {
 
 	_gfx->fadeoutScreen();
 	_gfx->delSprite(&marker);
+
+	_gfx->clearScreenAndPriBuffer();
+	_gfx->copyBackgroundScreen();
+	_gfx->fadeinScreen();
+	playWarpAnimation();
+	_gfx->fadeoutScreen();
+
 	restoreBridgeScreen();
 	setBridgeMouseCursor();
 	_gfx->drawAllSprites();

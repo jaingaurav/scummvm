@@ -278,6 +278,7 @@ private:
 	void speakBridgeEvent();
 	void startBattle(Common::String enemyShip);
 	int chooseStarMapDestination();
+	void playWarpAnimation();
 	bool battleIsOver();
 	void wrongDestinationRandomEncounter();
 	void bridgeCrewAction(int crewId);
@@ -359,6 +360,7 @@ private:
 
 	// space.cpp (pseudo-3d)
 	void initStarfieldPosition();
+	void faceCameraAtEnterprise();
 	void initStarfield(int16 x, int16 y, int16 width, int16 height, int16 viewHalfAngle);
 	void addR3(R3 *r3);
 	bool hasR3(R3 *r3);

@@ -93,7 +93,6 @@ typedef TPoint<int32> Point3;
 typedef TPoint<int16> Point3_Short;
 typedef TPoint<Fixed14> Point_Fixed14;
 
-
 template<typename T>
 struct TMatrix {
 private:
@@ -195,6 +194,34 @@ enum R3SystemType {
 // Shield facings, six of them from 0xa0 in the DOS build's ship structure, six bytes
 // apart (2f0d:1351, 2f0d:1359).
 #define NUM_R3_SIDES 6
+
+// Angles are measured in units of 0x400 to the full turn, and ratios are Fixed14.
+// The tables built at 2407:0004 are sized to match: 0x101 cosines, 0x81 tangents.
+#define FULL_TURN 0x400
+#define HALF_TURN (FULL_TURN / 2)
+#define QUARTER_TURN (FULL_TURN / 4)
+#define EIGHTH_TURN (FULL_TURN / 8)
+
+// An angle in those units as radians, for the trig the port does in floating point.
+double r3Radians(int32 units);
+
+// How much of the sky a starfield covers, as a half angle: a half turn over the
+// magnification at DS:0x66, divided at each call site (11dc:08f0 for the bridge
+// viewscreen, 11dc:0877 for the full screen one). DS:0x66 is a variable and not a
+// constant: it starts at 6, 11dc:26fd puts 4 in it when the tactical view takes the
+// whole screen and 11dc:2727 puts 6 back when it gives it up, and the '.' and ','
+// keys move it between 4 and 8 (11dc:1a36, 11dc:1a09) and rebuild the current
+// viewport (11dc:1a68). These two are those defaults, 30 and 45 degrees; the
+// magnification keys are still a TODO in the bridge key handler.
+#define BRIDGE_VIEW_HALF_ANGLE (HALF_TURN / 6)
+#define FULL_SCREEN_VIEW_HALF_ANGLE (HALF_TURN / 4)
+
+// Turn rates are counted in a different unit from bearings: 1/1024 of a radian a
+// frame, which happens to share the divisor above without being the same thing. The
+// DOS build scales a rate by the 16.0 at DS:0x3052 against Fixed14's 0x4000, which
+// is this divisor (2407:013d, 2407:0144). What the accumulators hold in their top
+// half is a bearing instead, which 2f0d:2869 wraps at a full turn.
+#define RATE_UNITS_PER_RADIAN 0x400
 
 // The scope on the helm console: a 17 by 17 patch with our own ship in the
 // middle and each enemy plotted around it in a color of its own. The DOS build
@@ -363,34 +390,6 @@ struct R3 {
 	int16 lifetime = 0; // 0xa2: counts down each frame; the projectile dies at zero
 	int16 beamColor = 0; // 0xa6: base color a phaser beam is drawn in
 };
-
-// Angles are measured in units of 0x400 to the full turn, and ratios are Fixed14.
-// The tables built at 2407:0004 are sized to match: 0x101 cosines, 0x81 tangents.
-#define FULL_TURN 0x400
-#define HALF_TURN (FULL_TURN / 2)
-#define QUARTER_TURN (FULL_TURN / 4)
-#define EIGHTH_TURN (FULL_TURN / 8)
-
-// An angle in those units as radians, for the trig the port does in floating point.
-double r3Radians(int32 units);
-
-// How much of the sky a starfield covers, as a half angle: a half turn over the
-// magnification at DS:0x66, divided at each call site (11dc:08f0 for the bridge
-// viewscreen, 11dc:0877 for the full screen one). DS:0x66 is a variable and not a
-// constant: it starts at 6, 11dc:26fd puts 4 in it when the tactical view takes the
-// whole screen and 11dc:2727 puts 6 back when it gives it up, and the '.' and ','
-// keys move it between 4 and 8 (11dc:1a36, 11dc:1a09) and rebuild the current
-// viewport (11dc:1a68). These two are those defaults, 30 and 45 degrees; the
-// magnification keys are still a TODO in the bridge key handler.
-#define BRIDGE_VIEW_HALF_ANGLE (HALF_TURN / 6)
-#define FULL_SCREEN_VIEW_HALF_ANGLE (HALF_TURN / 4)
-
-// Turn rates are counted in a different unit from bearings: 1/1024 of a radian a
-// frame, which happens to share the divisor above without being the same thing. The
-// DOS build scales a rate by the 16.0 at DS:0x3052 against Fixed14's 0x4000, which
-// is this divisor (2407:013d, 2407:0144). What the accumulators hold in their top
-// half is a bearing instead, which 2f0d:2869 wraps at a full turn.
-#define RATE_UNITS_PER_RADIAN 0x400
 
 // Maximum number of stars visible at once in the starfields
 #define NUM_STARS 16
