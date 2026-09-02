@@ -256,6 +256,7 @@ public:
 	void drawAnalysisBitmap(const Common::String &filename, byte shade = 0);
 	void captureAnalysisPanels();
 	void restoreAnalysisPanels();
+	void drawTacticalScope();
 	void cleanupBridge();
 	void runBridge();
 	void setBridgeMouseCursor();
@@ -824,6 +825,7 @@ public:
 
 	// Pseudo-3D / starfield stuff
 	Sprite _starfieldSprite;
+	Sprite _tacticalScopeSprite;
 	Star _starList[NUM_STARS];
 	Point3 _starfieldPosition;
 	int16 _r3TanTable[EIGHTH_TURN + 1];		// Fixed14 tangent, zero to an eighth turn

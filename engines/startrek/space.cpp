@@ -950,6 +950,58 @@ void StarTrekEngine::drawR3PhaserBeam(R3 *shot) {
 	}
 }
 
+// The colour our own ship is drawn in at the middle of the scope. The DOS build
+// writes it straight into the bitmap at 0x90, the centre of a 17 by 17 patch
+// (11dc:0d3b).
+#define SCOPE_OWN_COLOR 0x8b
+
+// One colour per contact, in the order the ships were spawned rather than by class.
+// The DOS build keeps them as bytes at DS:0x014a and indexes them by the same loop
+// counter, taken modulo four (11dc:0e8e).
+static const byte scopeContactColors[] = { 0x2e, 0x78, 0x64, 0x56 };
+
+// FUN_11dc_0c77, which allocates the patch on first use (11dc:0ca8).
+void StarTrekEngine::drawTacticalScope() {
+	if (_tacticalScopeSprite.bitmap == nullptr)
+		return;
+
+	byte *pixels = _tacticalScopeSprite.bitmap->pixels;
+	memset(pixels, 0, SCOPE_SIZE * SCOPE_SIZE);
+	pixels[(SCOPE_SIZE / 2) * SCOPE_SIZE + SCOPE_SIZE / 2] = SCOPE_OWN_COLOR;
+
+	for (int i = 0; i < _bridgeShipCount && i < ARRAYSIZE(scopeContactColors); i++) {
+		R3 *ship = &_bridgeShipR3[i];
+		if (ship->objectType != kR3ObjectShip)
+			continue;
+		// The cloak counts up as it engages, so a contact drops off the scope once
+		// its cloak has bitten rather than when it is nearly down.
+		if (ship->cloakActive != 0 && ship->cloakPhase >= CLOAK_VISIBLE)
+			continue;
+		if (ship->viewDistance < _flt_50898)	// the same near plane the starfield uses
+			continue;
+
+		int32 bearing = r3Atan2(ship->viewPos.y, ship->viewPos.x);
+		double flatX = ship->viewPos.x, flatY = ship->viewPos.y;
+		int32 flat = (int32)sqrt(flatX * flatX + flatY * flatY);
+		int32 elevation = r3Atan2(ship->viewPos.z, flat);
+
+		// Dead ahead plots at the center and astern at the rim: the DOS build halves
+		// the elevation and takes its sine (11dc:0e1c, 11dc:0e27, 2407:0206).
+		int radius = (int)(SCOPE_RADIUS * sin(r3Radians((256 - elevation) >> 1)));
+		// Floored, as the fixed-point products are, and halved on the way in
+		// (11dc:0e5e) so the plot fits the patch.
+		int dx = (int)floor(radius * cos(r3Radians(bearing)));	// 2407:02d2
+		int dyDown = (int)floor(-radius * sin(r3Radians(bearing)));
+		int col = SCOPE_SIZE / 2 + (dx + 1) / 2;
+		int row = SCOPE_SIZE / 2 + (dyDown + 1) / 2;
+
+		if (col >= 0 && col < SCOPE_SIZE && row >= 0 && row < SCOPE_SIZE)
+			pixels[row * SCOPE_SIZE + col] = scopeContactColors[i];
+	}
+
+	_tacticalScopeSprite.bitmapChanged = true;
+}
+
 void StarTrekEngine::drawR3Shape(R3 *r3) {
 	if (r3->objectType != kR3ObjectPlanet && r3->objectType != kR3ObjectShip
 	        && r3->objectType != kR3ObjectBillboard && r3->objectType != kR3ObjectExplosion)

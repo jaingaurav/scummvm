@@ -196,6 +196,17 @@ enum R3SystemType {
 // apart (2f0d:1351, 2f0d:1359).
 #define NUM_R3_SIDES 6
 
+// The scope on the helm console: a 17 by 17 patch with our own ship in the
+// middle and each enemy plotted around it in a color of its own. The DOS build
+// positions it by its center, not its top left corner.
+#define SCOPE_SIZE 17
+#define SCOPE_CENTER_X 159
+#define SCOPE_CENTER_Y 140
+// How far from the middle a contact dead astern plots (11dc:0e33).
+#define SCOPE_RADIUS 16
+#define SCOPE_X (SCOPE_CENTER_X - SCOPE_SIZE / 2)
+#define SCOPE_Y (SCOPE_CENTER_Y - SCOPE_SIZE / 2)
+
 // What the damage control parties were last assigned to. A value below kR3NumSystems
 // names a single system and kR3RepairShields covers all six facings, both as the DOS
 // build pushes them (11dc:2576). kR3RepairNone is ours: the DOS build has no idle

@@ -151,6 +151,12 @@ void StarTrekEngine::loadBridge() {
 	// the panels or a smaller silhouette leaves the edges of a larger one behind.
 	captureAnalysisPanels();
 
+	// The scope is its own sprite, so the sprite system handles erasing it. Only
+	// the blips are drawn; the console shows through the rest (FUN_11dc_0c77).
+	_gfx->addSprite(&_tacticalScopeSprite);
+	_tacticalScopeSprite.setBitmap(new Bitmap(SCOPE_SIZE, SCOPE_SIZE));
+	_tacticalScopeSprite.setXYAndPriority(SCOPE_X, SCOPE_Y, 2);
+
 	addBridgePlanet();
 }
 
@@ -259,6 +265,9 @@ void StarTrekEngine::chooseBridgePlanetSurface(int planet) {
 void StarTrekEngine::removeBridgeActors() {
 	for (int i = 0; i < ARRAYSIZE(bridgeActorsAndMenus); ++i)
 		removeActorFromScreen(bridgeActorsAndMenus[i].id);
+
+	if (_gfx->hasSprite(&_tacticalScopeSprite))
+		_gfx->delSprite(&_tacticalScopeSprite);
 }
 
 // Put the bridge back after a full screen starfield has been up: the viewport has
@@ -272,6 +281,7 @@ void StarTrekEngine::restoreBridgeScreen() {
 	_gfx->loadPri("bridge");
 	_gfx->copyBackgroundScreen();
 	loadBridgeActors();
+	_gfx->addSprite(&_tacticalScopeSprite);
 	initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
 }
 
@@ -1369,6 +1379,8 @@ void StarTrekEngine::cleanupBridge() {
 	// pointing at them after the bridge has been torn down.
 	delR3(&_bridgePlanetR3);
 	removeBridgeShips();
+	if (_gfx->hasSprite(&_tacticalScopeSprite))
+		_gfx->delSprite(&_tacticalScopeSprite);
 
 	// TODO: the DOS build finishes tearing the screen down here, and which way it
 	// goes depends on the flag cleared above: 11dc:0b8b branches on DS:0x54, so with
@@ -1422,12 +1434,18 @@ void StarTrekEngine::handleBridgeEvents() {
 			// maxCharge each tick.
 			updateStarfieldAndShips(rollViewscreenStatic());
 
-			// The condition panel is refreshed every few frames rather than every
-			// one, as the DOS build does.
+			// The scope is off with the console in the full screen view.
+			if (!_bridgeFullScreen)
+				drawTacticalScope();
+
+			// Shows the analyzed ship while target analysis is on and that ship is intact,
+			// otherwise the Enterprise. A destroyed target is forgotten.
 			if ((_frameIndex & 3) == 0) {
+				if (_r3LastTargetHit != nullptr && _r3LastTargetHit->objectType == kR3ObjectNone)
+					_r3LastTargetHit = nullptr;
+
 				R3 *analyzed = &_enterpriseR3;
-				if (_enterpriseState.targetAnalysis && _r3LastTargetHit != nullptr &&
-				    _r3LastTargetHit->objectType != kR3ObjectNone)
+				if (_enterpriseState.targetAnalysis && _r3LastTargetHit != nullptr)
 					analyzed = _r3LastTargetHit;
 				drawTargetAnalysis(analyzed);
 			}
