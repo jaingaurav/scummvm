@@ -262,6 +262,8 @@ public:
 	void setBridgeMouseCursor();
 	void setBridgeControlMode(bool controllingShip);
 	void confineBridgeCursor();
+	void moveBridgeCursorToStation(int dx, int dy);
+	bool handleBridgeCursorKey(Common::KeyCode key);
 	void playBridgeSequence(int sequenceId);
 	void handleBridgeEvents();
 	void handleBridgeComputer();

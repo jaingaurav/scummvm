@@ -475,6 +475,97 @@ void StarTrekEngine::setBridgeMouseCursor() {
 	_gfx->setMouseBitmap(_enterpriseR3.weaponsRequested == 0 ? "entcur" : "cursor");
 }
 
+// Where the cursor keys put the cursor: one spot per station, from DS:0x0126
+// (11dc:0202). The captain and Uhura sit below the others, so the rows split at
+// y 149, which the DOS build tests as 0x95 at 11dc:01e2, 11dc:0240 and 11dc:0298.
+static const Common::Point bridgeStationSpots[] = {
+	Common::Point( 62, 121),	// Scotty
+	Common::Point(125, 132),	// Sulu
+	Common::Point(160, 166),	// Kirk
+	Common::Point(199, 131),	// Chekov
+	Common::Point(283, 127),	// Spock
+	Common::Point(291, 176)		// Uhura
+};
+
+// Left and right step along the cursor's row and wrap; up selects the upper row and
+// down the lower, wrapping rightward if the cursor is already there; the corner keys
+// do both. FUN_11dc_01ae in the DOS build.
+void StarTrekEngine::moveBridgeCursorToStation(int dx, int dy) {
+	Common::Point at = _gfx->getMousePos();
+	bool upperRow = at.y < 149;
+
+	if (dy == 0)
+		dy = upperRow ? -1 : 1;
+
+	int best = 0x7fff;
+	int chosen = 0;
+	for (int i = ARRAYSIZE(bridgeStationSpots) - 1; i >= 0; i--) {
+		int ahead = bridgeStationSpots[i].x - at.x;
+		if (dx < 0)
+			ahead = -ahead;
+		if (ahead < 1) {
+			if (dx == 0 && dy != 0 && upperRow != (dy == -1))
+				ahead = -ahead;
+			else
+				ahead += SCREEN_WIDTH;
+		}
+		bool onRow = (bridgeStationSpots[i].y < 149) == (dy == -1);
+		if (onRow && ahead < best) {
+			best = ahead;
+			chosen = i;
+		}
+	}
+
+	_gfx->warpMouse(bridgeStationSpots[chosen].x, bridgeStationSpots[chosen].y);
+}
+
+// The scan-code switch at 11dc:06c1, guarded on the control mode at 11dc:06b7; its
+// default arm hands the event on to FUN_11dc_1795.
+bool StarTrekEngine::handleBridgeCursorKey(Common::KeyCode key) {
+	switch (key) {
+	case Common::KEYCODE_RETURN:
+	case Common::KEYCODE_KP_ENTER:
+	case Common::KEYCODE_F1:
+		bridgeLeftClick();
+		break;
+	case Common::KEYCODE_KP8:
+	case Common::KEYCODE_UP:
+		moveBridgeCursorToStation(0, -1);
+		break;
+	case Common::KEYCODE_KP2:
+	case Common::KEYCODE_DOWN:
+		moveBridgeCursorToStation(0, 1);
+		break;
+	case Common::KEYCODE_KP4:
+	case Common::KEYCODE_LEFT:
+		moveBridgeCursorToStation(-1, 0);
+		break;
+	case Common::KEYCODE_KP6:
+	case Common::KEYCODE_RIGHT:
+		moveBridgeCursorToStation(1, 0);
+		break;
+	case Common::KEYCODE_KP7:
+	case Common::KEYCODE_HOME:
+		moveBridgeCursorToStation(-1, -1);
+		break;
+	case Common::KEYCODE_KP1:
+	case Common::KEYCODE_END:
+		moveBridgeCursorToStation(-1, 1);
+		break;
+	case Common::KEYCODE_KP9:
+	case Common::KEYCODE_PAGEUP:
+		moveBridgeCursorToStation(1, -1);
+		break;
+	case Common::KEYCODE_KP3:
+	case Common::KEYCODE_PAGEDOWN:
+		moveBridgeCursorToStation(1, 1);
+		break;
+	default:
+		return false;
+	}
+	return true;
+}
+
 // The cursor stays below the viewscreen while the stations are worked, at the full
 // width of the screen, and inside it while flying, as FUN_11dc_1b92 keeps it in the
 // original.
@@ -502,6 +593,7 @@ void StarTrekEngine::confineBridgeCursor() {
 // viewscreen rect for flying (11dc:03f2 halves its top plus bottom).
 void StarTrekEngine::setBridgeControlMode(bool controllingShip) {
 	_mouseControllingShip = controllingShip;
+	_keyboardControlsMouse = controllingShip;
 	setBridgeMouseCursor();
 	_gfx->warpMouse(SCREEN_WIDTH / 2,
 	                controllingShip ? (_starfieldRect.top + _starfieldRect.bottom) / 2 : 166);
@@ -1422,8 +1514,8 @@ void StarTrekEngine::cleanupBridge() {
 	// the starfield on the whole screen it only drops the starfield sprite
 	// (11dc:08d1), and otherwise runs the wider teardown at 11dc:0ab2, which drops
 	// seven. _bridgeFullScreen has to be read before it is cleared.
-	// v_mouseControllingShip = 0
-	// v_keyboardControlsMouse = 1
+	_mouseControllingShip = false;
+	_keyboardControlsMouse = true;
 }
 
 void StarTrekEngine::runBridge() {
@@ -1541,6 +1633,10 @@ void StarTrekEngine::handleBridgeEvents() {
 			break;
 
 		case TREKEVENT_KEYDOWN:
+			// Working the stations, the cursor keys step between them and Enter
+			// or F1 clicks; flying, every key reaches the helm.
+			if (!_mouseControllingShip && handleBridgeCursorKey(event.kbd.keycode))
+				break;
 			switch (event.kbd.keycode) {
 			case Common::KEYCODE_w:	// Toggle weapons on/off
 				handleBridgeMenu(kBridgeChekovWeapons);
