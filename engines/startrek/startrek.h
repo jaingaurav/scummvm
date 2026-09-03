@@ -403,6 +403,7 @@ private:
 	void setR3Velocity(R3 *r3, int32 speed);
 	void removeR3Projectiles();
 	void initFullScreenStarfield();
+	void loadStarBitmaps();
 	void clearStarfieldPixels();
 	void drawStarfield();
 	void updateStarfieldAndShips(bool drawStatic);
@@ -864,6 +865,7 @@ public:
 	Sprite _starfieldSprite;
 	Sprite _tacticalScopeSprite;
 	Star _starList[NUM_STARS];
+	Bitmap *_starBitmaps[NUM_STARS];
 	Point3 _starfieldPosition;
 	int16 _r3TanTable[EIGHTH_TURN + 1];		// Fixed14 tangent, zero to an eighth turn
 	int16 _r3CosTable[QUARTER_TURN + 1];		// Fixed14 cosine, zero to a quarter turn

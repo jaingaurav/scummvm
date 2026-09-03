@@ -125,13 +125,11 @@ void StarTrekEngine::drawStarfield() {
 	int16 halfSpreadY = spreadY / 2;
 	int16 depth = _starfieldCameraDistance << 3;
 
-	Common::MemoryReadStreamEndian *file = _resource->loadFile("stars.shp");
+	loadStarBitmaps();
 
 	for (int i = 0; i < NUM_STARS; i++) {
 		Star *star = &_starList[i];
-		if ((i & 0xf) == 0) {
-			file->seek(0, SEEK_SET);
-		}
+		Bitmap *bitmap = _starBitmaps[i];
 
 		if (!star->active) {
 			// The scatter takes the remainder of the divide, DX after the IDIV at
@@ -152,29 +150,26 @@ void StarTrekEngine::drawStarfield() {
 			int16 x = _starfieldCenterX + scaleSpacePosition(point2.x, point2.z);
 			int16 y = _starfieldCenterY - scaleSpacePosition(point2.y, point2.z);
 
-			int fileOffset = file->pos();
-			file->readUint32();
-			int16 width = file->readUint16();
-			int16 height = file->readUint16();
-
-			Common::Rect starRect(x, y, x + width, y + height);
+			Common::Rect starRect(x, y, x + bitmap->width, y + bitmap->height);
 			Common::Rect drawRect = _starfieldRect.findIntersectingRect(starRect);
 
-			file->seek(fileOffset, SEEK_SET);
-
-			Bitmap *bitmap = new Bitmap(file, false);
 			if (!drawRect.isEmpty())
 				_gfx->drawBitmapToBackground(starRect, drawRect, bitmap);
-			delete bitmap;
 		} else {
 			star->active = false;
-
-			file->readUint32();
-			int16 offset2 = file->readUint16() * file->readUint16();
-			file->seek(file->pos() + offset2, SEEK_SET);
 		}
 	}
+}
 
+// 33dd:007e fetches stars.shp once a frame outside the 16-star loop and 33dd:00cb
+// rewinds every sixteenth star, so star i always draws with shape i.
+void StarTrekEngine::loadStarBitmaps() {
+	if (_starBitmaps[0] != nullptr)
+		return;
+
+	Common::MemoryReadStreamEndian *file = _resource->loadFile("stars.shp");
+	for (int i = 0; i < NUM_STARS; i++)
+		_starBitmaps[i] = new Bitmap(file, false);
 	delete file;
 }
 
