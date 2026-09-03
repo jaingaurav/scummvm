@@ -825,6 +825,11 @@ public:
 
 	bool _mouseControllingShip;
 
+	// True only while the main bridge view drains its events, so pollEvents
+	// clamps the cursor out of the viewscreen there but leaves the star map,
+	// the computer and the menus, which run their own loops, the full screen.
+	bool _confineBridgeCursor;
+
 	// TODO: make this work.
 	// When false, the keyboard generally acts in a more specific way (ie. move mouse
 	// between items in a menu).

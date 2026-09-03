@@ -23,6 +23,11 @@
 
 namespace StarTrek {
 
+// The DOS build paces the bridge and the flight loops by the BIOS tick (INT 1Ah).
+static const double kTickMillis = 1000 / 18.206;
+// One refresh of a 60 Hz display.
+static const int kRefreshMillis = 17;
+
 void StarTrekEngine::pollEvents(bool queueEvents) {
 	Common::Event event;
 	TrekEvent trekEvent;
@@ -41,9 +46,21 @@ void StarTrekEngine::pollEvents(bool queueEvents) {
 				addEventToQueue(trekEvent);
 			}
 
-			// WORKAROUND: this improves the responsiveness of the mouse.
-			_system->updateScreen();
-			_system->delayMillis(10);
+			// Clamp the bridge cursor before the present below, so it is never drawn
+			// past the viewscreen edge and then snapped back.
+			if (_confineBridgeCursor)
+				confineBridgeCursor();
+
+			// WORKAROUND: this improves the responsiveness of the mouse. The bridge
+			// presents every tick, and with vsync a present blocks until the next
+			// refresh, so there the cursor is only presented while a refresh still
+			// fits before the tick is due.
+			if (_gameMode != GAMEMODE_BRIDGE) {
+				_system->updateScreen();
+				_system->delayMillis(10);
+			} else if (_system->getMillis() + kRefreshMillis < _frameStartMillis + kTickMillis) {
+				_system->updateScreen();
+			}
 			break;
 
 		case Common::EVENT_LBUTTONDOWN:
@@ -189,7 +206,7 @@ void StarTrekEngine::moveMouseFromKeyboard() {
 void StarTrekEngine::waitForNextTick(bool queueEvents) {
 	pollEvents(queueEvents);
 
-	uint nextFrame = _frameStartMillis + 1000 / 18.206;
+	uint nextFrame = _frameStartMillis + kTickMillis;
 	uint millis = _system->getMillis();
 
 	if (millis < nextFrame)
@@ -219,7 +236,7 @@ bool StarTrekEngine::getNextEvent(TrekEvent *e, bool poll) {
 		pollEvents(true);
 
 		// Check for tick event
-		uint nextFrame = _frameStartMillis + 1000 / 18.206;
+		uint nextFrame = _frameStartMillis + kTickMillis;
 		uint millis = _system->getMillis();
 
 		if (millis >= nextFrame) {

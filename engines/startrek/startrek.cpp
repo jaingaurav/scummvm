@@ -69,6 +69,7 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 	_battle.lost = false;
 	_enterpriseRollKey = 0;
 	_bridgeFullScreen = false;
+	_confineBridgeCursor = false;
 	_analysisPanelBackup = nullptr;
 	_bridgeEventCount = 0;
 	_enterpriseStatsLoaded = false;

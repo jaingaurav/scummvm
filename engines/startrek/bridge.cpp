@@ -1535,7 +1535,12 @@ void StarTrekEngine::runBridge() {
 void StarTrekEngine::handleBridgeEvents() {
 	TrekEvent event;
 
-	if (popNextEvent(&event)) {
+	// Only this view clamps the cursor; the sub-loops want the full screen.
+	_confineBridgeCursor = !_gameIsPaused;
+	bool haveEvent = popNextEvent(&event);
+	_confineBridgeCursor = false;
+
+	if (haveEvent) {
 		if (_gameIsPaused) {
 			if (event.type == TREKEVENT_LBUTTONDOWN || event.type == TREKEVENT_KEYDOWN) {
 				_gameIsPaused = false;
@@ -1618,7 +1623,6 @@ void StarTrekEngine::handleBridgeEvents() {
 			break;
 
 		case TREKEVENT_MOUSEMOVE:
-			confineBridgeCursor();
 			// The cursor only flies the ship in that mode; otherwise it works the
 			// stations. Opening a menu clears the flag for as long as it is up.
 			if (_mouseControllingShip && _bridgeShipCount > 0) {
