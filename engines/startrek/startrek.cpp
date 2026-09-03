@@ -67,7 +67,7 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 	_bridgeRepairTarget = kR3RepairNone;
 	_battle.reset();
 	_battle.lost = false;
-	_enterpriseRollHold = 0;
+	_enterpriseRollKey = 0;
 	_bridgeFullScreen = false;
 	_analysisPanelBackup = nullptr;
 	_bridgeEventCount = 0;
@@ -104,6 +104,9 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 
 	_mouseControllingShip = false;
 	_keyboardControlsMouse = true;
+	_heldCursorKey = Common::KEYCODE_INVALID;
+	_heldCursorKeyChanged = false;
+	_heldCursorKeyTick = 0;
 
 	_inQuitGameMenu = false;
 	_textDisplayMode = TEXTDISPLAY_SUBTITLES;

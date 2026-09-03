@@ -1715,11 +1715,10 @@ void StarTrekEngine::resetR3FlightControls(R3 *ship) {
 	r3SetShipParam32(ship, kR3ParamWantThrust, 0);
 }
 
-// The DOS build polls the key as held, so the order is given a timeout instead.
+// The order follows the key while it is held.
 void StarTrekEngine::rollEnterprise(int direction) {
 	int32 maxRate = r3ShipParam32(&_enterpriseR3, kR3ParamMaxTurnRate);
 	_enterpriseR3.rollCommand = maxRate * CLIP(direction, -1, 1);
-	_enterpriseRollHold = (direction != 0) ? 12 : 0;
 }
 
 // A maneuver step that leaves the throttle alone returns this. It cannot be -1:
@@ -2013,6 +2012,9 @@ void StarTrekEngine::fireEnterpriseWeapons(bool torpedoes) {
 	// center at the camera's distance, turned onto the ship's axes.
 	Common::Point at = _gfx->getMousePos();
 	Point3 aim(at.x - _starfieldCenterX, _starfieldCenterY - at.y, _starfieldCameraDistance);
+	// With a cursor key held the shot goes dead ahead.
+	if (_heldCursorKey != Common::KEYCODE_INVALID)
+		aim = Point3(0, 0, _starfieldCameraDistance);
 	Point3 world = matrixMult(aim, _enterpriseR3.matrix);
 
 	bool fired = false;
@@ -2029,9 +2031,7 @@ void StarTrekEngine::updateR3Ships() {
 	updateR3Power(&_enterpriseR3);
 	updateR3Repairs(&_enterpriseR3);
 	if (_bridgeShipCount > 0) {
-		// A roll order only lasts a moment, standing in for the key being let go.
-		if (_enterpriseRollHold > 0 && --_enterpriseRollHold == 0)
-			_enterpriseR3.rollCommand = 0;
+		rollEnterprise(_enterpriseRollKey);
 
 		steerR3Ship(&_enterpriseR3);
 		_enterpriseR3.pos.x += _enterpriseR3.speed.x;

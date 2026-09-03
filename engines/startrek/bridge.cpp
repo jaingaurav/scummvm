@@ -1658,14 +1658,6 @@ void StarTrekEngine::handleBridgeEvents() {
 			case Common::KEYCODE_SPACE:
 				handleBridgeMenu(kBridgeFireTorpedoes);
 				break;
-			case Common::KEYCODE_INSERT:
-			case Common::KEYCODE_KP0:
-				rollEnterprise(1);
-				break;
-			case Common::KEYCODE_DELETE:
-			case Common::KEYCODE_KP_PERIOD:
-				rollEnterprise(-1);
-				break;
 			case Common::KEYCODE_v:	// Toggle between the normal bridge view and full screen view
 				setBridgeFullScreen(!_bridgeFullScreen);
 				break;
@@ -1680,9 +1672,6 @@ void StarTrekEngine::handleBridgeEvents() {
 				break;
 			case Common::KEYCODE_o:	// Enter/exit orbit
 				handleBridgeMenu(kBridgeSuluOrbit);
-				break;
-			case Common::KEYCODE_KP5:	// Center controls
-				// TODO
 				break;
 			case Common::KEYCODE_n:	// Main star navigational map
 				handleBridgeMenu(kBridgeChekovNavigation);

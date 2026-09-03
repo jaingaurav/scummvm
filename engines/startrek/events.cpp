@@ -61,16 +61,129 @@ void StarTrekEngine::pollEvents(bool queueEvents) {
 			break;
 
 		case Common::EVENT_KEYDOWN:
+			trackCursorKey(event);
+			trackRollKey(event);
 			if (queueEvents) {
 				trekEvent.type = TREKEVENT_KEYDOWN;
 				addEventToQueue(trekEvent);
 			}
 			break;
 
+		case Common::EVENT_KEYUP:
+			trackCursorKey(event);
+			trackRollKey(event);
+			break;
+
 		default:
 			break;
 		}
 	}
+}
+
+// One direction per key of the cursor cluster, as 18a9:09f2 records it.
+static bool cursorKeyDirection(Common::KeyCode key, int &dx, int &dy) {
+	switch (key) {
+	case Common::KEYCODE_KP7: case Common::KEYCODE_HOME:     dx = -1; dy = -1; break;
+	case Common::KEYCODE_KP8: case Common::KEYCODE_UP:       dx =  0; dy = -1; break;
+	case Common::KEYCODE_KP9: case Common::KEYCODE_PAGEUP:   dx =  1; dy = -1; break;
+	case Common::KEYCODE_KP4: case Common::KEYCODE_LEFT:     dx = -1; dy =  0; break;
+	case Common::KEYCODE_KP5:                                 dx =  0; dy =  0; break;
+	case Common::KEYCODE_KP6: case Common::KEYCODE_RIGHT:    dx =  1; dy =  0; break;
+	case Common::KEYCODE_KP1: case Common::KEYCODE_END:      dx = -1; dy =  1; break;
+	case Common::KEYCODE_KP2: case Common::KEYCODE_DOWN:     dx =  0; dy =  1; break;
+	case Common::KEYCODE_KP3: case Common::KEYCODE_PAGEDOWN: dx =  1; dy =  1; break;
+	default:
+		return false;
+	}
+	return true;
+}
+
+// The cursor arm of the int 9 handler at 18a9:09f2: 18a9:0a54 latches the held
+// scancode, 18a9:0a36 drops it on release, and both raise a changed flag.
+void StarTrekEngine::trackCursorKey(const Common::Event &event) {
+	int dx, dy;
+	if (event.kbdRepeat || !cursorKeyDirection(event.kbd.keycode, dx, dy))
+		return;
+
+	if (event.type == Common::EVENT_KEYDOWN) {
+		if (_heldCursorKey != event.kbd.keycode) {
+			_heldCursorKey = event.kbd.keycode;
+			_heldCursorKeyChanged = true;
+		}
+	} else if (_heldCursorKey == event.kbd.keycode) {
+		_heldCursorKey = Common::KEYCODE_INVALID;
+		_heldCursorKeyChanged = true;
+	}
+}
+
+// Ins and Del roll while held (11dc:0588, 18a9:0a72), and KP5 lets go.
+void StarTrekEngine::trackRollKey(const Common::Event &event) {
+	if (event.kbdRepeat)
+		return;
+
+	int direction;
+	switch (event.kbd.keycode) {
+	case Common::KEYCODE_INSERT:
+	case Common::KEYCODE_KP0:
+		direction = 1;
+		break;
+	case Common::KEYCODE_DELETE:
+	case Common::KEYCODE_KP_PERIOD:
+		direction = -1;
+		break;
+	case Common::KEYCODE_KP5:
+		if (event.type == Common::EVENT_KEYDOWN)
+			_enterpriseRollKey = 0;
+		return;
+	default:
+		return;
+	}
+
+	if (event.type == Common::EVENT_KEYDOWN)
+		_enterpriseRollKey = direction;
+	else if (_enterpriseRollKey == direction)
+		_enterpriseRollKey = 0;
+}
+
+// Flying, a held cursor key puts the cursor at the viewscreen's edge in that
+// direction and releasing it centres it. Elsewhere, with the keyboard driving
+// the mouse, the cursor moves once a tick by a step that grows the longer the
+// key is held. FUN_18a9_0599 in the DOS build, called once per tick here.
+void StarTrekEngine::moveMouseFromKeyboard() {
+	int dx = 0, dy = 0;
+	bool held = cursorKeyDirection(_heldCursorKey, dx, dy);
+
+	if (_mouseControllingShip) {
+		if (!held && !_heldCursorKeyChanged)
+			return;
+		_heldCursorKeyChanged = false;
+		int centerX = (_starfieldRect.left + _starfieldRect.right) / 2;
+		int centerY = (_starfieldRect.top + _starfieldRect.bottom) / 2;
+		int quarterW = (_starfieldRect.right - _starfieldRect.left) / 4;
+		int quarterH = (_starfieldRect.bottom - _starfieldRect.top) / 4;
+		_gfx->warpMouse(centerX + 2 * dx * quarterW, centerY + 2 * dy * quarterH);
+		return;
+	}
+
+	if (!held || !_keyboardControlsMouse)
+		return;
+
+	int step;
+	if (_heldCursorKeyChanged) {
+		_heldCursorKeyChanged = false;
+		_heldCursorKeyTick = _clockTicks;
+		step = 1;
+	} else if (_clockTicks > _heldCursorKeyTick + 64) {
+		step = 128;
+	} else {
+		int quarters = (_clockTicks - _heldCursorKeyTick) / 4;
+		step = (quarters + 1) / 2 * quarters;
+	}
+
+	Common::Point at = _gfx->getMousePos();
+	at.x = CLIP<int16>(at.x + dx * step, 0, SCREEN_WIDTH - 1);
+	at.y = CLIP<int16>(at.y + dy * step, 0, SCREEN_HEIGHT - 1);
+	_gfx->warpMouse(at.x, at.y);
 }
 
 void StarTrekEngine::waitForNextTick(bool queueEvents) {
@@ -112,6 +225,7 @@ bool StarTrekEngine::getNextEvent(TrekEvent *e, bool poll) {
 		if (millis >= nextFrame) {
 			_clockTicks++;
 			_frameStartMillis = millis;
+			moveMouseFromKeyboard();
 
 			TrekEvent tickEvent;
 			tickEvent.type = TREKEVENT_TICK;

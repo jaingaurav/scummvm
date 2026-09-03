@@ -535,6 +535,9 @@ public:
 	bool getNextEvent(TrekEvent *e, bool poll = true);
 	void removeNextEvent();
 	bool popNextEvent(TrekEvent *e, bool poll = true);
+	void trackCursorKey(const Common::Event &event);
+	void trackRollKey(const Common::Event &event);
+	void moveMouseFromKeyboard();
 	void addEventToQueue(const TrekEvent &e);
 
 	Common::EventManager *getEventMan() {
@@ -827,6 +830,12 @@ public:
 	// between items in a menu).
 	bool _keyboardControlsMouse;
 
+	// The cursor key being held, its press tick and whether it changed since the
+	// mouse was last moved from it.
+	Common::KeyCode _heldCursorKey;
+	bool _heldCursorKeyChanged;
+	uint32 _heldCursorKeyTick;
+
 	bool _inQuitGameMenu;
 	bool _showSubtitles;
 
@@ -860,7 +869,7 @@ public:
 		bool lost;
 		void reset();
 	} _battle;
-	int _enterpriseRollHold;
+	int _enterpriseRollKey;
 	bool _bridgeFullScreen;
 	byte *_analysisPanelBackup;
 	// Raised by the combat model during the redraw and spoken once it is done.
