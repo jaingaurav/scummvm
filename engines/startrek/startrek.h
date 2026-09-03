@@ -25,6 +25,7 @@
 #include "common/events.h"
 #include "common/list.h"
 #include "common/ptr.h"
+#include "common/hashmap.h"
 #include "common/random.h"
 #include "common/rect.h"
 #include "common/scummsys.h"
@@ -403,6 +404,8 @@ private:
 	void setR3Velocity(R3 *r3, int32 speed);
 	void removeR3Projectiles();
 	void initFullScreenStarfield();
+	Bitmap *cachedR3Bitmap(const Common::String &name);
+	void freeR3Caches();
 	void loadStarBitmaps();
 	void clearStarfieldPixels();
 	void drawStarfield();
@@ -867,6 +870,9 @@ public:
 	Star _starList[NUM_STARS];
 	Bitmap *_starBitmaps[NUM_STARS];
 	Bitmap *_r3ScratchBitmap;
+	Common::HashMap<Common::String, R3ShapeView> _r3ViewCache;
+	Common::HashMap<Common::String, Bitmap *> _r3BitmapCache;
+	Bitmap *_planetBitmaps[PLANET_LODS];
 	Point3 _starfieldPosition;
 	int16 _r3TanTable[EIGHTH_TURN + 1];		// Fixed14 tangent, zero to an eighth turn
 	int16 _r3CosTable[QUARTER_TURN + 1];		// Fixed14 cosine, zero to a quarter turn

@@ -74,6 +74,8 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 	_confineBridgeCursor = false;
 	_analysisPanelBackup = nullptr;
 	_r3ScratchBitmap = nullptr;
+	for (int i = 0; i < ARRAYSIZE(_planetBitmaps); i++)
+		_planetBitmaps[i] = nullptr;
 	for (int i = 0; i < NUM_STARS; i++)
 		_starBitmaps[i] = nullptr;
 	_bridgeEventCount = 0;
@@ -170,6 +172,7 @@ StarTrekEngine::~StarTrekEngine() {
 		delete[] _r3CloakMaps[i];
 	delete[] _analysisPanelBackup;
 	delete _r3ScratchBitmap;
+	freeR3Caches();
 	for (int i = 0; i < NUM_STARS; i++)
 		delete _starBitmaps[i];
 

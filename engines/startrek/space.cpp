@@ -98,8 +98,7 @@ void StarTrekEngine::addR3(R3 *r3) {
 }
 
 void StarTrekEngine::delR3(R3 *r3) {
-	delete r3->bitmap;
-	r3->bitmap = nullptr;
+	freeR3ShapeView(r3);
 
 	for (int i = 0; i < NUM_SPACE_OBJECTS; i++) {
 		if (_r3List[i] == r3) {
@@ -513,17 +512,26 @@ void StarTrekEngine::loadR3ShapeView(R3 *r3) {
 	int viewIndex = (view & 0x7fff) >> 1;
 
 	Common::String filename = Common::String::format("%s%02x.r3s", r3ShapePrefixes[r3->shapeId], viewIndex);
-	Common::MemoryReadStreamEndian *stream = _resource->loadFile(filename, 0, false);
-	if (stream == nullptr)
+	if (!_r3ViewCache.contains(filename)) {
+		R3ShapeView entry;
+		Common::MemoryReadStreamEndian *stream = _resource->loadFile(filename, 0, false);
+		if (stream != nullptr) {
+			// The file begins with the orientation this view was rendered from, which is
+			// what lets the drawing code work out how the ship should sit on screen.
+			for (int row = 0; row < 3; row++)
+				for (int col = 0; col < 3; col++)
+					entry.matrix[row][col] = Fixed14::fromRaw(stream->readSint16());
+			// The bitmap itself starts partway into the file.
+			stream->seek(0x24);
+			entry.bitmap = new Bitmap(stream);
+		}
+		_r3ViewCache.setVal(filename, entry);
+	}
+	const R3ShapeView &cached = _r3ViewCache[filename];
+	if (cached.bitmap == nullptr)
 		return;
 
-	// The file begins with the orientation this view was rendered from, which is what
-	// lets the drawing code work out how the ship should sit on screen.
-	stream->seek(0);
-	for (int row = 0; row < 3; row++)
-		for (int col = 0; col < 3; col++)
-			r3->viewMatrix[row][col] = Fixed14::fromRaw(stream->readSint16());
-
+	r3->viewMatrix = cached.matrix;
 	// Mirrored views reflect the rendered orientation rather than the pixels.
 	if (r3->mirrored) {
 		r3->viewMatrix[0][1] = -r3->viewMatrix[0][1];
@@ -531,10 +539,7 @@ void StarTrekEngine::loadR3ShapeView(R3 *r3) {
 		r3->viewMatrix[1][0] = -r3->viewMatrix[1][0];
 		r3->viewMatrix[2][0] = -r3->viewMatrix[2][0];
 	}
-
-	// The bitmap itself starts partway into the file.
-	stream->seek(0x24);
-	r3->bitmap = new Bitmap(stream);
+	r3->bitmap = cached.bitmap;
 }
 
 // Planet surfaces are built by midpoint displacement (FUN_2d4b_0e6e) and wrapped
@@ -557,6 +562,7 @@ struct PlanetLod {
 static const PlanetLod planetLods[] = {
 	{ 0x4000, 11, 1 }, { 0x40f2, 21, 2 }, { 0x4464, 31, 3 }, { 0x4be6, 41, 4 }, { 0x5908, 61, 6 }
 };
+static_assert(ARRAYSIZE(planetLods) == PLANET_LODS, "one rendered planet per level of detail");
 
 // Surface colours for a generated planet: one row per planet class, then one of
 // 25 height bands. The DOS build holds this at 4472:0000 as rows of 25 words and
@@ -733,7 +739,9 @@ void StarTrekEngine::renderR3Planet(R3 *r3) {
 	int32 lonOffset = (lon & 0x7f) * PLANET_TEX_SIZE;
 	int32 latOffset = (lat & 0x7f) * PLANET_TEX_SIZE * 2;
 
-	Bitmap *bitmap = new Bitmap(size, size);
+	if (_planetBitmaps[lod] == nullptr)
+		_planetBitmaps[lod] = new Bitmap(size, size);
+	Bitmap *bitmap = _planetBitmaps[lod];
 	bitmap->xoffset = (size - 1) / 2;
 	bitmap->yoffset = (size - 1) / 2;
 
@@ -782,19 +790,42 @@ void StarTrekEngine::loadR3BillboardShape(R3 *r3) {
 		return;
 	}
 
-	Common::MemoryReadStreamEndian *stream = _resource->loadFile(filename, 0, false);
-	if (stream != nullptr)
-		r3->bitmap = new Bitmap(stream);
+	r3->bitmap = cachedR3Bitmap(filename);
 }
 
+// The shapeId == 4 arm of 1972:0b83, which formats "BigExp%02d" from DS:0x2c4a.
+// The data indexes only every tenth of these (bigexp00, bigexp10 and so on) and
+// Resource::loadSequentialFile walks back to the group, so all 46 frames resolve.
 void StarTrekEngine::loadR3Explosion(R3 *r3) {
-	r3->bitmap = nullptr;
-
 	int frame = CLIP<int>(r3->explosionFrame, 0, EXPLOSION_FRAMES - 1);
-	Common::MemoryReadStreamEndian *stream =
-	    _resource->loadFile(Common::String::format("bigexp%02d.shp", frame), 0, false);
-	if (stream != nullptr)
-		r3->bitmap = new Bitmap(stream);
+	r3->bitmap = cachedR3Bitmap(Common::String::format("bigexp%02d.shp", frame));
+}
+
+// Stands in for FUN_2b1e_0068, the DOS build's lookup-or-load by name (2b1e:00b9).
+Bitmap *StarTrekEngine::cachedR3Bitmap(const Common::String &name) {
+	if (!_r3BitmapCache.contains(name)) {
+		// A missing file is remembered too, so it is not looked for again every frame.
+		// FUN_2b1e_000a lays out a 256-entry cache at DS:0x8fd6 (2b1e:001b, 0x1e a slot
+		// at 2b1e:002f); FUN_2b1e_0068 looks a name up and a hit costs only a lock
+		// count (2b1e:025e).
+		Common::MemoryReadStreamEndian *stream = _resource->loadFile(name, 0, false);
+		_r3BitmapCache.setVal(name, stream != nullptr ? new Bitmap(stream) : nullptr);
+	}
+	return _r3BitmapCache[name];
+}
+
+// Port side: teardown for what cachedR3Bitmap and loadR3ShapeView hold.
+void StarTrekEngine::freeR3Caches() {
+	for (auto it = _r3ViewCache.begin(); it != _r3ViewCache.end(); ++it)
+		delete it->_value.bitmap;
+	_r3ViewCache.clear();
+	for (auto it = _r3BitmapCache.begin(); it != _r3BitmapCache.end(); ++it)
+		delete it->_value;
+	_r3BitmapCache.clear();
+	for (int i = 0; i < ARRAYSIZE(_planetBitmaps); i++) {
+		delete _planetBitmaps[i];
+		_planetBitmaps[i] = nullptr;
+	}
 }
 
 // A cloak fades in over 28 steps, where the DOS build clamps it (1972:2529); the ship
@@ -842,6 +873,11 @@ void StarTrekEngine::applyR3Cloak(R3 *r3) {
 	if (map == nullptr)
 		return;
 
+	// Recolouring happens in place, and the view belongs to the cache.
+	if (!r3->ownsBitmap) {
+		r3->bitmap = new Bitmap(*r3->bitmap);
+		r3->ownsBitmap = true;
+	}
 	int count = r3->bitmap->width * r3->bitmap->height;
 	for (int i = 0; i < count; i++) {
 		byte color = r3->bitmap->pixels[i];
@@ -852,8 +888,10 @@ void StarTrekEngine::applyR3Cloak(R3 *r3) {
 
 // Port side: releases the copy applyR3Cloak took of a cached bitmap.
 void StarTrekEngine::freeR3ShapeView(R3 *r3) {
-	delete r3->bitmap;
+	if (r3->ownsBitmap)
+		delete r3->bitmap;
 	r3->bitmap = nullptr;
+	r3->ownsBitmap = false;
 }
 
 // Phasers are a capsule spanning 200 either side of the projectile (1972:2bc3),
@@ -1004,7 +1042,7 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 
 	// A ship loads the view matching its orientation. Objects given a bitmap by their
 	// owner, such as the intro's planet and credits, keep it.
-	bool ownsBitmap = true;
+	bool loadedHere = true;
 	if (r3->objectType == kR3ObjectShip) {
 		loadR3ShapeView(r3);
 		applyR3Cloak(r3);
@@ -1015,7 +1053,7 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 	} else if (r3->bitmap == nullptr) {
 		loadR3BillboardShape(r3);
 	} else {
-		ownsBitmap = false;
+		loadedHere = false;
 	}
 
 	if (r3->bitmap != nullptr) {
@@ -1383,7 +1421,7 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 		delete[] leftBounds;
 	}
 
-	if (ownsBitmap)
+	if (loadedHere)
 		freeR3ShapeView(r3);
 }
 

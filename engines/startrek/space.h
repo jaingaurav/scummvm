@@ -223,9 +223,13 @@ double r3Radians(int32 units);
 // half is a bearing instead, which 2f0d:2869 wraps at a full turn.
 #define RATE_UNITS_PER_RADIAN 0x400
 
-// The scope on the helm console: a 17 by 17 patch with our own ship in the
-// middle and each enemy plotted around it in a color of its own. The DOS build
-// positions it by its center, not its top left corner.
+// One rendered planet is kept per level of detail; the DOS build has five, inlined
+// one per branch at 2d4b:0326 onwards.
+#define PLANET_LODS 5
+
+// The scope on the helm console: a 17 by 17 patch (11dc:0cdc) with our own ship in
+// the middle and each enemy plotted around it in a color of its own. The DOS build
+// positions the sprite by its center at 159,140 (11dc:0c94), not its top left.
 #define SCOPE_SIZE 17
 #define SCOPE_CENTER_X 159
 #define SCOPE_CENTER_Y 140
@@ -271,6 +275,12 @@ enum R3ManeuverId {
 	kR3ManeuverLoop = 0,
 	kR3ManeuverReverse = 1,
 	kR3ManeuverJink = 2
+};
+
+struct R3ShapeView {
+	Matrix matrix;
+	Bitmap *bitmap;
+	R3ShapeView() : bitmap(nullptr) {}
 };
 
 // Which art set a ship draws with, held in R3::shapeId. The same value indexes the
@@ -332,6 +342,7 @@ struct R3 {
 	int16 planetSeed = 0;    // 0xb0: seed for this planet's generated surface
 	int16 planetClass = 0;   // 0xb2: which row of planetSurfaceColors to draw with
 	int16 planetRadius = 0;  // 0xa0
+	bool ownsBitmap = false; // bitmap is this object's to free, else a cache's or the caller's
 
 	// Combat state. Ships carry four hardpoints and the charges backing them;
 	// projectiles reuse owner/damage/lifetime, which the DOS build overlays on

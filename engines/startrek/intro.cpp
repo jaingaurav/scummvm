@@ -167,6 +167,7 @@ void StarTrekEngine::playIntro() {
 			planetR3.boundRadius = 2000;
 			planetR3.scale = 10000 / _starfieldCameraDistance;
 			planetR3.bitmap = new Bitmap(_resource->loadFile("planet.shp"));
+			planetR3.ownsBitmap = true;
 			initIntroR3ObjectToMove(&planetR3, 6, 10000, 6, 10000, 0);
 			addR3(&planetR3);
 			initIntroR3ObjectToMove(&_enterpriseR3, -15, 250, 15, 500, 18);
@@ -332,6 +333,7 @@ void StarTrekEngine::showCreditsScreen(R3 *creditsBuffer, int index, bool delete
 	}
 
 	creditsBuffer->bitmap = new Bitmap(_resource->loadFile(Common::String::format("credit%02d.shp", index)));
+	creditsBuffer->ownsBitmap = true;
 	creditsBuffer->objectType = kR3ObjectBillboard;
 	creditsBuffer->boundRadius = 1;
 	creditsBuffer->scale = 1;
