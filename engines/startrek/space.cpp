@@ -1293,7 +1293,13 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 			int16 uAtRow = uStepY * shpImageTop + (int16)(uOrigin * 256);
 			int16 vAtRow = vStepY * shpImageTop + (int16)(vOrigin * 256);
 
-			Bitmap tmpBitmap(256, 249);
+			// Only the shape and the two pixel guard band around it are written, and
+			// only those are ever sampled, so the rest is left holding the previous
+			// object. 252f:02f2 allocates the 64008-byte surface at startup and holds
+			// it at DS:0xd498.
+			if (_r3ScratchBitmap == nullptr)
+				_r3ScratchBitmap = new Bitmap(256, 249);	// 1972:231a, 1972:2324
+			Bitmap &tmpBitmap = *_r3ScratchBitmap;
 
 			int16 bitmapWidth = r3->bitmap->width;
 			int16 bitmapHeight = r3->bitmap->height;

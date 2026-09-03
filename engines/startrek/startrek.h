@@ -866,6 +866,7 @@ public:
 	Sprite _tacticalScopeSprite;
 	Star _starList[NUM_STARS];
 	Bitmap *_starBitmaps[NUM_STARS];
+	Bitmap *_r3ScratchBitmap;
 	Point3 _starfieldPosition;
 	int16 _r3TanTable[EIGHTH_TURN + 1];		// Fixed14 tangent, zero to an eighth turn
 	int16 _r3CosTable[QUARTER_TURN + 1];		// Fixed14 cosine, zero to a quarter turn
