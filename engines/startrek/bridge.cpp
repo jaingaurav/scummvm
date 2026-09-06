@@ -695,10 +695,6 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 			_sound->playMidiMusicTracks(MIDITRACK_3);
 			showTextboxBridge(kBridgeTalkerSpock, 4);
 			showTextboxBridge(kBridgeTalkerUhura, 5);
-			// TODO: sub_2f4c3()
-			// TODO: sub_321f9()
-			showTextboxBridge(kBridgeTalkerSulu, lowerShieldsText);
-			// TODO: Check variable
 		} else {
 			// The Enterprise reached half hull first.
 			// Track 4 in the DOS build; the name this slot carries in the enum is a
@@ -709,6 +705,10 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 			showTextboxBridge(kBridgeTalkerKirk, 8);
 			showTextboxBridge(kBridgeTalkerUhura, 9);
 		}
+		// Either way the drill ends the same: the ship stands down and is put
+		// right, it having been a simulation (FUN_3c13_0181).
+		standDownEnterprise();
+		showTextboxBridge(kBridgeTalkerSulu, lowerShieldsText);
 		_battle.lost = false;
 
 		_bridgeSequenceToLoad = kSeqShowDebriefDemon;
@@ -2287,6 +2287,23 @@ void StarTrekEngine::startBattle(Common::String enemyShip) {
 
 	_enterpriseState.underAttack = true;
 	_battle.active = true;
+}
+
+// FUN_2f0d_03f3 then FUN_2f0d_3129, the one place the DOS build pairs them
+// (3c13:0284, 3c13:0289): no shots in flight, shields down, weapons cold and the
+// repair detail dismissed, with every shield and system back to full charge
+// (11dc:2d1e). FUN_2f0d_3129 first re-arms the once-per-game emergency power
+// (2f0d:312f), which has no counterpart while that is unimplemented.
+void StarTrekEngine::standDownEnterprise() {
+	removeR3Projectiles();
+	_enterpriseR3.shieldsRequested = 0;
+	_enterpriseR3.weaponsRequested = 0;
+	setBridgeMouseCursor();
+	_bridgeRepairTarget = kR3RepairNone;
+	for (int i = 0; i < NUM_R3_SIDES; i++)
+		_enterpriseR3.shields[i].charge = _enterpriseR3.shields[i].maxCharge;
+	for (int i = 0; i < kR3NumSystems; i++)
+		_enterpriseR3.systems[i].charge = _enterpriseR3.systems[i].maxCharge;
 }
 
 // Ships break off at half hull; that is the Elasi pirates surrendering (3cb2:0490).

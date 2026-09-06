@@ -281,6 +281,7 @@ private:
 	void queueBridgeEvent(int event, int arg = 0);
 	void speakBridgeEvent();
 	void startBattle(Common::String enemyShip);
+	void standDownEnterprise();
 	int chooseStarMapDestination();
 	void playWarpAnimation();
 	bool battleIsOver();
