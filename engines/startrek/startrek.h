@@ -418,6 +418,7 @@ private:
 	void addBridgePlanet();
 	void setBridgePlanetSurface(int16 seed, int16 planetClass);
 	void chooseBridgePlanetSurface(int planet);
+	void spinBridgePlanet();
 	void addBridgeShip(R3 *r3, const Common::String &shapeName, const Point3 &pos);
 	void removeBridgeShips();
 	void freeR3ShapeView(R3 *r3);
@@ -889,6 +890,7 @@ public:
 	R3 _bridgePlanetR3;
 	R3 _bridgeShipR3[4];	// a random encounter brings up to four
 	int _bridgeShipCount;
+	int16 _bridgePlanetSpin;
 	R3 *_r3List[NUM_SPACE_OBJECTS];
 	R3 *_orderedR3List[NUM_SPACE_OBJECTS];
 	Matrix _starPositionMatrix;

@@ -232,6 +232,7 @@ void StarTrekEngine::addBridgePlanet() {
 	_bridgePlanetR3.objectType = kR3ObjectPlanet;
 	_bridgePlanetR3.planetRadius = 500;
 	_bridgePlanetR3.boundRadius = _bridgePlanetR3.planetRadius * 11;
+	_bridgePlanetSpin = 0;
 	addR3(&_bridgePlanetR3);
 
 	// Only before a course is set is there no system to draw; anywhere else, named
@@ -260,6 +261,14 @@ void StarTrekEngine::chooseBridgePlanetSurface(int planet) {
 	int16 seed = (int16)_planetRandom.getRandomNumber(999);
 	int16 planetClass = (int16)(_planetRandom.getRandomNumber(15) + 6);
 	setBridgePlanetSurface(seed, planetClass);
+}
+
+// 11dc:1e32 pushes the 4 to FUN_2407_09f4. Rebuilding the matrix from the count
+// rather than multiplying it up each tick is what the DOS build's periodic
+// re-orthonormalisation amounts to.
+void StarTrekEngine::spinBridgePlanet() {
+	_bridgePlanetSpin = (_bridgePlanetSpin + 4) & (FULL_TURN - 1);
+	_bridgePlanetR3.matrix = initSpeedMatrixForXZMovement(Angle(r3Radians(_bridgePlanetSpin)), initMatrix());
 }
 
 // FUN_11dc_0ab2: the crew come off in FUN_1000_1190, then the console sprites.
@@ -1569,6 +1578,7 @@ void StarTrekEngine::handleBridgeEvents() {
 			// The helm and the camera, then the viewscreen, before the bridge sprites
 			// go on top of it.
 			updateEnterprise();
+			spinBridgePlanet();
 
 			// Damaged sensors scramble the viewscreen, rolled against maxCharge each
 			// tick (11dc:1e41 draws, 11dc:1e47 divides, 11dc:1e4b compares).
@@ -1999,6 +2009,11 @@ void StarTrekEngine::playWarpAnimation() {
 
 	if (shipShown)
 		delR3(&_enterpriseR3);
+	// The ship arrives at the origin, facing the system's planet (FUN_346c_0006).
+	_enterpriseR3.pos = Point3(0, 0, 0);
+	_enterpriseR3.matrix = initMatrix();
+	_enterpriseR3.objectType = kR3ObjectShip;
+	initStarfieldPosition();
 	_gfx->delSprite(&warp);
 	_gfx->toggleMouse(true);
 }
@@ -2098,6 +2113,7 @@ void StarTrekEngine::showStarMap() {
 	// on the ship; the caller sees the mismatch and calls the encounter in
 	// (FUN_11dc_330a spawns (rand & 3) + 1 ships).
 	_currentPlanet = destination;
+	chooseBridgePlanetSurface(destination);
 	if (destination != _targetPlanet)
 		return;
 
@@ -2142,6 +2158,8 @@ void StarTrekEngine::showMissionStartEnterpriseFlyby(Common::String sequence, Co
 	const int titleShownFrame = 65;		// 11dc:3c38
 	const int titleHiddenFrame = 96;	// 11dc:3c58
 
+	// A fresh planet for the chapter (FUN_2d4b_0d14).
+	chooseBridgePlanetSurface(kPlanetNone);
 	_sound->playMidiMusicTracks(MIDITRACK_11);
 
 	// Nothing here is the player's to point at, and the DOS build blanks the
