@@ -1566,9 +1566,12 @@ void StarTrekEngine::handleBridgeEvents() {
 					setBridgeControlMode(true);
 			}
 
-			// Redraw the main viewscreen before the bridge sprites go on top of it.
-			// Damaged sensors scramble it; 11dc:1de2 rolls their charge against
-			// maxCharge each tick.
+			// The helm and the camera, then the viewscreen, before the bridge sprites
+			// go on top of it.
+			updateEnterprise();
+
+			// Damaged sensors scramble the viewscreen, rolled against maxCharge each
+			// tick (11dc:1e41 draws, 11dc:1e47 divides, 11dc:1e4b compares).
 			updateStarfieldAndShips(rollViewscreenStatic());
 
 			// The scope is off with the console in the full screen view.
@@ -1623,9 +1626,10 @@ void StarTrekEngine::handleBridgeEvents() {
 			break;
 
 		case TREKEVENT_MOUSEMOVE:
-			// The cursor only flies the ship in that mode; otherwise it works the
-			// stations. Opening a menu clears the flag for as long as it is up.
-			if (_mouseControllingShip && _bridgeShipCount > 0) {
+			// The cursor flies the ship under mouse control and out of orbit
+			// (11dc:05e3); otherwise it works the stations. Opening a menu clears
+			// the flag for as long as it is up.
+			if (_mouseControllingShip && !_enterpriseState.inOrbit) {
 				Common::Point at = _gfx->getMousePos();
 				steerEnterpriseToCursor(at.x, at.y);
 			}

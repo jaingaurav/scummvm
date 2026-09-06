@@ -1689,7 +1689,10 @@ void StarTrekEngine::steerEnterpriseToCursor(int16 mouseX, int16 mouseY) {
 
 // Stopped to full in ninths from the number row (11dc:185c), or backing at an
 // eighth (11dc:1832).
+// Not in orbit (11dc:185c).
 void StarTrekEngine::setEnterpriseThrottle(int ninths) {
+	if (_enterpriseState.inOrbit)
+		return;
 	int32 maxThrust = r3ShipParam32(&_enterpriseR3, kR3ParamMaxThrust);
 	// 11dc:1843 negates the maximum and 11dc:184d shifts it right by three, which
 	// rounds away from zero where a C divide would not.
@@ -1716,7 +1719,10 @@ void StarTrekEngine::resetR3FlightControls(R3 *ship) {
 }
 
 // The order follows the key while it is held.
+// Not in orbit (11dc:0588).
 void StarTrekEngine::rollEnterprise(int direction) {
+	if (_enterpriseState.inOrbit)
+		return;
 	int32 maxRate = r3ShipParam32(&_enterpriseR3, kR3ParamMaxTurnRate);
 	_enterpriseR3.rollCommand = maxRate * CLIP(direction, -1, 1);
 }
@@ -2025,24 +2031,70 @@ void StarTrekEngine::fireEnterpriseWeapons(bool torpedoes) {
 		_sound->playSoundEffectIndex(torpedoes ? kSfxPhotonTorpedoes : kSfxPhaser2);
 }
 
-// Per-frame update of power and repairs for every ship in the battle.
-// FUN_2f0d_043c walks the four ship blocks at DS:0xb708, 0x1ce bytes apart.
-void StarTrekEngine::updateR3Ships() {
+// Each tick on the bridge the Enterprise runs its power budget, repairs and helm,
+// and the viewscreen rides it, whether or not there is anyone to fight. The
+// original does this in the bridge tick before the starfield is drawn (11dc:1de2),
+// the camera being a copy of the ship's position and matrix (FUN_11dc_1f75).
+void StarTrekEngine::updateEnterprise() {
 	updateR3Power(&_enterpriseR3);
 	updateR3Repairs(&_enterpriseR3);
-	if (_bridgeShipCount > 0) {
-		rollEnterprise(_enterpriseRollKey);
 
-		steerR3Ship(&_enterpriseR3);
-		_enterpriseR3.pos.x += _enterpriseR3.speed.x;
-		_enterpriseR3.pos.y += _enterpriseR3.speed.y;
-		_enterpriseR3.pos.z += _enterpriseR3.speed.z;
+	// Breaking up: no helm, and the camera holds on the wreck.
+	if (_enterpriseR3.destroyed != 0)
+		return;
 
-		// The viewscreen is the Enterprise's own view, so the camera rides it.
-		_starfieldPosition = _enterpriseR3.pos;
-		_someMatrix = _enterpriseR3.matrix;
+	rollEnterprise(_enterpriseRollKey);
+
+	steerR3Ship(&_enterpriseR3);
+	_enterpriseR3.pos.x += _enterpriseR3.speed.x;
+	_enterpriseR3.pos.y += _enterpriseR3.speed.y;
+	_enterpriseR3.pos.z += _enterpriseR3.speed.z;
+
+	// The turns drift the matrices, which are squared up every 64 ticks.
+	if ((_frameIndex & 63) == 0)
+		squareUpR3Matrices();
+
+	_starfieldPosition = _enterpriseR3.pos;
+	_someMatrix = _enterpriseR3.matrix;
+}
+
+// FUN_2407_1097: the first row is remade from the other two, the second from the
+// third and the first, and all three are brought back to unit length.
+static void squareUpMatrix(Matrix &m) {
+	double v[3][3];
+	for (int r = 0; r < 3; r++)
+		for (int c = 0; c < 3; c++)
+			v[r][c] = m[r][c].toDouble();
+
+	for (int pass = 0; pass < 2; pass++) {
+		// Row 0 from rows 1 and 2, then row 1 from rows 2 and 0.
+		int out = pass, a = (pass + 1) % 3, b = (pass + 2) % 3;
+		v[out][0] = v[a][1] * v[b][2] - v[a][2] * v[b][1];
+		v[out][1] = v[a][2] * v[b][0] - v[a][0] * v[b][2];
+		v[out][2] = v[a][0] * v[b][1] - v[a][1] * v[b][0];
 	}
 
+	for (int r = 0; r < 3; r++) {
+		double len = sqrt(v[r][0] * v[r][0] + v[r][1] * v[r][1] + v[r][2] * v[r][2]);
+		if (len == 0.0)	// degenerate: leaving the row alone beats zeroing it for good
+			continue;
+		for (int c = 0; c < 3; c++)
+			m[r][c] = Fixed14(CLIP(v[r][c] / len, -1.0, 1.0));
+	}
+}
+
+// FUN_1972_2acd: every ship and planet, the Enterprise included.
+void StarTrekEngine::squareUpR3Matrices() {
+	squareUpMatrix(_enterpriseR3.matrix);
+	for (int i = 0; i < NUM_SPACE_OBJECTS; i++) {
+		R3 *r3 = _r3List[i];
+		if (r3 != nullptr && r3 != &_enterpriseR3 && (r3->objectType == kR3ObjectPlanet || r3->objectType == kR3ObjectShip))
+			squareUpMatrix(r3->matrix);
+	}
+}
+
+// FUN_2f0d_043c walks the four ship blocks at DS:0xb708, 0x1ce bytes apart.
+void StarTrekEngine::updateR3Ships() {
 	for (int i = 0; i < _bridgeShipCount; i++) {
 		R3 *ship = &_bridgeShipR3[i];
 		if (ship->objectType != kR3ObjectShip || ship->destroyed != 0)
