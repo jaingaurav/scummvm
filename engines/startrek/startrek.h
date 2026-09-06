@@ -435,6 +435,7 @@ private:
 	 */
 	Matrix initMatrix();
 	Matrix initSpeedMatrixForXZMovement(Angle angle, const Matrix &matrix);
+	Matrix initPitchMatrix(Angle angle, const Matrix &matrix);
 
 
 	// actors.cpp (handles actors and animations)
@@ -664,7 +665,11 @@ public:
 	void showBridgeMenu(Common::String menu, int x, int y);
 	void handleBridgeMenu(int menuEvent);
 	void showStarMap();
-	void orbitPlanet();
+	void orbitPlanet(bool enter);
+	void drawOrbitShotFrame(bool fadingIn);
+	void playOrbitApproach();
+	void playOrbitDeparture();
+	void parkEnterpriseInOrbit();
 	void captainsLog();
 
 	/**

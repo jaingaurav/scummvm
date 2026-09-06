@@ -158,6 +158,8 @@ void StarTrekEngine::loadBridge() {
 	_tacticalScopeSprite.setXYAndPriority(SCOPE_X, SCOPE_Y, 2);
 
 	addBridgePlanet();
+	if (_enterpriseState.inOrbit)
+		parkEnterpriseInOrbit();
 }
 
 // The .dsc names the set of pre-rendered views, so every ship class shares this.
@@ -738,6 +740,8 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		showTextboxBridge(kBridgeTalkerMcCoy, 28);
 		loadActorAnim(1, ACTOR_SITTING_SPOCK, 0, 0, 1.0);
 		removeActorFromScreen(2);
+		// The ship leaves orbit quietly before the next chapter (FUN_3c13_07b5).
+		orbitPlanet(false);
 		_bridgeSequenceToLoad = kSeqStartMissionTug;
 		break;
 	case kSeqStartMissionTug: // Chapter 2: Hijacked (tug)
@@ -954,7 +958,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 	case kSeqEndMissionFeather:
 		_resource->setTxtFileName("FEATHER");
 		_enterpriseState.underAttack = false;
-		orbitPlanet();	// 1,1
+		orbitPlanet(true);
 		_gfx->fadeinScreen();
 		// orbitPlanet();	// 0,0
 		showTextboxBridge(kBridgeTalkerUhura, 21);
@@ -985,14 +989,14 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_currentPlanet = _targetPlanet = kPlanetHrakkour;
 		_missionName = _missionToLoad = "TRIAL";
 		_resource->setTxtFileName(_missionName);
-		orbitPlanet();
+		orbitPlanet(true);
 		showTextboxBridge(kBridgeTalkerKirk, 0);	// Captain's Log. We have come to the ruined Klingon planet of Hrakkour...
 		// TODO
 		break;
 	case kSeqEndMissionTrial:
 		// In the original, this was in the same function as the start. It's a separate function in our implementation
 		_resource->setTxtFileName("TRIAL");
-		orbitPlanet();	// 0,0
+		orbitPlanet(false);
 		// TODO: Also handle bad ending with inflammatory remarks
 		switch (_awayMission.trial.missionEndMethod) {
 		case 0:
@@ -1204,9 +1208,12 @@ void StarTrekEngine::bridgeCrewAction(int crewId) {
 		}
 		break;
 	case kBridgeTalkerSulu:
+		// 11dc:23c5 tests these in the same order.
 		if (_enterpriseState.underAttack) {
 			showTextboxBridge(kBridgeTalkerSulu, underAttackText);
-		} else if (_currentPlanet == _targetPlanet && _enterpriseState.inOrbit) {
+		} else if (_currentPlanet != _targetPlanet) {
+			showTextboxBridge(kBridgeTalkerSulu, wrongDestinationText);
+		} else if (_enterpriseState.inOrbit) {
 			showTextboxBridge(kBridgeTalkerSulu, missionNotOverText);
 		} else {
 			if (_targetPlanet == kPlanetBetaMyamid) {
@@ -1216,7 +1223,7 @@ void StarTrekEngine::bridgeCrewAction(int crewId) {
 				orbitPlanetSequence(5);
 			}
 
-			orbitPlanet();
+			orbitPlanet(true);
 		}
 		break;
 	case kBridgeTalkerKirk:
@@ -2367,15 +2374,134 @@ void StarTrekEngine::orbitPlanetSequence(int sequenceId) {
 	// TODO
 }
 
-void StarTrekEngine::orbitPlanet() {
+// The ship does not fly into orbit. Each way is a shot on the full screen with the
+// ship placed for it, FUN_346c_048f in and FUN_346c_06c6 out, after which the
+// bridge comes back on a set view. FUN_11dc_2741 in the DOS build.
+void StarTrekEngine::orbitPlanet(bool enter) {
 	const char *enteringOrbitText = "#BRID\\B_333#Entering standard orbit.";
 	const char *leavingOrbitText = "#BRID\\B_335#Leaving orbit.";
 
-	// TODO: Warp to planet, if needed
-	// TODO: Update sprites
+	_gfx->fadeoutScreen();
+	_gfx->toggleMouse(false);
+	removeBridgeActors();
+	_gfx->clearScreenAndPriBuffer();
+	initFullScreenStarfield();
+	initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
 
-	_enterpriseState.inOrbit = !_enterpriseState.inOrbit;
-	showTextboxBridge(kBridgeTalkerSulu, _enterpriseState.inOrbit ? enteringOrbitText : leavingOrbitText);
+	removeR3Projectiles();
+	_enterpriseR3.speed = Point3_Short(0, 0, 0);
+	_enterpriseR3.objectType = kR3ObjectShip;
+	_enterpriseR3.bitmap = nullptr;
+	addR3(&_enterpriseR3);
+
+	if (enter)
+		playOrbitApproach();
+	else
+		playOrbitDeparture();
+
+	delR3(&_enterpriseR3);
+	_enterpriseR3.objectType = kR3ObjectShip;
+	_enterpriseState.inOrbit = enter;
+
+	restoreBridgeScreen();
+	_starfieldPosition = _enterpriseR3.pos;
+	_someMatrix = _enterpriseR3.matrix;
+	updateStarfieldAndShips(false);
+	_gfx->drawAllSprites();
+	_gfx->toggleMouse(true);
+	_gfx->fadeinScreen();
+	showTextboxBridge(kBridgeTalkerSulu, enter ? enteringOrbitText : leavingOrbitText);
+}
+
+// The frame body both orbit shots inline: 346c:059e or 346c:05a6 for the fade,
+// 346c:05ab to redraw, then a spin until the tick counter moves.
+void StarTrekEngine::drawOrbitShotFrame(bool fadingIn) {
+	if (fadingIn)
+		_gfx->incPaletteFadeLevel();
+	else
+		_gfx->decPaletteFadeLevel();
+	updateStarfieldAndShips(false);
+
+	TrekEvent event;
+	do {
+		if (!popNextEvent(&event))
+			break;
+	} while (event.type != TREKEVENT_TICK);
+
+	_gfx->drawAllSprites();
+	_system->updateScreen();
+}
+
+// The ship comes in past the planet with the camera off to one side turning to
+// follow it, slowing all the way: 37 frames, the last five fading out
+// (346c:04aa, 346c:04b5, 346c:04dd, 346c:0604).
+void StarTrekEngine::playOrbitApproach() {
+	const Point3 &planet = _bridgePlanetR3.pos;
+	_enterpriseR3.pos = planet + Point3(550, 0, -2050);
+	_enterpriseR3.matrix = initMatrix();
+	_starfieldPosition = planet + Point3(900, 0, 0);
+	_someMatrix = initMatrix();
+
+	int32 step = 100;
+	for (int frame = 0; frame < 37; frame++) {
+		if (_system->getEventManager()->shouldQuit())
+			break;
+
+		_enterpriseR3.pos.z += step;
+		step -= 2;
+
+		faceCameraAtEnterprise();
+
+		drawOrbitShotFrame(frame < 32);
+	}
+	_gfx->fadeoutScreen();
+
+	parkEnterpriseInOrbit();
+}
+
+// In orbit the ship sits on the near side of the planet, 250 (346c:0639) beyond the clearance
+// radius its cull uses (boundRadius, eleven times its size), turned a sixteenth of a
+// circle to one side and pitched a thirty-second, with the helm at rest. That
+// puts the planet low and to the left in the viewscreen.
+void StarTrekEngine::parkEnterpriseInOrbit() {
+	_enterpriseR3.pos = _bridgePlanetR3.pos - Point3(0, 0, _bridgePlanetR3.boundRadius + 250);
+	Matrix matrix = initSpeedMatrixForXZMovement(Angle(r3Radians(0x40)), initMatrix());
+	_enterpriseR3.matrix = initPitchMatrix(Angle(r3Radians(-0x20)), matrix);
+	resetR3FlightControls(&_enterpriseR3);
+}
+
+// The ship sets off from beside the planet, facing along it, with the camera
+// behind: a quarter turn over the first half, gathering way throughout. 64 frames,
+// the last four fading out (346c:06e1, 346c:06ec, 346c:072b, 346c:0858). It is
+// left at the same 25 it set off with (346c:0904), the throttle cleared on the
+// way out (346c:08dc).
+void StarTrekEngine::playOrbitDeparture() {
+	const Point3 &planet = _bridgePlanetR3.pos;
+	_enterpriseR3.pos = planet + Point3(-300, 0, -550);
+	_enterpriseR3.matrix = initSpeedMatrixForXZMovement(Angle(M_PI / 2), initMatrix());
+	_starfieldPosition = _enterpriseR3.pos - Point3(0, 0, 510);
+	_someMatrix = initMatrix();
+
+	int32 speed = 25;
+	for (int frame = 0; frame < 64; frame++) {
+		if (_system->getEventManager()->shouldQuit())
+			break;
+
+		if (frame < 32)
+			_enterpriseR3.matrix = initSpeedMatrixForXZMovement(Angle(r3Radians(8)),
+			                                                    _enterpriseR3.matrix);
+		for (int i = 0; i < 3; i++)
+			_enterpriseR3.pos[i] += _enterpriseR3.matrix[2][i].multToInt(speed);
+
+		faceCameraAtEnterprise();
+
+		drawOrbitShotFrame(frame < 60);
+		speed += 4;
+	}
+	_gfx->fadeoutScreen();
+
+	resetR3FlightControls(&_enterpriseR3);
+	setR3Velocity(&_enterpriseR3, 25 << 16);
 }
 
 void StarTrekEngine::captainsLog() {

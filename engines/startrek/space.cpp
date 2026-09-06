@@ -1472,6 +1472,20 @@ Matrix StarTrekEngine::initSpeedMatrixForXZMovement(Angle angle, const Matrix &m
 	return matrix * matrix1;
 }
 
+// A turn about the X axis, FUN_2407_096c to the above's FUN_2407_09f4.
+Matrix StarTrekEngine::initPitchMatrix(Angle angle, const Matrix &matrix) {
+	Fixed14 sinVal = sin(angle.toDouble());
+	Fixed14 cosVal = cos(angle.toDouble());
+
+	Matrix matrix1 = initMatrix();
+	matrix1[1].y = cosVal;
+	matrix1[1].z = sinVal;
+	matrix1[2].y = -sinVal;
+	matrix1[2].z = cosVal;
+
+	return matrix * matrix1;
+}
+
 
 // Space combat, ported from segment 2f0d. Projectiles are billboard R3 objects from
 // the same pool as everything else.
