@@ -237,7 +237,11 @@ byte Graphics::getPriValue(int x, int y) {
 }
 
 Common::Point Graphics::getMousePos() {
-	return _vm->_system->getEventManager()->getMousePos();
+	// The DOS build's input reader clamps the mouse to the screen (18a9:0599).
+	Common::Point pos = _vm->_system->getEventManager()->getMousePos();
+	pos.x = CLIP<int16>(pos.x, 0, SCREEN_WIDTH - 1);
+	pos.y = CLIP<int16>(pos.y, 0, SCREEN_HEIGHT - 1);
+	return pos;
 }
 
 void Graphics::setMouseBitmap(Common::String bitmapName) {
