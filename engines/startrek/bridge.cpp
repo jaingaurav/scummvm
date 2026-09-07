@@ -667,6 +667,38 @@ void StarTrekEngine::showTextboxBridge(int talker, Common::String text) {
 	}
 }
 
+// Runs the bridge tick without input for a number of ticks, as the main loop
+// does while a sequence handler counts frames (11dc:057e).
+void StarTrekEngine::waitBridgeTicks(int ticks) {
+	for (int i = 0; i < ticks; i++) {
+		updateActorAnimations();
+		updateEnterprise();
+		spinBridgePlanet();
+		updateStarfieldAndShips(rollViewscreenStatic());
+		if (!_bridgeFullScreen)
+			drawTacticalScope();
+
+		TrekEvent event;
+		do {
+			if (!popNextEvent(&event))
+				break;
+		} while (event.type != TREKEVENT_TICK);
+
+		renderBanBelowSprites();
+		_gfx->drawAllSprites(false);
+		renderBanAboveSprites();
+		_gfx->updateScreen();
+
+		// The fade and the looping music run off the tick, so a wait that skipped
+		// them would hold a fade-in frozen for its whole length.
+		_sound->checkLoopMusic();
+		_roomFrameCounter++;
+		if (_roomFrameCounter >= 2)
+			_gfx->incPaletteFadeLevel();
+		_frameIndex++;
+	}
+}
+
 void StarTrekEngine::playBridgeSequence(int sequenceId) {
 	const char *lowerShieldsText = "#BRID\\B_336#Lowering shields and disarming weapons.";
 
@@ -718,6 +750,12 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		// already zeroed both requests, so only the cursor is left to refresh.
 		setBridgeMouseCursor();
 		// TODO: Delete 3D object
+		// FUN_3c13_03b1 fires 20 ticks after Sulu's line (3c13:02d4 zeroes the counter):
+		// the hail, Uhura, then Kirk, whose mode 1 queues the Admiral (3c13:04ad).
+		waitBridgeTicks(20);
+		_sound->playSoundEffectIndex(kSfxHailing);
+		showTextboxBridge(kBridgeTalkerUhura, 13);	// Message coming in from Starfleet.
+		showTextboxBridge(kBridgeTalkerKirk, 14);	// On screen, Lieutenant.
 		showBridgeScreenTalkerWithMessage(12, "Admiral", "woman");
 		break;
 	case kSeqArrivedAtPolluxV:

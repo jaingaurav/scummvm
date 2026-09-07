@@ -266,6 +266,7 @@ public:
 	bool handleBridgeCursorKey(Common::KeyCode key);
 	void playBridgeSequence(int sequenceId);
 	void handleBridgeEvents();
+	void waitBridgeTicks(int ticks);
 	void handleBridgeComputer();
 	void showMissionPerformance(int score, int missionScoreTextId, int missionId);
 
