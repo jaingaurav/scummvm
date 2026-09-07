@@ -1001,7 +1001,8 @@ void StarTrekEngine::showGameOverMenu() {
 			return;
 		case 1: // Restart
 			_gfx->fadeoutScreen();
-			// TODO
+			// Unwind out of the game loop; runGameMode restarts the game from the top.
+			_restartGame = true;
 			_resetGameMode = true;
 			return;
 		case 2: // Quit

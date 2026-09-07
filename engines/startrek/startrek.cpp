@@ -70,6 +70,7 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 	_battle.lost = false;
 	_enterpriseRollKey = 0;
 	_bridgeFullScreen = false;
+	_restartGame = false;
 	_confineBridgeCursor = false;
 	_analysisPanelBackup = nullptr;
 	_bridgeEventCount = 0;
@@ -171,12 +172,30 @@ StarTrekEngine::~StarTrekEngine() {
 	delete _resource;
 }
 
+// Where a new game begins, for the launch and for Restart alike. FUN_252f_0000
+// plays the intro once (252f:00bd) and opens its mode loop on the bridge
+// (252f:01a1). Returns the mode to run; the demo has no intro and starts in its
+// one away mission.
+int StarTrekEngine::startNewGame() {
+	_gfx->setMouseBitmap(!(getFeatures() & GF_DEMO) ? "pushbtn" : "cursor");
+
+	if ((getFeatures() & GF_CDROM) || !(getFeatures() & GF_DEMO)) {
+		playIntro();
+		_missionToLoad = "DEMON";
+		_bridgeSequenceToLoad = 0;
+		return GAMEMODE_BRIDGE;
+	}
+
+	_missionToLoad = "DEMO";
+	_bridgeSequenceToLoad = -1;
+	return GAMEMODE_AWAYMISSION;
+}
+
 Common::Error StarTrekEngine::run() {
 	const Common::FSNode gameDataDir(ConfMan.getPath("path"));
 	SearchMan.addSubDirectoryMatching(gameDataDir, "misc");
 
 	bool isDemo = getFeatures() & GF_DEMO;
-	bool isCd = getFeatures() & GF_CDROM;
 	_resource = new Resource(getPlatform(), isDemo);
 	_gfx = new Graphics(this);
 	_sound = new Sound(this);
@@ -199,16 +218,7 @@ Common::Error StarTrekEngine::run() {
 	}
 
 	if (!loadedSave) {
-		if (isCd || !isDemo) {
-			playIntro();
-			_missionToLoad = "DEMON";
-			_bridgeSequenceToLoad = 0;
-			runGameMode(GAMEMODE_BRIDGE, false);
-		} else {
-			_missionToLoad = "DEMO";
-			_bridgeSequenceToLoad = -1;
-			runGameMode(GAMEMODE_AWAYMISSION, false);
-		}
+		runGameMode(startNewGame(), false);
 	} else {
 		_roomIndexToLoad = -1;
 		_bridgeSequenceToLoad = -1;
@@ -234,6 +244,19 @@ Common::Error StarTrekEngine::runGameMode(int mode, bool resume) {
 	}
 
 	while (true) {
+		if (_restartGame) {
+			_restartGame = false;
+			_resetGameMode = false;
+			if (_lastGameMode == GAMEMODE_BRIDGE)
+				cleanupBridge();
+			else if (_lastGameMode == GAMEMODE_AWAYMISSION)
+				unloadRoom();
+			resetGameForRestart();
+			_gameMode = startNewGame();
+			_lastGameMode = -1;
+			_frameIndex = 0;
+			continue;
+		}
 		if (_resetGameMode) {
 			if (!_sound->_loopingAudioName.empty())
 				_sound->playVoc(_sound->_loopingAudioName);
@@ -314,6 +337,47 @@ Common::Error StarTrekEngine::runGameMode(int mode, bool resume) {
 	}
 
 	return Common::kNoError;
+}
+
+// Game state as the constructor leaves it. The Enterprise stats are reloaded by
+// the next loadBridge.
+void StarTrekEngine::resetGameForRestart() {
+	// Dropped from the object list if it blew up; loadBridge reloads it undamaged.
+	if (hasR3(&_enterpriseR3))
+		delR3(&_enterpriseR3);
+	_enterpriseR3.destroyed = 0;
+	_enterpriseR3.explosionFrame = 0;
+	_enterpriseStatsLoaded = false;
+	_enterpriseState = EnterpriseState();
+
+	removeR3Projectiles();
+	removeBridgeShips();
+	_battle.reset();
+	_battle.lost = false;
+	_bridgeFullScreen = false;
+	_bridgeRepairTarget = kR3RepairNone;
+	_r3LastTargetHit = nullptr;
+	_bridgeEventCount = 0;
+
+	_sound->stopAllVocSounds();
+	_sound->_loopingAudioName.clear();
+
+	_awayMission = AwayMission();
+	for (int i = 0; i < NUM_OBJECTS; i++)
+		_itemList[i] = g_itemList[i];
+	Common::fill(_missionPoints, _missionPoints + 7, 0);
+	_missionEndFlag = 0;
+	_lastMissionId = -1;
+	_currentPlanet = -1;
+	_targetPlanet = -1;
+	_hailedTarget = false;
+	_beamDownAllowed = true;
+	_deadMasadaPrisoners = 0;
+	_randomEncounterType = 0;
+	_enterpriseRollKey = 0;
+	_missionName = "";
+	_roomIndexToLoad = 0;
+	_gameIsPaused = false;
 }
 
 void StarTrekEngine::runTransportSequence(const Common::String &name) {

@@ -241,6 +241,8 @@ public:
 
 	Common::Error run() override;
 	Common::Error runGameMode(int mode, bool resume);
+	int startNewGame();
+	void resetGameForRestart();
 
 	// Transporter room
 	void runTransportSequence(const Common::String &name);
@@ -771,6 +773,7 @@ public:
 	int _gameMode;
 	int _lastGameMode;
 	bool _resetGameMode;
+	bool _restartGame;
 
 	// NOTE: this has a different meaning than the original game. When non-empty, a new
 	// room load is triggered, as opposed to original behaviour where this was only read
