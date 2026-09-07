@@ -27,6 +27,7 @@
 #include "common/tokenizer.h"
 
 #include "audio/audiostream.h"
+#include "audio/miles.h"
 #include "audio/decoders/raw.h"
 #include "audio/decoders/voc.h"
 #include "audio/mods/protracker.h"
@@ -42,7 +43,25 @@ Sound::Sound(StarTrekEngine *vm) : _vm(vm) {
 
 	if (_vm->getPlatform() == Common::kPlatformDOS) {
 		_midiDevice = MidiDriver::detectDevice(MDT_PCSPK | MDT_ADLIB | MDT_MIDI | MDT_PREFER_MT32);
-		_midiDriver = MidiDriver::createMidi(_midiDevice);
+
+		// The AdLib timbres are AIL's global timbre library GTL.AD, which
+		// FUN_2948_0195 installs into the driver at start-up with AIL_install_timbre
+		// (2948:0648).
+		//
+		// The file has to be found in the index before it is loaded, rather than
+		// loaded and checked: loadFile() falls back on loadSequentialFile(), which
+		// steps the last letter of the name backwards looking for a group - GTK.AD,
+		// GTJ.AD and so on - and calls error() when it runs out.
+		Common::SeekableReadStream *timbres = nullptr;
+		if (MidiDriver::getMusicType(_midiDevice) == MT_ADLIB
+		        && !_vm->_resource->searchIndex("GTL.AD").empty())
+			timbres = _vm->_resource->loadFile("GTL.AD");
+		if (timbres != nullptr) {
+			_midiDriver = Audio::MidiDriver_Miles_AdLib_create(Common::Path(), Common::Path(), timbres);
+			delete timbres;
+		} else {
+			_midiDriver = MidiDriver::createMidi(_midiDevice);
+		}
 		_midiDriver->open();
 
 		for (int i = 0; i < NUM_MIDI_SLOTS; i++) {
