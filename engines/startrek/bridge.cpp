@@ -1629,6 +1629,11 @@ void StarTrekEngine::handleBridgeEvents() {
 			// tick (11dc:1e41 draws, 11dc:1e47 divides, 11dc:1e4b compares).
 			updateStarfieldAndShips(rollViewscreenStatic());
 
+			// Load and Restart from the game over menu tear the bridge down under
+			// this tick, so the frame is left there.
+			if (_resetGameMode)
+				break;
+
 			// The scope is off with the console in the full screen view.
 			if (!_bridgeFullScreen)
 				drawTacticalScope();

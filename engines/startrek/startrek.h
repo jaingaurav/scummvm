@@ -242,6 +242,7 @@ public:
 	Common::Error run() override;
 	Common::Error runGameMode(int mode, bool resume);
 	int startNewGame();
+	void resetBattle();
 	void resetGameForRestart();
 
 	// Transporter room

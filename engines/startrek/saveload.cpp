@@ -173,6 +173,10 @@ bool StarTrekEngine::saveOrLoadGameData(Common::SeekableReadStream *in, Common::
 			cleanupBridge();
 		else // Assume GAMEMODE_AWAYMISSION
 			unloadRoom();
+		// The ship's stats and combat state are not in the save, so the loaded game
+		// starts from a fresh ship, as Restart does. This has to run before the syncs
+		// below, which restore inOrbit and underAttack.
+		resetBattle();
 	}
 
 	ser.syncAsUint16LE(_gameMode);

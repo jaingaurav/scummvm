@@ -339,9 +339,9 @@ Common::Error StarTrekEngine::runGameMode(int mode, bool resume) {
 	return Common::kNoError;
 }
 
-// Game state as the constructor leaves it. The Enterprise stats are reloaded by
-// the next loadBridge.
-void StarTrekEngine::resetGameForRestart() {
+// The Enterprise and the battle as the constructor leaves them. Neither is in a
+// save, so a load starts from here too.
+void StarTrekEngine::resetBattle() {
 	// Dropped from the object list if it blew up; loadBridge reloads it undamaged.
 	if (hasR3(&_enterpriseR3))
 		delR3(&_enterpriseR3);
@@ -349,6 +349,7 @@ void StarTrekEngine::resetGameForRestart() {
 	_enterpriseR3.explosionFrame = 0;
 	_enterpriseStatsLoaded = false;
 	_enterpriseState = EnterpriseState();
+	_enterpriseRollKey = 0;
 
 	removeR3Projectiles();
 	removeBridgeShips();
@@ -358,6 +359,12 @@ void StarTrekEngine::resetGameForRestart() {
 	_bridgeRepairTarget = kR3RepairNone;
 	_r3LastTargetHit = nullptr;
 	_bridgeEventCount = 0;
+}
+
+// Game state as the constructor leaves it. The DOS build restarts by reloading the
+// savegame.new snapshot 2e72:0115 writes at startup (FUN_2e72_0267).
+void StarTrekEngine::resetGameForRestart() {
+	resetBattle();
 
 	_sound->stopAllVocSounds();
 	_sound->_loopingAudioName.clear();
@@ -374,7 +381,6 @@ void StarTrekEngine::resetGameForRestart() {
 	_beamDownAllowed = true;
 	_deadMasadaPrisoners = 0;
 	_randomEncounterType = 0;
-	_enterpriseRollKey = 0;
 	_missionName = "";
 	_roomIndexToLoad = 0;
 	_gameIsPaused = false;
