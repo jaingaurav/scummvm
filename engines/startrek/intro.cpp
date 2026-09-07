@@ -163,7 +163,6 @@ void StarTrekEngine::playIntro() {
 			loadSubtitleSprite(3, &subtitleSprite);
 			initIntroR3ObjectToMove(&planetR3, 0, 5000, 0, 5000, 0);
 			planetR3.pos.y = -2500;
-			planetR3.pos.z = -1;
 			initIntroR3ObjectToMove(&_enterpriseR3, -30, 450, 45, 540, 54);
 			break;
 
@@ -179,7 +178,6 @@ void StarTrekEngine::playIntro() {
 			loadSubtitleSprite(6, &subtitleSprite);
 			initIntroR3ObjectToMove(&planetR3, 30, 5600, 30, 5600, 0);
 			planetR3.pos.y = -2500;
-			planetR3.pos.z = -1;
 			initIntroR3ObjectToMove(&_enterpriseR3, -10, 800, 155, 600, 18);
 			break;
 
