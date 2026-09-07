@@ -477,13 +477,13 @@ void StarTrekEngine::loadBridgeActors() {
 // ship is not being flown (2f0d:3173).
 void StarTrekEngine::setBridgeMouseCursor() {
 	if (!_mouseControllingShip) {
-		_gfx->setMouseBitmap("pushbtn");
+		_gfx->replaceMouseBitmap("pushbtn");
 		return;
 	}
 
 	// Flying the ship. The cursor shows which job the helm is doing: flying while
 	// the weapons are cold, aiming once they are armed.
-	_gfx->setMouseBitmap(_enterpriseR3.weaponsRequested == 0 ? "entcur" : "cursor");
+	_gfx->replaceMouseBitmap(_enterpriseR3.weaponsRequested == 0 ? "entcur" : "cursor");
 }
 
 // Where the cursor keys put the cursor: one spot per station, from DS:0x0126
@@ -2094,7 +2094,7 @@ int StarTrekEngine::chooseStarMapDestination() {
 	// moves).
 	marker.setXYAndPriority(starMapPositions[chosen].x, starMapPositions[chosen].y, 14);
 
-	_gfx->setMouseBitmap("cross");
+	_gfx->replaceMouseBitmap("cross");
 	_gfx->drawAllSprites();
 	_gfx->fadeinScreen();
 

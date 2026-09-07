@@ -177,7 +177,7 @@ StarTrekEngine::~StarTrekEngine() {
 // (252f:01a1). Returns the mode to run; the demo has no intro and starts in its
 // one away mission.
 int StarTrekEngine::startNewGame() {
-	_gfx->setMouseBitmap(!(getFeatures() & GF_DEMO) ? "pushbtn" : "cursor");
+	_gfx->replaceMouseBitmap(!(getFeatures() & GF_DEMO) ? "pushbtn" : "cursor");
 
 	if ((getFeatures() & GF_CDROM) || !(getFeatures() & GF_DEMO)) {
 		playIntro();

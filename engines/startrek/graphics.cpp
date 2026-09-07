@@ -250,19 +250,27 @@ Common::Point Graphics::getMousePos() {
 	return pos;
 }
 
-void Graphics::setMouseBitmap(Common::String bitmapName) {
+void Graphics::loadMouseBitmap(const Common::String &bitmapName, bool push) {
 	Bitmap *bitmap = new Bitmap(_vm->_resource->loadBitmapFile(bitmapName));
 
-	CursorMan.pushCursor(
-		bitmap->pixels,
-		bitmap->width,
-		bitmap->height,
-		bitmap->xoffset,
-		bitmap->yoffset,
-		0
-	);
+	if (push) {
+		CursorMan.pushCursor(bitmap->pixels, bitmap->width, bitmap->height,
+		                     bitmap->xoffset, bitmap->yoffset, 0);
+	} else {
+		CursorMan.replaceCursor(bitmap->pixels, bitmap->width, bitmap->height,
+		                        bitmap->xoffset, bitmap->yoffset, 0);
+	}
 
 	delete bitmap;
+}
+
+void Graphics::setMouseBitmap(Common::String bitmapName) {
+	loadMouseBitmap(bitmapName, true);
+}
+
+// For the cursor changes nothing pops; setMouseBitmap() would stack them.
+void Graphics::replaceMouseBitmap(const Common::String &bitmapName) {
+	loadMouseBitmap(bitmapName, false);
 }
 
 void Graphics::popMouseBitmap() {

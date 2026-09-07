@@ -88,7 +88,9 @@ public:
 	 * Changes the mouse bitmap. The change won't take effect until drawAllSprites is
 	 * called again.
 	 */
+	void loadMouseBitmap(const Common::String &bitmapName, bool push);
 	void setMouseBitmap(Common::String bitmapName);
+	void replaceMouseBitmap(const Common::String &bitmapName);
 	void popMouseBitmap();
 	void toggleMouse(bool visible);
 
