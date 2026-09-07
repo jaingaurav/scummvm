@@ -180,6 +180,7 @@ void StarTrekEngine::addBridgeShip(R3 *r3, const Common::String &shapeName, cons
 void StarTrekEngine::BridgeBattle::reset() {
 	active = false;
 	endSequence = kSeqNone;
+	endsOnOwnDamage = false;
 }
 
 // The DOS build's chapter handlers drop the one ship they spawned, guarded on its
@@ -559,10 +560,11 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		// the sequence waits there until the crew has seen it off.
 		startBattle("enterpri");
 		_battle.endSequence = kSeqEndMockBattle;
+		// FUN_3c13_0181 ends the drill when either ship reaches half hull.
+		_battle.endsOnOwnDamage = true;
 		break;
 	case kSeqEndMockBattle:
-		if (true) {	// TODO: Check for Enterprise damage
-			// Mock battle won
+		if (!_battle.lost) {
 			_sound->playMidiMusicTracks(MIDITRACK_3);
 			showTextboxBridge(kBridgeTalkerSpock, 4);
 			showTextboxBridge(kBridgeTalkerUhura, 5);
@@ -571,9 +573,16 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 			showTextboxBridge(kBridgeTalkerSulu, lowerShieldsText);
 			// TODO: Check variable
 		} else {
-			// Mock battle lost
-			// TODO
+			// The Enterprise reached half hull first.
+			// Track 4 in the DOS build; the name this slot carries in the enum is a
+			// guess made elsewhere in the engine, not what it plays here.
+			_sound->playMidiMusicTracks((MidiTracks)4);
+			showTextboxBridge(kBridgeTalkerSpock, 6);
+			showTextboxBridge(kBridgeTalkerScotty, 7);
+			showTextboxBridge(kBridgeTalkerKirk, 8);
+			showTextboxBridge(kBridgeTalkerUhura, 9);
 		}
+		_battle.lost = false;
 
 		_bridgeSequenceToLoad = kSeqShowDebriefDemon;
 		break;
@@ -1925,6 +1934,23 @@ void StarTrekEngine::startBattle(Common::String enemyShip) {
 bool StarTrekEngine::battleIsOver() {
 	if (_bridgeShipCount == 0)
 		return false;
+
+	// The drill is decided on hull alone, and FUN_3c13_0181 tests its opponent
+	// before its own ship, so a frame in which both cross half hull is a win. Both
+	// tests are strict, against a halving that rounds down (3c13:0187, 3c13:01e6),
+	// and read the one opponent out of the first ship slot (DS:0xb708).
+	if (_battle.endsOnOwnDamage) {
+		const R3System &enemyHull = _bridgeShipR3[0].systems[kR3SystemHull];
+		if (enemyHull.charge < (enemyHull.maxCharge >> 1))
+			return true;
+
+		const R3System &ownHull = _enterpriseR3.systems[kR3SystemHull];
+		if (ownHull.charge < (ownHull.maxCharge >> 1)) {
+			_battle.lost = true;
+			return true;
+		}
+		return false;
+	}
 
 	for (int i = 0; i < _bridgeShipCount; i++) {
 		R3 *ship = &_bridgeShipR3[i];

@@ -843,10 +843,13 @@ public:
 	R3 *_r3LastTargetHit;
 	byte *_r3CloakMaps[9];
 	int _bridgeRepairTarget;
-	// The battle in progress on the bridge.
+	// The battle in progress on the bridge. reset() clears everything but lost,
+	// which the end sequence reads once the battle is torn down.
 	struct BridgeBattle {
 		bool active;
 		int endSequence;
+		bool endsOnOwnDamage;
+		bool lost;
 		void reset();
 	} _battle;
 	int _enterpriseRollHold;

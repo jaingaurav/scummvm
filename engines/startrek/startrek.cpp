@@ -66,6 +66,7 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 		_r3CloakMaps[i] = nullptr;
 	_bridgeRepairTarget = kR3RepairNone;
 	_battle.reset();
+	_battle.lost = false;
 	_enterpriseRollHold = 0;
 	_bridgeFullScreen = false;
 	_analysisPanelBackup = nullptr;
