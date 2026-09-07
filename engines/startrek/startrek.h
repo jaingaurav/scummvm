@@ -277,6 +277,7 @@ private:
 	void queueBridgeEvent(int event, int arg = 0);
 	void speakBridgeEvent();
 	void startBattle(Common::String enemyShip);
+	int chooseStarMapDestination();
 	bool battleIsOver();
 	void wrongDestinationRandomEncounter();
 	void bridgeCrewAction(int crewId);
@@ -859,7 +860,7 @@ public:
 	int _bridgeEventCount;
 	bool _enterpriseStatsLoaded;
 	R3 _bridgePlanetR3;
-	R3 _bridgeShipR3[3];
+	R3 _bridgeShipR3[4];	// a random encounter brings up to four
 	int _bridgeShipCount;
 	R3 *_r3List[NUM_SPACE_OBJECTS];
 	R3 *_orderedR3List[NUM_SPACE_OBJECTS];

@@ -150,7 +150,13 @@ enum BridgeSequence {
 	kSeqEndMissionSins = 25,
 	// -- Chapter 7 ----
 	kSeqStartMissionVeng = 26,
-	kSeqEndMissionVengAndGame = 27
+	kSeqEndMissionVengAndGame = 27,
+
+	// The DOS build runs a battle inline within the sequence that starts it. Here the
+	// battle must be fought before the sequence can continue, so the follow-on is
+	// split into a sequence of its own. These two are not in the DOS build's numbering.
+	kSeqAfterElasiPirateBattle = 28,
+	kSeqAfterMuddElasiBattle = 29
 };
 
 } // End of namespace StarTrek

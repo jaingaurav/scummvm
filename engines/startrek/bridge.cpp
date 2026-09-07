@@ -633,8 +633,9 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_enterpriseState.underAttack = true;
 		_sound->playMidiMusicTracks(MIDITRACK_2);
 		startBattle("orion"); // Elasi Pirate battle
-		removeBridgeShips();
-		_enterpriseState.underAttack = false;
+		_battle.endSequence = kSeqAfterElasiPirateBattle;
+		break;
+	case kSeqAfterElasiPirateBattle:
 		_sound->playMidiMusicTracks(MIDITRACK_3);
 		showTextboxBridge(kBridgeTalkerChekov, 14);	// Captain they are fleeing!
 		showTextboxBridge(kBridgeTalkerSpock, 15);	// The enemy ship's initial intercept course...
@@ -766,8 +767,9 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_sound->playMidiMusicTracks(MIDITRACK_2);
 		startBattle("orion");	// Pirate Ship 1
 		startBattle("orion");	// Pirate Ship 2
-		removeBridgeShips();
-		_enterpriseState.underAttack = false;
+		_battle.endSequence = kSeqAfterMuddElasiBattle;
+		break;
+	case kSeqAfterMuddElasiBattle:
 		showTextboxBridge(kBridgeTalkerSpock, 8);	// The ion trail of the scout ship leads to the Harrapan system, Captain
 		showTextboxBridge(kBridgeTalkerUhura, 9);
 		showTextboxBridge(kBridgeTalkerKirk, 10);
@@ -1718,11 +1720,148 @@ void StarTrekEngine::handleBridgeMenu(int menuEvent) {
 	}
 }
 
+// Where each dot sits on the star map. The DOS build keeps 45 of them at DS:0x1220
+// as pairs of words and snaps the marker to the nearest (FUN_3383_04fb); only the
+// first twenty are systems the Planet enum names, and the rest fall to the random
+// encounter its dispatch uses for anything else (3383:0241).
+static const Common::Point starMapPositions[] = {
+	Common::Point( 14,  16),	//  0 Centurius
+	Common::Point( 28,  59),	//  1 Cameron's Star
+	Common::Point( 62,  32),	//  2 Ark 7
+	Common::Point(102,  38),	//  3 Harlequin
+	Common::Point(116,  33),	//  4 Harrapa
+	Common::Point(167,  18),	//  5 Elasi Prime
+	Common::Point(245,  27),	//  6 Digifal
+	Common::Point(263,   8),	//  7 Strahkeer
+	Common::Point(294,  37),	//  8 Hrakkour
+	Common::Point(260,  63),	//  9 Tri-Rho Nautica
+	Common::Point(253, 118),	// 10 Shiva Omicron
+	Common::Point(230, 122),	// 11 Alpha Proxima
+	Common::Point(237,  93),	// 12 Omega Maelstrom
+	Common::Point(220,  77),	// 13 Argos IV
+	Common::Point(177,  62),	// 14 Beta Myamid
+	Common::Point(167, 111),	// 15 Sirius
+	Common::Point(118,  79),	// 16 Sigma Zhukova
+	Common::Point( 90, 102),	// 17 Castor
+	Common::Point( 73, 111),	// 18 Pollux
+	Common::Point(111, 124),	// 19 Christgen
+
+	// Dots with no system of their own.
+	Common::Point( 21,  95), Common::Point( 49,  28), Common::Point( 81, 153), Common::Point( 40, 133),
+	Common::Point( 25, 121), Common::Point(112, 159), Common::Point(154, 169), Common::Point(160, 152),
+	Common::Point(184, 135), Common::Point(213, 166), Common::Point(271, 165), Common::Point(269, 136),
+	Common::Point(297, 145), Common::Point(303, 103), Common::Point(279, 111), Common::Point(280,  85),
+	Common::Point(300,  14), Common::Point(217,  33), Common::Point(218,  55), Common::Point(166,  85),
+	Common::Point( 50,  44), Common::Point(151,  44), Common::Point(156,  16), Common::Point( 83,  72),
+	Common::Point(150, 102)
+};
+
+
+// Nearest system to a point on the map. The marker always snaps to a system.
+static int nearestStarMapSystem(const Common::Point &at) {
+	int best = 0;
+	uint32 bestDistance = 0xffffffff;
+
+	for (int i = 0; i < ARRAYSIZE(starMapPositions); i++) {
+		uint32 distance = at.sqrDist(starMapPositions[i]);
+		if (distance < bestDistance) {
+			bestDistance = distance;
+			best = i;
+		}
+	}
+	return best;
+}
+
+// FUN_3383_027e. The marker follows the cursor between systems; click, Enter,
+// space or F1/F2 commits to it.
+int StarTrekEngine::chooseStarMapDestination() {
+	removeBridgeActors();
+
+	_gfx->fadeoutScreen();
+	_gfx->setBackgroundImage("starmap");
+	_gfx->copyBackgroundScreen();
+	_system->updateScreen();
+	_system->delayMillis(10);
+	// The bridge priority plane is still loaded and the star map screen has none
+	// of its own, so flatten it the way showRepublicMap() does for veng9.
+	_gfx->setPri(15);
+
+	Sprite marker;
+	_gfx->addSprite(&marker);
+	marker.setBitmap(_resource->loadBitmapFile("circle"));
+	marker.drawMode = 2;
+
+	int chosen = nearestStarMapSystem(_gfx->getMousePos());
+	// The DOS build sets the marker to the system's own coordinates; the circle
+	// bitmap carries the offsets that center it. Its draw priority is 14, one
+	// below the cursor's (3383:02dc when the sprite is built, 3383:03e5 when it
+	// moves).
+	marker.setXYAndPriority(starMapPositions[chosen].x, starMapPositions[chosen].y, 14);
+
+	_gfx->setMouseBitmap("cross");
+	_gfx->drawAllSprites();
+	_gfx->fadeinScreen();
+
+	bool done = false;
+	while (!done && !_system->getEventManager()->shouldQuit()) {
+		TrekEvent event;
+		if (!popNextEvent(&event))
+			continue;
+
+		switch (event.type) {
+		case TREKEVENT_TICK:
+			_gfx->drawAllSprites();
+			_system->updateScreen();
+			break;
+		case TREKEVENT_MOUSEMOVE: {
+			int nearest = nearestStarMapSystem(_gfx->getMousePos());
+			if (nearest != chosen) {
+				chosen = nearest;
+				marker.setXYAndPriority(starMapPositions[chosen].x, starMapPositions[chosen].y, 14);
+			}
+			break;
+		}
+		case TREKEVENT_LBUTTONDOWN:
+		case TREKEVENT_RBUTTONDOWN:
+			done = true;
+			break;
+		case TREKEVENT_KEYDOWN:
+			switch (event.kbd.keycode) {
+			case Common::KEYCODE_RETURN:
+			case Common::KEYCODE_KP_ENTER:
+			case Common::KEYCODE_SPACE:
+			case Common::KEYCODE_F1:
+			case Common::KEYCODE_F2:
+				done = true;
+				break;
+			default:
+				break;
+			}
+			break;
+		default:
+			break;
+		}
+	}
+
+	_gfx->fadeoutScreen();
+	_gfx->delSprite(&marker);
+	restoreBridgeScreen();
+	setBridgeMouseCursor();
+	_gfx->drawAllSprites();
+	_gfx->fadeinScreen();
+
+	return chosen;
+}
+
 void StarTrekEngine::showStarMap() {
-	// TODO: the star map itself, which is where the destination is chosen. Until
-	// there is one the course is simply set for wherever the mission wants the
-	// ship to go.
-	_currentPlanet = _targetPlanet;
+	int16 destination = (int16)chooseStarMapDestination();
+
+	// Setting course anywhere but where the mission wants you brings trouble down
+	// on the ship; the caller sees the mismatch and calls the encounter in
+	// (FUN_11dc_330a spawns (rand & 3) + 1 ships).
+	_currentPlanet = destination;
+	if (destination != _targetPlanet)
+		return;
 
 	switch (_targetPlanet) {
 	case kPlanetPollux:
@@ -1814,10 +1953,33 @@ void StarTrekEngine::wrongDestinationRandomEncounter() {
 		break;
 	}
 
-	// TODO: The rest
+	// One to four ships. The Romulan encounter is as likely to be a cloaked Klingon,
+	// and the Elasi come in three variants.
+	int count = _randomSource.getRandomNumberRng(1, 4);
+	for (int i = 0; i < count; i++) {
+		switch (_randomEncounterType) {
+		case kRandomEncounterKlingon:
+			startBattle("klingon");
+			break;
+		case kRandomEncounterRomulan:
+			startBattle(_randomSource.getRandomBit() ? "romulan" : "ckling");
+			break;
+		case kRandomEncounterElasi: {
+			// The Elasi send one of three ships, drawn at random.
+			const char *const ships[] = { "orion", "pirate1", "mpirate" };
+			startBattle(ships[_randomSource.getRandomNumber(ARRAYSIZE(ships) - 1)]);
+			break;
+		}
+		default:
+			break;
+		}
+	}
 
 	_enterpriseState.underAttack = true;
-	_sound->loadMusicFile("bridge");	// TODO: check for bridgeb
+	// Three or more attackers get the heavier bridge music. The choice is on the
+	// number of ships drawn, not on who sent them: 11dc:3473 tests the count
+	// stored at 11dc:3351, not the encounter type in DS:0x5c.
+	_sound->loadMusicFile(count >= 3 ? "bridgeb" : "bridge");
 }
 
 // Used when approaching Beta Myamid / Masada in chapter 2, and Ark 7 in chapter 3
