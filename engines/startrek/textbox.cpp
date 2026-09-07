@@ -909,6 +909,9 @@ void StarTrekEngine::initTextInputSprite(int16 textboxX, int16 textboxY, const C
 
 	_textInputSprite.bitmap->yoffset = height + 20;
 
+	// FUN_160e_089a zeroes the box before the border (160e:0adf).
+	memset(_textInputSprite.bitmap->pixels, 0, width * height);
+
 	int16 xPos = 1;
 	while (xPos < width - 1) {
 		_textInputSprite.bitmap->pixels[1 * width + xPos] = 0x78;	// Top border
