@@ -460,18 +460,9 @@ void StarTrekEngine::removeDrawnActorsFromScreen() {
 }
 
 void StarTrekEngine::drawActorToScreen(Actor *actor, const Common::String &_animName, int16 x, int16 y, Fixed8 scale, bool addSprite) {
-	Common::String animFilename = _animName;
-	// The DOS build compares from the name's second character, skipping the
-	// crewman letter: 1000:1217 pushes 4, "stnd" and animName + 1 into the
-	// case-insensitive compare at 3505:2a2e. It appends the 'j' variant only
-	// when no expanded memory was obtained (1000:1235 tests the EMS handle
-	// stored at 1843:0048 against -1), so this branch stays off.
-	if (_animName.hasPrefixIgnoreCase("stnd") /* && word_45d20 == -1 */) // TODO
-		animFilename += 'j';
-
 	actor->animFilename = _animName;
 	actor->animType = 2;
-	actor->animFile = SharedPtr<Common::MemoryReadStreamEndian>(_resource->loadFile(animFilename + ".anm"));
+	actor->animFile = SharedPtr<Common::MemoryReadStreamEndian>(_resource->loadFile(_animName + ".anm"));
 	actor->numAnimFrames = actor->animFile->size() / 22;
 	actor->animFrame = 0;
 	actor->pos.x = x;
