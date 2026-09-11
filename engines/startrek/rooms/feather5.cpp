@@ -127,12 +127,71 @@ enum feather5TextIds {
 };
 
 // TODO: Finish floppy offsets
-// TODO: Finish offsets
+// Each offset is the byte offset of a '#FEA5\...#' marked string in
+// FEATHER5.RDF. The room script is 8086 code that loads the pair itself, so the
+// offsets are its own immediates: FEATHER5.RDF:372 is `mov ax,2406` (Mr. Spock)
+// and `mov bx,2619` (FEA5_005) for the warning given on approaching the log.
 extern const RoomTextOffsets feather5TextOffsets[] = {
 	{ TX_SPEAKER_KIRK, 2385, 0, 0, 0 },
 	{ TX_SPEAKER_MCCOY, 2396, 0, 0, 0 },
 	{ TX_SPEAKER_SPOCK, 2406, 0, 0, 0 },
 	{ TX_SPEAKER_STRAGEY, 2416, 0, 0, 0 },
+	{ TX_FEA5_002, 2701, 0, 0, 0 },
+	{ TX_FEA5_003, 4224, 0, 0, 0 },
+	{ TX_FEA5_004, 5754, 0, 0, 0 },
+	{ TX_FEA5_005, 2619, 0, 0, 0 },
+	{ TX_FEA5_006, 3606, 0, 0, 0 },
+	{ TX_FEA5_007, 5518, 0, 0, 0 },
+	{ TX_FEA5_008, 3379, 0, 0, 0 },
+	{ TX_FEA5_009, 5878, 0, 0, 0 },
+	{ TX_FEA5_010, 1932, 0, 0, 0 },
+	{ TX_FEA5_011, 6172, 0, 0, 0 },
+	{ TX_FEA5_013, 6231, 0, 0, 0 },
+	{ TX_FEA5_014, 6099, 0, 0, 0 },
+	{ TX_FEA5_015, 2807, 0, 0, 0 },
+	{ TX_FEA5_016, 4344, 0, 0, 0 },
+	{ TX_FEA5_018, 3174, 0, 0, 0 },
+	{ TX_FEA5_019, 4060, 0, 0, 0 },
+	{ TX_FEA5_020, 2978, 0, 0, 0 },
+	// FEA5_021 is in the file but nothing loads it, here or in the room script
+	{ TX_FEA5_021, 3856, 0, 0, 0 },
+	{ TX_FEA5_022, 5468, 0, 0, 0 },
+	{ TX_FEA5_023, 6710, 0, 0, 0 },
+	{ TX_FEA5_024, 6569, 0, 0, 0 },
+	{ TX_FEA5_025, 3702, 0, 0, 0 },
+	{ TX_FEA5_026, 6306, 0, 0, 0 },
+	{ TX_FEA5_027, 3976, 0, 0, 0 },
+	// FEA5_028 is stored twice, at 6908 and 6951; both phaser handlers
+	// (FEATHER5.RDF:1315 and 1331) load 6951, leaving 6908 unreferenced
+	{ TX_FEA5_028, 6951, 0, 0, 0 },
+	{ TX_FEA5_029, 3314, 0, 0, 0 },
+	{ TX_FEA5_030, 6352, 0, 0, 0 },
+	{ TX_FEA5_031, 6473, 0, 0, 0 },
+	{ TX_FEA5_032, 2925, 0, 0, 0 },
+	{ TX_FEA5_033, 6847, 0, 0, 0 },
+	{ TX_FEA5_034, 2845, 0, 0, 0 },
+	{ TX_FEA5_035, 5993, 0, 0, 0 },
+	{ TX_FEA5_036, 5556, 0, 0, 0 },
+	{ TX_FEA5_037, 4433, 0, 0, 0 },
+	{ TX_FEA5_038, 4145, 0, 0, 0 },
+	{ TX_FEA5_039, 3458, 0, 0, 0 },
+	{ TX_FEA5_040, 3071, 0, 0, 0 },
+	{ TX_FEA5N000, 4972, 0, 0, 0 },
+	{ TX_FEA5N001, 5163, 0, 0, 0 },
+	{ TX_FEA5N002, 5326, 0, 0, 0 },
+	{ TX_FEA5N003, 4188, 0, 0, 0 },
+	{ TX_FEA5N004, 5396, 0, 0, 0 },
+	{ TX_FEA5N005, 2559, 0, 0, 0 },
+	{ TX_FEA5N006, 5236, 0, 0, 0 },
+	{ TX_FEA5N007, 4570, 0, 0, 0 },
+	{ TX_FEA5N008, 2483, 0, 0, 0 },
+	{ TX_FEA5N009, 4621, 0, 0, 0 },
+	{ TX_FEA5N010, 2889, 0, 0, 0 },
+	{ TX_FEA5N011, 3105, 0, 0, 0 },
+	{ TX_FEA5N012, 4729, 0, 0, 0 },
+	{ TX_FEA5N013, 5103, 0, 0, 0 },
+	{ TX_FEA5N014, 4901, 0, 0, 0 },
+	{ TX_FEA5N015, 2429, 0, 0, 0 },
 	{          -1, 0,    0, 0, 0 }
 };
 
