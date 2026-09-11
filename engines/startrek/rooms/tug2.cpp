@@ -151,7 +151,6 @@ enum tug2TextIds {
 	TX_TUG2C001
 };
 
-// TODO: Finish floppy offsets
 extern const RoomTextOffsets tug2TextOffsets[] = {
 	{ TX_SPEAKER_KIRK, 14607, 0, 0, 0 },
 	{ TX_SPEAKER_MCCOY, 14618, 0, 0, 0 },
