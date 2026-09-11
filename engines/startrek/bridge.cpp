@@ -669,7 +669,7 @@ void StarTrekEngine::showTextboxBridge(int talker, Common::String text) {
 		showTextbox("Admiral Kenka", text, 160, 190, 44, 0);
 		break;
 	case kBridgeTalkerKallarax:
-		showTextbox("Kallarax", text, 160, 190, 44, 0);
+		showTextbox("KALLARAX", text, 160, 190, 44, 0);
 		break;
 	}
 }
@@ -1048,7 +1048,8 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 			// Bad ending, returned to enterprise in the middle of the trial
 			_sound->playSoundEffectIndex(kSfxHailing);
 			showTextboxBridge(kBridgeTalkerUhura, 1);
-			showBridgeScreenTalkerWithMessage(2, "Admiral Kenka", "klg2");
+			// The DOS build heads this line "Vlict Kenka" (3fed:0252 pushes DS:0x40da).
+			showBridgeScreenTalkerWithMessage(2, "Vlict Kenka", "klg2");
 			showTextboxBridge(kBridgeTalkerUhura, 3);
 			showTextboxBridge(kBridgeTalkerKirk, 4);
 			break;
@@ -1072,7 +1073,8 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 			// Good ending
 			_sound->playSoundEffectIndex(kSfxHailing);
 			showTextboxBridge(kBridgeTalkerUhura, 17);
-			showBridgeScreenTalkerWithMessage(18, "Kallarax", "klg1", false);
+			// 3fed:05a3 and 3fed:05f8 both push "KALLARAX" (DS:0x40f0, DS:0x40f9).
+			showBridgeScreenTalkerWithMessage(18, "KALLARAX", "klg1", false);
 			// TODO: dialog options
 			showTextboxBridge(kBridgeTalkerKallarax, 19);
 			removeActorFromScreen(_currentScreenTalker);
