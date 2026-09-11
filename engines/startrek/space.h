@@ -146,24 +146,36 @@ struct Star {
 	Point3 pos;
 };
 
-// Struct for objects in space.
-// TODO: what does this stand for? Maybe rename it.
+// What an object is, and so how it is drawn. A free slot is left at none.
+enum R3ObjectType {
+	kR3ObjectNone = 0,
+	kR3ObjectPlanet = 1,		// surface generated per frame
+	kR3ObjectShip = 2,		// one of the pre-rendered views
+	kR3ObjectBillboard = 3,		// a flat shape, its owner may supply the bitmap
+	kR3ObjectExplosion = 4
+};
+
+// An object in space. R3 is the DOS build's own word for these, not a name the port
+// invented: its errors read "AddR3: out of shapes." (1972:03b2), "DelR3: shape not
+// found." (1972:03fc) and "Shape width too big in DrawR3Shape!" (1972:23a2), and the
+// pre-rendered views take the r3s suffix the loader picks up at 2b1e:086f. What the
+// name stands for is not recoverable from the binary.
 struct R3 {
 	Point3 pos; // 0x0
 	Matrix matrix; // 0xc
-	int16 field1e; // 0x1e
-	int16 field20; // 0x20
-	int16 field22; // 0x22
-	int16 field24; // 0x24
+	int16 objectType; // 0x1e: an R3ObjectType
+	int16 shapeId; // 0x20: index of the art set this object draws with
+	int16 boundRadius; // 0x22: the object's own width in world units
+	int16 scale; // 0x24: numerator of the apparent size at that distance
 	Point3_Short speed; // 0x26
 	int32 funcPtr1; // 0x2c
 	int32 funcPtr2; // 0x30
 	int16 field34; // 0x34
-	Point3 field36; // 0x36
+	Point3 viewPos; // 0x36: the position turned into the camera's frame
 	Matrix matrix2; // 0x42
-	int32 field54; // 0x54 (used for sorting by draw priority?)
-	int16 field58; // 0x58
-	int16 field5a; // 0x5a
+	int32 viewDistance; // 0x54: how far off the object is, and the draw order
+	int16 screenX; // 0x58: where viewPos lands on the screen
+	int16 screenY; // 0x5a
 	Bitmap *bitmap; // 0x68 (was: shpFile)
 	// 0x6a (was: bitmapOffset)
 	double field80; // 0x80

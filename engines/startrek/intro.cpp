@@ -38,7 +38,7 @@ void StarTrekEngine::playIntro() {
 
 	R3 planetR3 = R3();
 	planetR3.matrix = initMatrix();
-	planetR3.field1e = 3;
+	planetR3.objectType = kR3ObjectBillboard;
 	planetR3.funcPtr1 = 0;
 	planetR3.funcPtr2 = 0;
 
@@ -140,7 +140,7 @@ void StarTrekEngine::playIntro() {
 			loadSubtitleSprite(-1, &subtitleSprite);
 			addR3(&_enterpriseR3);
 			_enterpriseR3.bitmap = nullptr;
-			_enterpriseR3.field1e = 2;
+			_enterpriseR3.objectType = kR3ObjectShip;
 			initIntroR3ObjectToMove(&_enterpriseR3, 330, 5000, 0, 0, 18);
 			break;
 
@@ -150,8 +150,8 @@ void StarTrekEngine::playIntro() {
 
 		case 66: // Cut to scene with planet
 			loadSubtitleSprite(2, &subtitleSprite);
-			planetR3.field22 = 2000;
-			planetR3.field24 = 10000 / _starfieldPointDivisor;
+			planetR3.boundRadius = 2000;
+			planetR3.scale = 10000 / _starfieldCameraDistance;
 			planetR3.bitmap = new Bitmap(_resource->loadFile("planet.shp"));
 			initIntroR3ObjectToMove(&planetR3, 6, 10000, 6, 10000, 0);
 			addR3(&planetR3);
@@ -197,7 +197,7 @@ void StarTrekEngine::playIntro() {
 		case 186:
 			delR3(&_enterpriseR3);
 			showCreditsScreen(&planetR3, 0, false);
-			initIntroR3ObjectToMove(&planetR3, 0, 0, 0, _starfieldPointDivisor, 18);
+			initIntroR3ObjectToMove(&planetR3, 0, 0, 0, _starfieldCameraDistance, 18);
 			// TODO: the rest
 			break;
 
@@ -318,9 +318,9 @@ void StarTrekEngine::showCreditsScreen(R3 *creditsBuffer, int index, bool delete
 	}
 
 	creditsBuffer->bitmap = new Bitmap(_resource->loadFile(Common::String::format("credit%02d.shp", index)));
-	creditsBuffer->field1e = 3;
-	creditsBuffer->field22 = 1;
-	creditsBuffer->field24 = 1;
+	creditsBuffer->objectType = kR3ObjectBillboard;
+	creditsBuffer->boundRadius = 1;
+	creditsBuffer->scale = 1;
 	addR3(creditsBuffer);
 }
 

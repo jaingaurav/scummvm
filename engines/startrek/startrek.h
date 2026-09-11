@@ -357,9 +357,9 @@ private:
 	void clearStarfieldPixels();
 	void drawStarfield();
 	void updateStarfieldAndShips(bool arg0);
-	R3 *sub_19f24(R3 *r3);
+	R3 *placeR3InView(R3 *r3);
 	void drawR3Shape(R3 *r3);
-	bool sub_1c022(R3 *r3);
+	bool isR3InView(R3 *r3);
 
 	Point3 constructPoint3ForStarfield(int16 x, int16 y, int16 z);
 	Point3 matrixMult(const Matrix &weight, const Point3 &point);
@@ -775,8 +775,8 @@ public:
 	Sprite _starfieldSprite;
 	Star _starList[NUM_STARS];
 	Point3 _starfieldPosition;
-	int32 _starfieldPointDivisor;
-	int16 _starfieldXVar1, _starfieldYVar1;
+	int32 _starfieldCameraDistance;	// how far the camera sits from the viewport
+	int16 _starfieldCenterX, _starfieldCenterY;
 	int16 _starfieldHalfWidth, _starfieldHalfHeight;
 	Common::Rect _starfieldRect;
 	R3 _enterpriseR3;

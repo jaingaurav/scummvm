@@ -31,21 +31,21 @@ void StarTrekEngine::initStarfieldPosition() {
 
 void StarTrekEngine::initStarfield(int16 x, int16 y, int16 width, int16 height, int16 arg8) {
 	// TODO: finish
-	_starfieldXVar1 = (x + width) / 2;
-	_starfieldYVar1 = (y + height) / 2;
+	_starfieldCenterX = (x + width) / 2;
+	_starfieldCenterY = (y + height) / 2;
 	_starfieldHalfWidth = (width - x + 1) / 2;
 	_starfieldHalfHeight = (height - y + 1) / 2;
 
-	_starfieldRect.left = _starfieldXVar1 - _starfieldHalfWidth;
-	_starfieldRect.right = _starfieldXVar1 + _starfieldHalfWidth;
-	_starfieldRect.top = _starfieldYVar1 - _starfieldHalfHeight;
-	_starfieldRect.bottom = _starfieldYVar1 + _starfieldHalfHeight;
+	_starfieldRect.left = _starfieldCenterX - _starfieldHalfWidth;
+	_starfieldRect.right = _starfieldCenterX + _starfieldHalfWidth;
+	_starfieldRect.top = _starfieldCenterY - _starfieldHalfHeight;
+	_starfieldRect.bottom = _starfieldCenterY + _starfieldHalfHeight;
 
 	for (uint i = 0; i < ARRAYSIZE(_starList); i++) {
 		_starList[i].active = false;
 		_starList[i].pos = Point3(0, 0, 0);
 	}
-	_starfieldPointDivisor = 150;
+	_starfieldCameraDistance = 150;
 	_flt_50898 = 50.0;
 }
 
@@ -67,7 +67,7 @@ void StarTrekEngine::delR3(R3 *r3) {
 	for (int i = 0; i < NUM_SPACE_OBJECTS; i++) {
 		if (_r3List[i] == r3) {
 			_r3List[i] = nullptr;
-			r3->field1e = 0;
+			r3->objectType = kR3ObjectNone;
 			return;
 		}
 	}
@@ -86,7 +86,7 @@ void StarTrekEngine::drawStarfield() {
 	int16 halfSpreadX = spreadX / 2;
 	int16 spreadY = ((_starfieldHalfHeight * 3) >> 1);
 	int16 halfSpreadY = spreadY / 2;
-	int16 depth = _starfieldPointDivisor << 3;
+	int16 depth = _starfieldCameraDistance << 3;
 
 	Common::MemoryReadStreamEndian *file = _resource->loadFile("stars.shp");
 
@@ -112,8 +112,8 @@ void StarTrekEngine::drawStarfield() {
 		if (point2.z > _flt_50898 && point2.z < 0x3fff
 		        && abs(point2.x) < point2.z && abs(point2.y) < point2.z) {
 
-			int16 x = _starfieldXVar1 + scaleSpacePosition(point2.x, point2.z);
-			int16 y = _starfieldYVar1 - scaleSpacePosition(point2.y, point2.z);
+			int16 x = _starfieldCenterX + scaleSpacePosition(point2.x, point2.z);
+			int16 y = _starfieldCenterY - scaleSpacePosition(point2.y, point2.z);
 
 			int fileOffset = file->pos();
 			file->readUint32();
@@ -146,7 +146,7 @@ void StarTrekEngine::drawStarfield() {
  * FIXME: Original returned an int, not a bool. This may affect the stability of the sort...
  */
 bool compareR3Objects(R3 *obj1, R3 *obj2) {
-	int32 diff = obj1->field54 - obj2->field54;
+	int32 diff = obj1->viewDistance - obj2->viewDistance;
 	if (diff < 0)
 		return true;
 // FIXME: Original had distinct value for diff == 0, rather than bool
@@ -173,14 +173,14 @@ void StarTrekEngine::updateStarfieldAndShips(bool arg0) {
 			continue;
 		r3->field34 = 0;
 
-		switch (r3->field1e) { // TODO
+		switch (r3->objectType) { // TODO
 		case 1:
-			r3 = sub_19f24(r3);
+			r3 = placeR3InView(r3);
 			break;
 		case 2: // TODO (specifically for the enterprise?)
 			break;
-		case 3:
-			r3 = sub_19f24(r3);
+		case kR3ObjectBillboard:
+			r3 = placeR3InView(r3);
 			break;
 		default:
 			break;
@@ -197,13 +197,13 @@ void StarTrekEngine::updateStarfieldAndShips(bool arg0) {
 			R3 *r3 = _orderedR3List[i];
 			r3->field34 = 1;
 
-			switch (r3->field1e) { // TODO
+			switch (r3->objectType) { // TODO
 			case 1:
 				break;
 			case 2:
 				break;
 			case 3:
-				if (r3->field20 == 1) {
+				if (r3->shapeId == 1) {
 					// TODO
 				} else
 					drawR3Shape(r3);
@@ -224,26 +224,28 @@ void StarTrekEngine::updateStarfieldAndShips(bool arg0) {
 	// TODO: static on enterprise viewscreen?
 }
 
-R3 *StarTrekEngine::sub_19f24(R3 *r3) {
+// Turn the object into the camera's frame and work out where it lands on
+// screen, or return nothing if it is out of view (1972:0804).
+R3 *StarTrekEngine::placeR3InView(R3 *r3) {
 	r3->matrix2 = r3->matrix;
-	r3->field36 = r3->pos;
-	r3->field36 -= _starfieldPosition;
-	r3->field54 = r3->field36.getDiagonal();
-	Point3 point = matrixMult(r3->field36, _starPositionMatrix);
-	r3->field36 = point;
+	r3->viewPos = r3->pos;
+	r3->viewPos -= _starfieldPosition;
+	r3->viewDistance = r3->viewPos.getDiagonal();
+	Point3 point = matrixMult(r3->viewPos, _starPositionMatrix);
+	r3->viewPos = point;
 
-	if (sub_1c022(r3)) {
-		if (r3->field1e >= 1 && r3->field1e <= 3)
+	if (isR3InView(r3)) {
+		if (r3->objectType >= kR3ObjectPlanet && r3->objectType <= kR3ObjectBillboard)
 			r3->matrix2 *= _starPositionMatrix;
-		r3->field58 = _starfieldXVar1 + scaleSpacePosition(r3->field36.x, r3->field36.z);
-		r3->field5a = _starfieldYVar1 - scaleSpacePosition(r3->field36.y, r3->field36.z);
+		r3->screenX = _starfieldCenterX + scaleSpacePosition(r3->viewPos.x, r3->viewPos.z);
+		r3->screenY = _starfieldCenterY - scaleSpacePosition(r3->viewPos.y, r3->viewPos.z);
 		return r3;
 	} else
 		return nullptr;
 }
 
 void StarTrekEngine::drawR3Shape(R3 *r3) {
-	if (r3->field1e != 3) // TODO: remove this
+	if (r3->objectType != kR3ObjectBillboard) // TODO: remove this
 		return;
 
 	if (r3->funcPtr1 != 0) {
@@ -251,7 +253,7 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 	}
 
 	if (r3->bitmap != nullptr) {
-		double dbl68 = ((double)r3->field24 * _starfieldPointDivisor) / r3->field36.z;
+		double dbl68 = ((double)r3->scale * _starfieldCameraDistance) / r3->viewPos.z;
 		double dbl70 = 1.0 / dbl68;
 
 		double dbl30 = 1.0;
@@ -263,7 +265,7 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 		double dbl50 = 0.0;
 		double dbl48 = 0.0;
 
-		switch (r3->field1e) {
+		switch (r3->objectType) {
 		case 1: // TODO
 			break;
 		case 3:
@@ -287,22 +289,22 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 		r3->field90 = dbl50;
 		r3->field98 = dbl48;
 
-		// dbl30, (bitmap->xoffset + 2), r3->field58,
-		double tmp = r3->field58 - ((double)r3->bitmap->xoffset + 2) * dbl30;
+		// dbl30, (bitmap->xoffset + 2), r3->screenX,
+		double tmp = r3->screenX - ((double)r3->bitmap->xoffset + 2) * dbl30;
 		// dbl20, (bitmap->yoffset + 2), tmp
 		double dbl10 = tmp - ((double)r3->bitmap->yoffset + 2) * dbl20;
 
-		// dbl28, (bitmap->xoffset + 2), r3->field5a
-		tmp = r3->field5a - ((double)r3->bitmap->xoffset + 2) * dbl28;
+		// dbl28, (bitmap->xoffset + 2), r3->screenY
+		tmp = r3->screenY - ((double)r3->bitmap->xoffset + 2) * dbl28;
 		// dbl18, (bitmap->yoffset + 2), tmp
 		double dbl8 = tmp - ((double)r3->bitmap->yoffset + 2) * dbl18;
 
-		// dbl60, r3->field58, bitmap->xoffset + 2
-		tmp = ((double)r3->bitmap->xoffset + 2) - dbl60 * r3->field58;
-		double dbl40 = tmp - dbl50 * r3->field5a;
+		// dbl60, r3->screenX, bitmap->xoffset + 2
+		tmp = ((double)r3->bitmap->xoffset + 2) - dbl60 * r3->screenX;
+		double dbl40 = tmp - dbl50 * r3->screenY;
 
-		tmp = ((double)r3->bitmap->yoffset + 2) - dbl58 * r3->field58;
-		double dbl38 = tmp - dbl48 * r3->field5a;
+		tmp = ((double)r3->bitmap->yoffset + 2) - dbl58 * r3->screenX;
+		double dbl38 = tmp - dbl48 * r3->screenY;
 
 		double dbl3e4 = (double)r3->bitmap->width + 2;
 		double dbl3ec = (double)r3->bitmap->height + 2;
@@ -407,13 +409,13 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 
 		if (shpImageTop <= shpImageBottom) {
 			bool lowDetail = false;
-			if (r3->field1e == 2) {
+			if (r3->objectType == kR3ObjectShip) {
 				// TODO
 			} else
-				lowDetail = (((r3->field24 * _starfieldPointDivisor) << 1) / 3 <= r3->field36.z);
+				lowDetail = (((r3->scale * _starfieldCameraDistance) << 1) / 3 <= r3->viewPos.z);
 
 			if (!lowDetail) {
-				if (r3->field1e == 3) {
+				if (r3->objectType == kR3ObjectBillboard) {
 					// Is this used anywhere?
 					//uint16 var3fc = (_frameIndex << 3) ^ _frameIndex;
 				} else {
@@ -454,7 +456,7 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 				otherBuffer[512 + i * 256 + bitmapWidth + 3] = 0;
 			}
 
-			if (r3->field1e == 2) {
+			if (r3->objectType == kR3ObjectShip) {
 				// TODO
 			} else
 				_gfx->copyRectBetweenBitmaps(&tmpBitmap, 2, 2, r3->bitmap, 0, 0, bitmapWidth, bitmapHeight);
@@ -510,8 +512,8 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 	}
 }
 
-bool StarTrekEngine::sub_1c022(R3 *r3) {
-	//Point3 point = r3->field36;
+bool StarTrekEngine::isR3InView(R3 *r3) {
+	//Point3 point = r3->viewPos;
 	//if (point.z < _flt_50898)
 	//	return false;
 	return true; // TODO: finish this properly
@@ -520,8 +522,8 @@ bool StarTrekEngine::sub_1c022(R3 *r3) {
 Point3 StarTrekEngine::constructPoint3ForStarfield(int16 x, int16 y, int16 z) {
 	Point3 point;
 	point.z = z;
-	point.y = y * z / _starfieldPointDivisor;
-	point.x = x * z / _starfieldPointDivisor;
+	point.y = y * z / _starfieldCameraDistance;
+	point.x = x * z / _starfieldCameraDistance;
 
 	return point;
 }
@@ -549,7 +551,7 @@ Point3 StarTrekEngine::matrixMult(const Point3 &point, const Matrix &weight) {
 int32 StarTrekEngine::scaleSpacePosition(int32 x, int32 z) {
 	if (x == 0 || z == 0)
 		return 0;
-	return (x * _starfieldPointDivisor) / z;
+	return (x * _starfieldCameraDistance) / z;
 }
 
 Matrix StarTrekEngine::initMatrix() {
