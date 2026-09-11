@@ -541,7 +541,6 @@ void Room::love1TalkToRedshirt() {
 
 void Room::love1UseMTricorderOnDishes() {
 	mccoyScan(DIR_W, TX_SPEAKER_MCCOY, TX_LOV1_017, false);
-	// TODO: only works in this room, despite being inventory item?
 }
 
 void Room::love1UseMTricorderAnywhere() {
@@ -569,7 +568,6 @@ void Room::love1UseSTricorderAnywhere() {
 
 void Room::love1UseSTricorderOnDishes() {
 	spockScan(DIR_W, TX_SPEAKER_SPOCK, TX_LOV1_004, false);
-	// TODO: only works in this room, despite being inventory item?
 }
 
 void Room::love1UseSTricorderOnDistillator() {
