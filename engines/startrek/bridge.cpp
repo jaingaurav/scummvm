@@ -941,6 +941,8 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		showTextboxBridge(kBridgeTalkerUhura, 0);
 		showTextboxBridge(kBridgeTalkerKirk, 1);
 		showBridgeScreenTalkerWithMessage(2, "Admiral", "woman");
+		// Chapter 3 sets the flag and nothing else (3ddd:0165), leaving the pointer
+		// and its position alone.
 		_mouseControllingShip = true;
 		break;
 	case kSeqAfterLoveDebrief:
@@ -1001,7 +1003,10 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		showTextboxBridge(kBridgeTalkerUhura, 0);
 		showTextboxBridge(kBridgeTalkerKirk, 1);
 		showBridgeScreenTalkerWithMessage(2, "Admiral", "woman");
-		// TODO: changeBridgeMode 1
+		// The Admiral's orders end with the cursor flying the ship (3e8d:0199 calls
+		// FUN_11dc_033a with 1), which also swaps the pointer for the helm's and puts
+		// it on the viewscreen's centre line.
+		setBridgeControlMode(true);
 		// Spock's planet arrival quote has been moved to kSeqFightElasiShipsAndContactMudd
 		break;
 	case kSeqFightElasiShipsAndContactMudd:
