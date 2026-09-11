@@ -373,6 +373,9 @@ void StarTrekEngine::resetBattle() {
 
 	removeR3Projectiles();
 	removeBridgeShips();
+	if (hasR3(&_bridgeBillboardR3))
+		delR3(&_bridgeBillboardR3);
+	_bridgeBillboardR3 = R3();
 	_battle.reset();
 	_battle.lost = false;
 	_bridgeFullScreen = false;

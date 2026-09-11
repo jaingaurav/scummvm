@@ -1000,7 +1000,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_enterpriseState.underAttack = false;
 		showTextboxBridge(kBridgeTalkerSpock, 11);	// They activated a self-destruct device...
 		showTextboxBridge(kBridgeTalkerSulu, 12);	// Resuming course to ARK7, Captain
-		orbitPlanetSequence(4);
+		orbitPlanetSequence(kR3BillboardArk7);
 		_bridgeSequenceToLoad = kSeqArrivedAtArk7;
 		break;
 	case kSeqArrivedAtArk7:
@@ -1363,7 +1363,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		showMissionStartEnterpriseFlyby("VEN0\\FLYBY", "vengence");		// a typo in the original
 		showTextboxBridge(kBridgeTalkerKirk, 10);
 		showTextboxBridge(kBridgeTalkerSpock, 11);
-		orbitPlanetSequence(7);	// 40e6:00d9, the derelict Republic
+		orbitPlanetSequence(kR3BillboardRepublic);	// 40e6:00d9
 		showTextboxBridge(kBridgeTalkerKirk, 12);
 		showTextboxBridge(kBridgeTalkerUhura, 13);
 
@@ -1613,7 +1613,7 @@ void StarTrekEngine::bridgeCrewAction(int crewId) {
 		} else if (_targetPlanet == kPlanetBetaMyamid) {
 			// 3cb2:0591 runs the shot and 3cb2:0599 sets the flag; the helm says
 			// nothing.
-			orbitPlanetSequence(6);
+			orbitPlanetSequence(kR3BillboardMasada);
 			_enterpriseState.inOrbit = true;
 			_bridgeSequenceToLoad = kSeqApproachedTheMasada;
 		} else {
@@ -1621,7 +1621,7 @@ void StarTrekEngine::bridgeCrewAction(int crewId) {
 			// default handler; the shot follows the orbit (3e8d:0769).
 			orbitPlanet(true, true);
 			if (_targetPlanet == kPlanetHarlequin)
-				orbitPlanetSequence(5);
+				orbitPlanetSequence(kR3BillboardDerelict);
 		}
 		break;
 	case kBridgeTalkerKirk:
@@ -1934,6 +1934,8 @@ void StarTrekEngine::cleanupBridge() {
 	// Drop the viewscreen planet and any ships, otherwise the object list keeps
 	// pointing at them after the bridge has been torn down.
 	delR3(&_bridgePlanetR3);
+	if (hasR3(&_bridgeBillboardR3))
+		delR3(&_bridgeBillboardR3);
 	removeBridgeShips();
 	if (_gfx->hasSprite(&_tacticalScopeSprite))
 		_gfx->delSprite(&_tacticalScopeSprite);
@@ -2863,9 +2865,87 @@ void StarTrekEngine::wrongDestinationRandomEncounter() {
 	_sound->playSoundEffectIndex(kSfxRedAlert);
 }
 
-// Used when approaching Beta Myamid / Masada in chapter 2, and Ark 7 in chapter 3
-void StarTrekEngine::orbitPlanetSequence(int sequenceId) {
-	// TODO
+// FUN_11dc_371c in the DOS build, whose argument is the shape to show rather than a
+// sequence to run - chapter 2 asks for the Masada (3cb2:058f), chapter 3 for Ark 7
+// (3ddd:062b), chapter 4 for the Harlequin derelict (3e8d:0769) and chapter 7 for
+// the Republic (40e6:00d7).
+void StarTrekEngine::orbitPlanetSequence(int shapeId) {
+	// The ship counts as in orbit from the moment the shot starts (11dc:372d), and
+	// nothing in flight survives into it.
+	removeR3Projectiles();
+	_enterpriseState.inOrbit = true;
+
+	_gfx->fadeoutScreen();
+	_gfx->toggleMouse(false);
+	removeBridgeActors();
+	_gfx->clearScreenAndPriBuffer();
+	initFullScreenStarfield();
+	initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
+
+	// The shape hangs off the system's planet and not off the camera: 11dc:3750
+	// reads the planet's own position at DS:0xbf7e, which is the object FUN_2d4b_0c65
+	// builds at startup (2d4b:0cbb).
+	if (hasR3(&_bridgeBillboardR3))
+		delR3(&_bridgeBillboardR3);
+	_bridgeBillboardR3 = R3();
+	_bridgeBillboardR3.pos = _bridgePlanetR3.pos + Point3(-1000, 1000, -5000);
+	_bridgeBillboardR3.matrix = initMatrix();
+	_bridgeBillboardR3.objectType = kR3ObjectBillboard;	// 11dc:3797
+	_bridgeBillboardR3.shapeId = shapeId;			// 11dc:379d
+	_bridgeBillboardR3.boundRadius = 250;			// 11dc:37a3
+	_bridgeBillboardR3.scale = 2;				// 11dc:37a9
+	addR3(&_bridgeBillboardR3);
+
+	// Camera and ship both look down the world's z axis, and she starts the whole run
+	// plus twice the camera distance behind the shape (11dc:37d2, 11dc:37dd,
+	// 11dc:3809 through 11dc:382b).
+	_someMatrix = initMatrix();
+	_enterpriseR3.matrix = initMatrix();
+	_enterpriseR3.pos = _bridgeBillboardR3.pos;
+	_enterpriseR3.pos.z -= 2 * _starfieldCameraDistance + ORBIT_APPROACH_RUN;
+	resetR3FlightControls(&_enterpriseR3);	// 11dc:3801
+
+	int32 step = ORBIT_APPROACH_STEP;
+	for (int frame = 0; frame < ORBIT_APPROACH_FRAMES; frame++) {
+		if (_system->getEventManager()->shouldQuit())
+			break;
+
+		// The camera rides her (11dc:3845) and the shot fades in as it runs
+		// (11dc:3860), the planet turning under it as it does on the bridge
+		// (11dc:387f).
+		_starfieldPosition = _enterpriseR3.pos;
+		_gfx->incPaletteFadeLevel();
+		updateStarfieldAndShips(false);
+		_gfx->drawAllSprites();
+		_system->updateScreen();
+		spinBridgePlanet();
+
+		TrekEvent event;
+		do {
+			if (!popNextEvent(&event))
+				break;
+		} while (event.type != TREKEVENT_TICK);
+
+		_enterpriseR3.pos.z += step;
+		step -= 2;
+	}
+
+	_gfx->fadeoutScreen();
+	restoreBridgeScreen();
+
+	// She settles twice the viewscreen's own camera distance short of the shape,
+	// which is what frames it there (11dc:38e6 restores the viewscreen before
+	// 11dc:38ee reads its distance).
+	_enterpriseR3.pos = _bridgeBillboardR3.pos;
+	_enterpriseR3.pos.z -= 2 * _starfieldCameraDistance;
+	_starfieldPosition = _enterpriseR3.pos;
+
+	// The shape stays in space - FUN_11dc_371c never removes it - so the viewscreen
+	// still holds it when the bridge comes back.
+	updateStarfieldAndShips(false);
+	_gfx->drawAllSprites();
+	_gfx->toggleMouse(true);
+	_gfx->fadeinScreen();
 }
 
 // The ship does not fly into orbit. Each way is a shot on the full screen with the

@@ -311,14 +311,28 @@ enum R3ShipClass {
 	kR3ShipRomulan = 3
 };
 
-// Which billboard a shot or impact draws with, also held in R3::shapeId. The .dsc
-// gives a weapon one of these and the shot inherits it.
+// Which billboard an object draws with, held in R3::shapeId. The first four belong
+// to weapons - the .dsc gives a weapon one of them and the shot inherits it - and the
+// last four are the named ships and wrecks the approach shots show. All eight are
+// arms of the one loader (1972:0b15 bounds-checks the id and 1972:0b21 dispatches it).
 enum R3ShotShape {
 	kR3ShotTorpedo = 0,
 	kR3ShotPhaserBeam = 1,
 	kR3ShotPlasma = 2,
-	kR3ShotHitFlash = 3
+	kR3ShotHitFlash = 3,
+	kR3BillboardArk7 = 4,		// 1972:0a96
+	kR3BillboardDerelict = 5,	// 1972:0ab5
+	kR3BillboardMasada = 6,		// 1972:0ad4
+	kR3BillboardRepublic = 7	// 1972:0af3
 };
+
+// The approach shot: a hundred frames closing on the shape, the step shrinking by two
+// a frame from its first value (11dc:3833, 11dc:38cc, 11dc:38d8). Those hundred steps
+// come to one less than the run the ship is placed back by (11dc:3824), so she stops
+// just short of where she started measuring from.
+#define ORBIT_APPROACH_FRAMES 100
+#define ORBIT_APPROACH_STEP 197
+#define ORBIT_APPROACH_RUN 9801
 
 // What an object is, and so how it is drawn. A free slot is left at none.
 enum R3ObjectType {

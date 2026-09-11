@@ -789,6 +789,20 @@ void StarTrekEngine::loadR3BillboardShape(R3 *r3) {
 		if (r3->lifetime == 5)
 			_sound->playSoundEffectIndex(kSfxShieldHit);
 		break;
+	// The four named shapes, each one file that never changes (1972:0aa7 stores the
+	// handle and nothing reloads it).
+	case kR3BillboardArk7:
+		filename = "ark7.shp";
+		break;
+	case kR3BillboardDerelict:
+		filename = "derelict.shp";
+		break;
+	case kR3BillboardMasada:
+		filename = "masada.shp";
+		break;
+	case kR3BillboardRepublic:
+		filename = "republic.shp";
+		break;
 	default:
 		return;
 	}

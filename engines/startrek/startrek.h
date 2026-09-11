@@ -301,7 +301,7 @@ private:
 	void updateFeatherEncounter();
 	void provokeTaraz();
 	void contactTargetAction();
-	void orbitPlanetSequence(int sequenceId);
+	void orbitPlanetSequence(int shapeId);
 	void negotiateWithElasiCereth();
 	void hailTheMasada();
 
@@ -947,6 +947,9 @@ public:
 	int _bridgeEventCount;
 	bool _enterpriseStatsLoaded;
 	R3 _bridgePlanetR3;
+	// The named shape an approach shot shows. It is not taken off afterwards, so the
+	// viewscreen keeps showing it once the bridge is back.
+	R3 _bridgeBillboardR3;
 	R3 _bridgeShipR3[4];	// a random encounter brings up to four
 	int _bridgeShipCount;
 	int16 _bridgePlanetSpin;
