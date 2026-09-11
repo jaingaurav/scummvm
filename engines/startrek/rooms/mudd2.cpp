@@ -120,7 +120,6 @@ enum mudd2TextIds {
 	TX_MUD2N008, TX_MUD2N011, TX_STATICU1
 };
 
-// TODO: Finish floppy offsets
 extern const RoomTextOffsets mudd2TextOffsets[] = {
 	{ TX_SPEAKER_KIRK, 333, 0, 0, 0 },
 	{ TX_SPEAKER_MCCOY, 344, 0, 0, 0 },
