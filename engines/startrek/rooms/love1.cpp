@@ -763,8 +763,11 @@ void Room::love1UseDishesOnChamber() {
 }
 
 void Room::love1KirkReachedChamberToPut() {
+	// LOVE1.RDF+5698 loads AX = 0 for the speaker name's offset, which is how the
+	// room text routine is told there is no speaker: 1e8e:2f3a tests that word and
+	// skips the name. BX = 5709 is this text.
 	if (_awayMission->love.chamberHasDish)
-		showText(TX_SPEAKER_MCCOY, TX_LOV1_014); // TODO: test
+		showDescription(TX_LOV1_014);
 	else {
 		loadActorAnim(OBJECT_CHAMBER, "s3r2d5", 0xb4, 0x75, 1);
 		playSoundEffectIndex(kSfxDoor);
