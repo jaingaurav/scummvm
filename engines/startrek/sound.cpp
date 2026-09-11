@@ -177,6 +177,10 @@ void Sound::loadMusicFile(const Common::String &baseSoundName) {
 
 	clearAllMidiSlots();
 
+	// The DOS build clears the looping track alongside the slots, at 2948:0af5 and
+	// ahead of the name comparison below.
+	_loopingMidiTrack = MIDITRACK_NONE;
+
 	if (baseSoundName == _loadedMidiFilename)
 		return;
 
@@ -494,9 +498,6 @@ void Sound::loadPCMusicFile(const Common::String &baseSoundName) {
 	_loadedSoundDataSize = soundStream->size();
 	_loadedSoundData = new byte[_loadedSoundDataSize];
 	soundStream->read(_loadedSoundData, _loadedSoundDataSize);
-
-	// FIXME: should music start playing when this is called?
-	//_midiSlots[0].midiParser->loadMusic(_loadedSoundData, soundStream->size());
 
 	delete soundStream;
 }
