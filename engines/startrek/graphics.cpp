@@ -500,7 +500,6 @@ void Graphics::drawSprite(const Sprite &sprite, ::Graphics::Surface *surface, co
 
 /**
  * Compare 2 sprites for the purpose of sorting them by layer before drawing.
- * FIXME: Original returned an int, not a bool. This may affect the stability of the sort...
  */
 bool compareSpritesByLayer(Sprite *s1, Sprite *s2) {
 	if (s1->drawPriority != s2->drawPriority)
@@ -513,8 +512,6 @@ bool compareSpritesByLayer(Sprite *s1, Sprite *s2) {
 }
 
 void Graphics::drawAllSprites(bool updateScreenFlag) {
-	// TODO: different video modes?
-
 	if (_numSprites != 0) {
 		// Sort sprites by layer
 		Common::sort(_sprites, _sprites + _numSprites, &compareSpritesByLayer);
@@ -703,7 +700,7 @@ void Graphics::addSprite(Sprite *sprite) {
 	sprite->drawMode = 0;
 	sprite->field8 = "";
 	sprite->field16 = false;
-	sprite->bitmapChanged = true; // FIXME (delete this later?)
+	sprite->bitmapChanged = true;
 
 	sprite->lastDrawRect.top = -1;
 	sprite->lastDrawRect.left = -1;
