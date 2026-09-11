@@ -142,7 +142,8 @@ extern const RoomTextOffsets sins2TextOffsets[] = {
 	{ TX_SIN2_032, 1436, 0, 0, 0 },
 	{ TX_SIN2_033, 2936, 0, 0, 0 },
 	{ TX_SIN2_034, 2372, 0, 0, 0 },
-	{ TX_SIN2_035, 8953, 0, 0, 0 },
+	// SINS2.RDF:0x06d5 is `mov ax,322` (Mr. Spock) and `mov bx,8952`
+	{ TX_SIN2_035, 8952, 0, 0, 0 },
 	{ TX_SIN2_037, 3219, 0, 0, 0 },
 	{ TX_SIN2_038, 2687, 0, 0, 0 },
 	{ TX_SIN2_039, 6813, 0, 0, 0 },
