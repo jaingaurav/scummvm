@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/config-manager.h"
 #include "common/events.h"
 #include "common/stream.h"
 #include "graphics/cursorman.h"
@@ -1121,11 +1122,23 @@ void StarTrekEngine::showTextConfigurationMenu(bool fromOptionMenu) {
 	}
 }
 
+// The DOS build keeps this choice in intrplay.cfg: 2e72:088b reads a 16-bit
+// value from offset 0x10 of the file and 2e72:0922 writes it back there. The
+// value is the index of the option picked above, not the display mode it selects.
+// A file that is missing or shorter than the offset reads back as -1, which is
+// what makes showTextConfigurationMenu ask; ScummVM's configuration file stands
+// in for intrplay.cfg here.
+static const char *const kTextDisplayModeConfigKey = "startrek_text_mode";
+
 int StarTrekEngine::loadTextDisplayMode() {
-	return -1; // TODO
+	if (!ConfMan.hasKey(kTextDisplayModeConfigKey))
+		return -1;
+	return ConfMan.getInt(kTextDisplayModeConfigKey);
 }
+
 void StarTrekEngine::saveTextDisplayMode(int value) {
-	// TODO;
+	ConfMan.setInt(kTextDisplayModeConfigKey, value);
+	ConfMan.flushToDisk();
 }
 
 void StarTrekEngine::showRepublicMap(int16 arg0, int16 turbolift) {
