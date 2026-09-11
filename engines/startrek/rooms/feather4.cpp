@@ -70,7 +70,10 @@ enum feather4TextIds {
 	TX_FEA4_007, TX_FEA4_008, TX_FEA4_009, TX_FEA4_010, TX_FEA4_011,
 	TX_FEA4_012, TX_FEA4_013, TX_FEA4N000, TX_FEA4N001, TX_FEA4N002,
 	TX_FEA4N003, TX_FEA4N004, TX_FEA4N005, TX_FEA4N006, TX_FEA4N007,
-	TX_FEA4N008
+	TX_FEA4N008,
+	// FEATHER4.RDF gives the room description at 1486 the same
+	// '#FEA4\FEA4N008#' speech tag as McCoy's line at 1576.
+	TX_FEA4N008_DESCRIPTION
 };
 
 // TODO: Finish floppy offsets
@@ -101,6 +104,7 @@ extern const RoomTextOffsets feather4TextOffsets[] = {
 	{ TX_FEA4N006, 2175, 0, 0, 0 },
 	{ TX_FEA4N007, 2123, 0, 0, 0 },
 	{ TX_FEA4N008, 1576, 0, 0, 0 },
+	{ TX_FEA4N008_DESCRIPTION, 1486, 0, 0, 0 },
 	{          -1, 0,    0, 0, 0 }
 };
 
@@ -170,7 +174,9 @@ void Room::feather4LookAtEyes() {
 }
 
 void Room::feather4LookAnywhere() {
-	showDescription(TX_FEA4N008);
+	// FEATHER4.RDF:852 is `sub ax,ax` / `mov bx,1486`, so this shows the forest
+	// description with no speaker, not McCoy's line at 1576.
+	showDescription(TX_FEA4N008_DESCRIPTION);
 }
 
 void Room::feather4LookAtMushroom() {
