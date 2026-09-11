@@ -703,7 +703,6 @@ void Room::demon1TalkToRedshirt() {
 		showText(TX_SPEAKER_EVERTS, TX_DEM1_026);
 }
 
-// FIXME: this doesn't happen in actual game? (does the event get blocked from higher up?)
 void Room::demon1TalkToUnconsciousCrewman() {
 	const char *text[] = {
 	    nullptr,

@@ -669,8 +669,6 @@ void Room::demon3TalkToMccoy() {
 }
 
 void Room::demon3TalkToRedshirt() {
-	// FIXME: this shouldn't work if he's dead. Should it check higher up whether that's
-	// the case?
 	showText(TX_SPEAKER_EVERTS, TX_DEM3_036);
 	showText(TX_SPEAKER_KIRK, TX_DEM3_004);
 }
