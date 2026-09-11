@@ -65,12 +65,12 @@ void StarTrekEngine::runAwayMission() {
 		_awayMission.mouseX = mousePos.x;
 		_awayMission.mouseY = mousePos.y;
 
+		// The DOS queue is a 16-entry ring of four-byte actions at DS:0xdc9a,
+		// written through DS:0xb21a and read through DS:0x8b66, which is where
+		// the bound below comes from.
 		assert(_actionQueue.size() <= 16);
-		while (!_actionQueue.empty()) {
-			// sub_200e7(); // TODO
-			// sub_20118();
+		while (!_actionQueue.empty())
 			handleAwayMissionAction();
-		}
 	}
 }
 
