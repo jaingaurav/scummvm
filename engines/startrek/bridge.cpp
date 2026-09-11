@@ -1446,11 +1446,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 			_gfx->fadeoutScreen();
 			_gfx->clearScreenAndPriBuffer();
 
-			// FUN_40e6_0ce6 then rolls the credits against the title music: a
-			// billboard carrying credit00.shp flown at the camera from the origin
-			// (40e6:0d11 loads it, 40e6:0d29 makes it a billboard, 40e6:0d90 sets it
-			// moving) and, last, credgene.shp over sfx\geneeulo. That scene is not
-			// ported. What follows it is the menu the game ends on (40e6:0c90).
+			// The menu the game ends on (40e6:0c90).
 			showGameOverMenu();
 		}
 		break;
