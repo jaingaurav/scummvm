@@ -401,7 +401,8 @@ void Room::demon6FinishedMakingHypoDytoxin() {
 
 void Room::demon6UseHandOnWorkspace() {
 	if (_awayMission->demon.repairedHand) {
-		showText(TX_SPEAKER_SPOCK, TX_DEM6N018); // FIXME
+		// DEMON6.RDF 1902 pairs this text (6006) with "Mr. Spock" at 4171.
+		showText(TX_SPEAKER_SPOCK, TX_DEM6N018);
 	} else {
 		_awayMission->disableInput = true;
 		showText(TX_SPEAKER_KIRK, TX_DEM6_005);
