@@ -295,6 +295,10 @@ void Room::trial3CheckShowUhuraText() {
 
 		if (choice == 0) { // Don't beam out
 		} else if (choice == 1) { // Beam to enterprise
+			// TRIAL3.RDF:2195 patches this choice's jump slot with 2300, the same
+			// endMission block trial3UseCommunicator reaches, and that block sets
+			// [si+0x5f] before it calls.
+			_awayMission->trial.missionEndMethod = 1;
 			endMission(_awayMission->trial.missionScore, _awayMission->trial.missionScoreMax, 1); // FIXME: inconsistent
 		} else if (choice == 2) { // Beam to Vlict
 			trial3BeamToVlict();
