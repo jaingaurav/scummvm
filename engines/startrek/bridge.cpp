@@ -1658,6 +1658,9 @@ void StarTrekEngine::bridgeLeftClick() {
 }
 
 void StarTrekEngine::cleanupBridge() {
+	// Which teardown FUN_11dc_0b85 runs depends on the view that is up, so the flag
+	// has to be read before it is cleared (11dc:0b8b).
+	bool wasFullScreen = _bridgeFullScreen;
 	_bridgeFullScreen = false;
 
 	// Otherwise the hum carries on into an away mission.
@@ -1671,11 +1674,19 @@ void StarTrekEngine::cleanupBridge() {
 	if (_gfx->hasSprite(&_tacticalScopeSprite))
 		_gfx->delSprite(&_tacticalScopeSprite);
 
-	// TODO: the DOS build finishes tearing the screen down here, and which way it
-	// goes depends on the flag cleared above: 11dc:0b8b branches on DS:0x54, so with
-	// the starfield on the whole screen it only drops the starfield sprite
-	// (11dc:08d1), and otherwise runs the wider teardown at 11dc:0ab2, which drops
-	// seven. _bridgeFullScreen has to be read before it is cleared.
+	// With the starfield on the whole screen there is nothing else on it, so only
+	// its own sprite comes off (11dc:08d1). Otherwise the crew and the consoles are
+	// still up and the wider teardown at 11dc:0ab2 takes them with it, ending by
+	// clearing the screen and priority planes (11dc:015d).
+	if (!wasFullScreen) {
+		removeBridgeActors();
+		_gfx->clearScreenAndPriBuffer();
+	}
+	// The starfield sprite is registered once and kept, and the wider arm drops it
+	// too (11dc:0ade).
+	if (_gfx->hasSprite(&_starfieldSprite))
+		_gfx->delSprite(&_starfieldSprite);
+
 	_mouseControllingShip = false;
 	_keyboardControlsMouse = true;
 }
