@@ -20,6 +20,7 @@
  */
 
 #include "startrek/room.h"
+#include "startrek/rooms/veng.h"
 
 namespace StarTrek {
 
@@ -28,7 +29,7 @@ enum vengTextIds {
 	TX_SPEAKER_KIRK, TX_SPEAKER_MCCOY, TX_SPEAKER_SPOCK, TX_SPEAKER_ELASI_CAPTAIN, TX_SPEAKER_UHURA,
 	TX_VEN2_098, TX_VEN2_028, TX_VEN2_066, TX_VENA_F32, TX_VENA_F34,
 	TX_VENA_F40, TX_VEN6N007, TX_VEN4N010, TX_VEN2U093, TX_MUD4_018,
-	TX_BRIDU146, /*TX_DEM3_019, TX_VEN4_016, TX_G_014,*/ TX_VEN0_016
+	TX_BRIDU146
 };
 
 // TODO: Finish floppy offsets
@@ -49,10 +50,6 @@ extern const RoomTextOffsets vengTextOffsets[] = {
 	{ TX_VEN2U093, 6021, 0, 0, 0 },
 	{ TX_MUD4_018, 5820, 0, 0, 0 },
 	{ TX_BRIDU146, 5889, 0, 0, 0 },
-	//{ TX_DEM3_019, 0, 0, 0, 0 },	// Examining dead guy 1
-	//{ TX_VEN4_016, 0, 0, 0, 0 },	// Examining dead guy 2
-	//{ TX_G_014, 0, 0, 0, 0 },	// Examining dead guy 3
-	{ TX_VEN0_016, 8838, 0, 0, 0 },	// Examining dead guy 4
 	{          -1, 0,    0, 0, 0 }
 };
 
@@ -137,17 +134,11 @@ void Room::vengaUseCommunicator() {
 }
 
 void Room::vengaUseMccoyOnDeadGuy() {
-	showText(TX_SPEAKER_MCCOY, TX_VEN0_016);
-
-	// TODO: Implement the random description again?
-#if 0
-	int val = getRandomWordInRange(0, 5);
-
-	switch (val) {
+	// The dispatch is at VENG6.RDF 0x2056, where 4 and 5 have arms of their own
+	// carrying identical copies (0x2168 and 0x21a3). The other four rooms that hold a
+	// body carry the same code and the same six strings.
+	switch (getRandomWordInRange(0, 5)) {
 	case 0:
-		// NOTE: The exact text differs from the text used in DEM3. But, in order for this
-		// text indexing scheme to work, two rooms can't use the same audio with different
-		// text. Original was "He's dead, jim." instead of "He's dead, Jim...".
 		showText(TX_SPEAKER_MCCOY, TX_DEM3_019);
 		break;
 
@@ -160,15 +151,10 @@ void Room::vengaUseMccoyOnDeadGuy() {
 		showText(TX_SPEAKER_MCCOY, TX_G_014);
 		break;
 
-	case 4:
-	case 5:
+	default:	// 4 and 5, which the dispatch leaves to its last arm
 		showText(TX_SPEAKER_MCCOY, TX_VEN0_016);
 		break;
-
-	default:
-		break;
 	}
-#endif
 }
 
 }
