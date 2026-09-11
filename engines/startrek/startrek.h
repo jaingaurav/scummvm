@@ -255,6 +255,9 @@ public:
 	void loadBridgeActors();
 	void removeBridgeActors();
 	void restoreBridgeScreen();
+	void initBridgeViewscreenStarfield();
+	void initFullScreenViewStarfield();
+	void setStarfieldMagnification(int step);
 	void setBridgeFullScreen(bool fullScreen);
 	void drawTargetAnalysis(R3 *ship);
 	void drawAnalysisBitmap(const Common::String &filename, byte shade = 0);
@@ -890,6 +893,8 @@ public:
 	int16 _starfieldCenterX, _starfieldCenterY;
 	int16 _starfieldHalfWidth, _starfieldHalfHeight;
 	Common::Rect _starfieldRect;
+	// How much the starfield in use magnifies, as DS:0x66 holds it.
+	int16 _starfieldMagnification;
 	R3 _enterpriseR3;
 	R3 _r3Projectiles[32]; // every shot in flight, from either side
 	R3 *_r3LastTargetHit;

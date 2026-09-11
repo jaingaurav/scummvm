@@ -71,6 +71,7 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 	_emergencyPower.reset();
 	_enterpriseRollKey = 0;
 	_bridgeFullScreen = false;
+	_starfieldMagnification = BRIDGE_VIEW_MAGNIFICATION;
 	_restartGame = false;
 	_confineBridgeCursor = false;
 	_analysisPanelBackup = nullptr;
@@ -370,6 +371,7 @@ void StarTrekEngine::resetBattle() {
 	_battle.reset();
 	_battle.lost = false;
 	_bridgeFullScreen = false;
+	_starfieldMagnification = BRIDGE_VIEW_MAGNIFICATION;
 	_bridgeRepairTarget = kR3RepairNone;
 	_r3LastTargetHit = nullptr;
 	_bridgeEventCount = 0;

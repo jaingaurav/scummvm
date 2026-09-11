@@ -205,16 +205,17 @@ enum R3SystemType {
 // An angle in those units as radians, for the trig the port does in floating point.
 double r3Radians(int32 units);
 
-// How much of the sky a starfield covers, as a half angle: a half turn over the
-// magnification at DS:0x66, divided at each call site (11dc:08f0 for the bridge
-// viewscreen, 11dc:0877 for the full screen one). DS:0x66 is a variable and not a
-// constant: it starts at 6, 11dc:26fd puts 4 in it when the tactical view takes the
-// whole screen and 11dc:2727 puts 6 back when it gives it up, and the '.' and ','
-// keys move it between 4 and 8 (11dc:1a36, 11dc:1a09) and rebuild the current
-// viewport (11dc:1a68). These two are those defaults, 30 and 45 degrees; the
-// magnification keys are still a TODO in the bridge key handler.
-#define BRIDGE_VIEW_HALF_ANGLE (HALF_TURN / 6)
-#define FULL_SCREEN_VIEW_HALF_ANGLE (HALF_TURN / 4)
+// How much of the sky a starfield covers is set as a magnification, the divisor the
+// DOS build keeps at DS:0x66: the half angle is a half turn over it, divided at each
+// call site (11dc:08f0 for the bridge viewscreen, 11dc:0877 for the full screen one),
+// so a larger divisor is a narrower field and a bigger picture. The tactical view and
+// the bridge view each force their own as they take the screen (11dc:26fd, 11dc:2727)
+// - 45 and 30 degrees - and the '.' and ',' keys move it a step at a time between
+// these bounds (11dc:1a36, 11dc:1a09).
+#define BRIDGE_VIEW_MAGNIFICATION 6
+#define FULL_SCREEN_VIEW_MAGNIFICATION 4
+#define MIN_VIEW_MAGNIFICATION 4
+#define MAX_VIEW_MAGNIFICATION 8
 
 // Turn rates are counted in a different unit from bearings: 1/1024 of a radian a
 // frame, which happens to share the divisor above without being the same thing. The

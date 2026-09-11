@@ -136,10 +136,7 @@ void StarTrekEngine::loadBridge() {
 		_enterpriseStatsLoaded = true;
 	}
 
-	// The viewscreen's own corners, as pushed at 11dc:08fc, 11dc:08fa, 11dc:08f7
-	// and 11dc:08f5. All four are inclusive, which puts the projection centre at
-	// (72 + 247) / 2 = 159 (1972:002e).
-	initStarfield(72, 30, 247, 102, BRIDGE_VIEW_HALF_ANGLE);
+	initBridgeViewscreenStarfield();
 
 	_gfx->setBackgroundImage("bridge");
 	_gfx->loadPri("bridge");
@@ -310,13 +307,22 @@ void StarTrekEngine::removeBridgeActors() {
 		_gfx->delSprite(&_tacticalScopeSprite);
 }
 
+// The viewscreen's own corners, as pushed at 11dc:08fc, 11dc:08fa, 11dc:08f7 and
+// 11dc:08f5. All four are inclusive, which puts the projection centre at
+// (72 + 247) / 2 = 159 (1972:003a). FUN_11dc_08e6 takes the half angle from
+// whatever magnification is set (11dc:08f0).
+void StarTrekEngine::initBridgeViewscreenStarfield() {
+	initStarfield(72, 30, 247, 102, HALF_TURN / _starfieldMagnification);
+}
+
 // Put the bridge back after a full screen starfield has been up: the viewport has
 // to be restored along with the art, or the starfield keeps the full screen rect.
 // FUN_11dc_08e6, which 11dc:2732 calls on the way out of that view.
 void StarTrekEngine::restoreBridgeScreen() {
-	// The viewscreen's own corners again (11dc:08fc, 11dc:08fa, 11dc:08f7,
-	// 11dc:08f5).
-	initStarfield(72, 30, 247, 102, BRIDGE_VIEW_HALF_ANGLE);
+	// Giving up the whole screen puts the viewscreen's own magnification back
+	// (11dc:2727), whatever the player had set.
+	_starfieldMagnification = BRIDGE_VIEW_MAGNIFICATION;
+	initBridgeViewscreenStarfield();
 	_gfx->setBackgroundImage("bridge");
 	_gfx->loadPri("bridge");
 	_gfx->copyBackgroundScreen();
@@ -329,7 +335,39 @@ void StarTrekEngine::restoreBridgeScreen() {
 // consoles come off and the viewscreen takes the whole display but for its
 // leftmost column and top row.
 void StarTrekEngine::initFullScreenStarfield() {
-	initStarfield(2, 2, 319, 199, FULL_SCREEN_VIEW_HALF_ANGLE);
+	// Taking the whole screen forces its own magnification (11dc:26fd).
+	_starfieldMagnification = FULL_SCREEN_VIEW_MAGNIFICATION;
+	initFullScreenViewStarfield();
+}
+
+// The whole display but for its leftmost column and top row, as FUN_11dc_086d
+// builds it, again at whatever magnification is set (11dc:0877).
+void StarTrekEngine::initFullScreenViewStarfield() {
+	initStarfield(2, 2, 319, 199, HALF_TURN / _starfieldMagnification);
+}
+
+// The ',' and '.' keys, which share every instruction but the limit and the
+// direction (11dc:19e2 and 11dc:1a0f fall into the common tail at 11dc:1a39).
+void StarTrekEngine::setStarfieldMagnification(int step) {
+	// At the limit the key does nothing at all, not even speak (11dc:19e7,
+	// 11dc:1a14).
+	int16 wanted = CLIP<int16>(_starfieldMagnification + step, MIN_VIEW_MAGNIFICATION, MAX_VIEW_MAGNIFICATION);
+	if (wanted == _starfieldMagnification)
+		return;
+	_starfieldMagnification = wanted;
+
+	// The helm reports the new level before the viewport is rebuilt (11dc:1a47
+	// formats the message and 11dc:1a60 speaks it, 11dc:1a85 rebuilds), counting
+	// from one where the divisor counts from four (11dc:1a3c subtracts three).
+	showTextboxBridge(kBridgeTalkerSulu,
+	                  Common::String::format("Magnification %d", _starfieldMagnification - MIN_VIEW_MAGNIFICATION + 1));
+
+	// Only the camera distance changes; whichever rect is up keeps its corners
+	// (11dc:1a72 for the full screen, 11dc:1a90 for the viewscreen).
+	if (_bridgeFullScreen)
+		initFullScreenViewStarfield();
+	else
+		initBridgeViewscreenStarfield();
 }
 
 // One setter for the pair FUN_11dc_26ed and FUN_11dc_2717, each of which tests the
@@ -1799,10 +1837,10 @@ void StarTrekEngine::handleBridgeEvents() {
 				setBridgeControlMode(!_mouseControllingShip);
 				break;
 			case Common::KEYCODE_COMMA:	// Reduce the main view screen magnification
-				// TODO
+				setStarfieldMagnification(-1);
 				break;
 			case Common::KEYCODE_PERIOD:	// Enlarge the main view screen magnification
-				// TODO
+				setStarfieldMagnification(1);
 				break;
 			case Common::KEYCODE_o:	// Enter/exit orbit
 				handleBridgeMenu(kBridgeSuluOrbit);
@@ -2547,6 +2585,10 @@ void StarTrekEngine::orbitPlanet(bool enter, bool announce) {
 	const char *enteringOrbitText = "#BRID\\B_333#Entering standard orbit.";
 	const char *leavingOrbitText = "#BRID\\B_335#Leaving orbit.";
 
+	// The shot runs at the views' own magnifications and the player's setting
+	// comes back with the bridge: 11dc:274d saves it and 11dc:27c1 puts it back.
+	int16 savedMagnification = _starfieldMagnification;
+
 	_gfx->fadeoutScreen();
 	_gfx->toggleMouse(false);
 	removeBridgeActors();
@@ -2570,6 +2612,7 @@ void StarTrekEngine::orbitPlanet(bool enter, bool announce) {
 	_enterpriseState.inOrbit = enter;
 
 	restoreBridgeScreen();
+	_starfieldMagnification = savedMagnification;
 	_starfieldPosition = _enterpriseR3.pos;
 	_someMatrix = _enterpriseR3.matrix;
 	updateStarfieldAndShips(false);
