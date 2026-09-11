@@ -1626,12 +1626,18 @@ void StarTrekEngine::bridgeCrewAction(int crewId) {
 			curCrewTexts++;
 		}
 
-		// Uhura's hailing sequences
+		// Uhura's hailing sequences. Only a chapter that has a viewscreen contact
+		// takes her station event: a chapter handler with no case for her leaves it
+		// on the queue for the generic handler to answer instead of advancing the
+		// head itself (3e8d:0201 hands it to FUN_11dc_1c82 once the ship has
+		// arrived, which advances the head at 11dc:1cb9), so her own line still
+		// has to come out below.
 		if (crewId == kBridgeTalkerUhura && _currentPlanet == _targetPlanet) {
 			if (!_hailedTarget) {
-				contactTargetAction();
-				_hailedTarget = true;
-				return;
+				if (contactTargetAction()) {
+					_hailedTarget = true;
+					return;
+				}
 			} else if (_currentPlanet == kPlanetBetaMyamid && _hailedTarget) {
 				hailTheMasada();
 				return;
@@ -1709,13 +1715,16 @@ void StarTrekEngine::bridgeCrewAction(int crewId) {
 	}
 }
 
-void StarTrekEngine::contactTargetAction() {
+// Whether the chapter had a contact to make, which is the caller's cue to stop
+// rather than answer Uhura itself. Each chapter handler has its own arm: 3c13:060d
+// hails Pollux, 3ddd:0762 puts the Centurion on the viewscreen for Ark 7.
+bool StarTrekEngine::contactTargetAction() {
 	switch (_targetPlanet) {
 	case kPlanetPollux:	// Chapter 1: Demon world (demon)
 		_sound->playSoundEffectIndex(kSfxHailing);
 		showTextboxBridge(kBridgeTalkerUhura, 17);
 		showBridgeScreenTalkerWithMessage(18, "Priest", "prst");
-		break;
+		return true;
 	case kPlanetBetaMyamid: // Chapter 2: Hijacked (tug)
 		if (!_hailedTarget) {
 			showTextboxBridge(kBridgeTalkerUhura, 21);
@@ -1726,17 +1735,14 @@ void StarTrekEngine::contactTargetAction() {
 		} else {
 			hailTheMasada();
 		}
-		break;
+		return true;
 	case kPlanetArk7:	// Chapter 3: Love's Labor Jeopardized (love)
 		_sound->playSoundEffectIndex(kSfxHailing);
 		showTextboxBridge(kBridgeTalkerUhura, 14);
 		showBridgeScreenTalkerWithMessage(15, "Centurion Preax", "romula");
-		break;
-	// There is no fourth case. Only chapters 1 to 3 put anyone on the viewscreen
-	// for Uhura: the handlers that call FUN_11dc_2a59 for a station are 3c13, 3cb2
-	// and 3ddd, and the later chapters answer her with plain crew lines instead
-	// (3e8d:01cc, 3f59:0432, 4074:0394 and 40e6:06c4), which bridgeCrewAction()
-	// gives.
+		return true;
+	default:
+		return false;
 	}
 }
 

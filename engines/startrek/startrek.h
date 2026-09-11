@@ -300,7 +300,7 @@ private:
 	void finishTrialDebrief();
 	void updateFeatherEncounter();
 	void provokeTaraz();
-	void contactTargetAction();
+	bool contactTargetAction();
 	void orbitPlanetSequence(int shapeId);
 	void negotiateWithElasiCereth();
 	void hailTheMasada();
