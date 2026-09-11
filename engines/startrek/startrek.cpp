@@ -296,7 +296,11 @@ Common::Error StarTrekEngine::runGameMode(int mode, bool resume) {
 			switch (_gameMode) {
 			case GAMEMODE_BRIDGE:
 				_sound->loadMusicFile("bridge");
-				initBridge(false);	// TODO: param
+				// 252f:0213 passes 1. The flag gates initStarfieldPosition()
+				// (11dc:0b34), which the load path skips (1e8e:0797) because the
+				// camera position comes back out of the save; ours does not carry
+				// it, so initBridge() still resets it either way.
+				initBridge(true);
 				break;
 
 			case GAMEMODE_AWAYMISSION:
