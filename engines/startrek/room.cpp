@@ -201,7 +201,6 @@ Common::Point Room::getBeamInPosition(int crewmanIndex) {
 		int base = RDF_BEAM_IN_POSITIONS + crewmanIndex * 4;
 		return Common::Point(readRdfWord(base), readRdfWord(base + 2));
 	} else {
-		// TODO
 		return Common::Point(86, 158);
 	}
 }
