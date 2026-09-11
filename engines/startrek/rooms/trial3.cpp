@@ -105,7 +105,6 @@ enum trial3TextIds {
 	TX_TRI3U099
 };
 
-// TODO: Finish floppy offsets
 extern const RoomTextOffsets trial3TextOffsets[] = {
 	{ TX_SPEAKER_KIRK, 275, 0, 0, 0 },
 	{ TX_SPEAKER_MCCOY, 286, 0, 0, 0 },
