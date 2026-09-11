@@ -820,7 +820,6 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		// FUN_2f0d_315a(0, 0) when Sulu's line finishes (3c13:03db); standing down
 		// already zeroed both requests, so only the cursor is left to refresh.
 		setBridgeMouseCursor();
-		// TODO: Delete 3D object
 		// FUN_3c13_03b1 fires 20 ticks after Sulu's line (3c13:02d4 zeroes the counter):
 		// the hail, Uhura, then Kirk, whose mode 1 queues the Admiral (3c13:04ad).
 		waitBridgeTicks(20);
@@ -894,7 +893,9 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		// We moved their actions in separate functions instead.
 		break;
 	case kSeqApproachedTheMasada:
-		// TODO: approach the Masada 3D animation
+		// Spock waits sixteen ticks after the shot before speaking (3cb2:059f zeroes
+		// the counter, 3cb2:06ca picks the line off 0x10).
+		waitBridgeTicks(16);
 		showTextboxBridge(kBridgeTalkerSpock, 20); // There she is, Captain. She does not appear to be seriously damaged
 		_hailedTarget = false;
 		_beamDownAllowed = false;
@@ -1333,15 +1334,18 @@ void StarTrekEngine::bridgeCrewAction(int crewId) {
 		} else if (_currentPlanet != _targetPlanet || _enterpriseState.inOrbit) {
 			// 11dc:23ea and 11dc:23f6 branch to the same textbox at 11dc:2421.
 			showTextboxBridge(kBridgeTalkerSulu, missionNotOverText);
+		} else if (_targetPlanet == kPlanetBetaMyamid) {
+			// 3cb2:0591 runs the shot and 3cb2:0599 sets the flag; the helm says
+			// nothing.
+			orbitPlanetSequence(6);
+			_enterpriseState.inOrbit = true;
+			_bridgeSequenceToLoad = kSeqApproachedTheMasada;
 		} else {
-			if (_targetPlanet == kPlanetBetaMyamid) {
-				orbitPlanetSequence(6);
-				_bridgeSequenceToLoad = kSeqApproachedTheMasada;
-			} else if (_targetPlanet == kPlanetHarlequin) {
-				orbitPlanetSequence(5);
-			}
-
+			// 3e8d:0746 catches the navigation order and 3e8d:0758 hands it to the
+			// default handler; the shot follows the orbit (3e8d:0769).
 			orbitPlanet(true, true);
+			if (_targetPlanet == kPlanetHarlequin)
+				orbitPlanetSequence(5);
 		}
 		break;
 	case kBridgeTalkerKirk:
