@@ -1290,10 +1290,12 @@ void StarTrekEngine::bridgeCrewAction(int crewId) {
 				// Chapter 2, disallow beaming down until the correct code is set
 				showTextboxBridge(kBridgeTalkerSulu, 28); // Captain, the Masada's shields are still up
 			} else {
-				if (_missionToLoad != "FEATHER")
-					showTextboxBridge(kBridgeTalkerKirk, transporterText);
-				else
+				// VENG gets no line at all and FEATHER its own; every other
+				// mission gets C_060 (11dc:2278, 11dc:228e, 11dc:22c1).
+				if (_missionToLoad == "FEATHER")
 					showTextboxBridge(kBridgeTalkerKirk, transporterTextFeather);
+				else if (_missionToLoad != "VENG")
+					showTextboxBridge(kBridgeTalkerKirk, transporterText);
 				_gameMode = GAMEMODE_BEAMDOWN;
 			}
 		}
