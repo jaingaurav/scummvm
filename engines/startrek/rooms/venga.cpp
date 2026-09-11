@@ -32,7 +32,6 @@ enum vengTextIds {
 	TX_BRIDU146
 };
 
-// TODO: Finish floppy offsets
 extern const RoomTextOffsets vengTextOffsets[] = {
 	{ TX_SPEAKER_KIRK, 6590, 0, 0, 0 },
 	{ TX_SPEAKER_MCCOY, 6601, 0, 0, 0 },

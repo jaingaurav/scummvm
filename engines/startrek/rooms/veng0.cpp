@@ -126,7 +126,6 @@ enum veng0TextIds {
 	TX_VEN4N010, TX_VEN6N007, TX_VEN0_32
 };
 
-// TODO: Finish floppy offsets
 extern const RoomTextOffsets veng0TextOffsets[] = {
 	{ TX_SPEAKER_KIRK, 6590, 0, 0, 0 },
 	{ TX_SPEAKER_MCCOY, 6601, 0, 0, 0 },
