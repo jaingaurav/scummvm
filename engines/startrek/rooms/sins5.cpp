@@ -147,7 +147,6 @@ enum sins5TextIds {
 	TX_SIN5N013
 };
 
-// TODO: Finish floppy offsets
 extern const RoomTextOffsets sins5TextOffsets[] = {
 	{ TX_SPEAKER_KIRK, 291, 0, 0, 0 },
 	{ TX_SPEAKER_MCCOY, 302, 0, 0, 0 },

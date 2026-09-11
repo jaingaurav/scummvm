@@ -102,7 +102,6 @@ enum sins2TextIds {
 	TX_SIN2N007, TX_SIN2N008, TX_SIN2U085, TX_SIN2U096, TX_SIN2U097
 };
 
-// TODO: Finish floppy offsets
 extern const RoomTextOffsets sins2TextOffsets[] = {
 	{ TX_SPEAKER_KIRK, 301, 0, 0, 0 },
 	{ TX_SPEAKER_MCCOY, 312, 0, 0, 0 },

@@ -137,7 +137,6 @@ enum sins3TextIds {
 	TX_SIN3_LASERSETTING010, TX_SIN3_LASERSETTING100, TX_SIN3_LASERCANCEL
 };
 
-// TODO: Finish floppy offsets
 extern const RoomTextOffsets sins3TextOffsets[] = {
 	{ TX_SPEAKER_KIRK, 289, 0, 0, 0 },
 	{ TX_SPEAKER_MCCOY, 300, 0, 0, 0 },
@@ -187,6 +186,8 @@ extern const RoomTextOffsets sins3TextOffsets[] = {
 	{ TX_SIN3N012, 1816, 0, 0, 0 },
 	{ TX_SIN3N013, 2038, 0, 0, 0 },
 	{ TX_SIN3N014, 5404, 0, 0, 0 },
+	// These four are stored straight into the keypad menu's word array rather than
+	// loaded by a `mov bx` (SINS3.RDF:0x0e0c).
 	{ TX_SIN3_LASERSETTING001, 3605, 0, 0, 0 },
 	{ TX_SIN3_LASERSETTING100, 3675, 0, 0, 0 },
 	{ TX_SIN3_LASERSETTING010, 3640, 0, 0, 0 },

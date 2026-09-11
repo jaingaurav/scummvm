@@ -101,7 +101,6 @@ enum sins1TextIds {
 	TX_SIN1N008, TX_SIN1N009, TX_SIN1N010, TX_SIN1N011
 };
 
-// TODO: Finish floppy offsets
 extern const RoomTextOffsets sins1TextOffsets[] = {
 	// SINS1.RDF:0x0925 is `mov ax,301` (Capt. Kirk) and `mov bx,2352` (SIN1_001)
 	{ TX_SPEAKER_KIRK, 301, 0, 0, 0 },
