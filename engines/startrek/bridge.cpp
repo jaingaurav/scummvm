@@ -1131,7 +1131,9 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_resource->setTxtFileName(_missionName);
 		orbitPlanet(true, false);	// 3fed:0080
 		showTextboxBridge(kBridgeTalkerKirk, 0);	// Captain's Log. We have come to the ruined Klingon planet of Hrakkour...
-		// TODO
+		// 3fed:00b1 queues a station action for the transporter, which the chapter's
+		// own handler passes straight to the default one (3fed:0103).
+		handleBridgeMenu(kBridgeKirkTransporter);
 		break;
 	case kSeqEndMissionTrial:
 		// In the original, this was in the same function as the start. It's a separate function in our implementation
