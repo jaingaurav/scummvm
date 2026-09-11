@@ -47,9 +47,12 @@ IWFile::IWFile(StarTrekEngine *vm, const Common::String &filename) {
 	delete file;
 }
 
-// FIXME: same issue with sorting as with "compareSpritesByLayer" in graphics.cpp.
+// Ties are broken by index because the DOS comparator (1000:1db3) returns
+// cost1 - cost2 and nothing else, leaving their order to its sort routine.
 bool iwSorter(const Common::Point &p1, const Common::Point &p2) {
-	return p1.y < p2.y;
+	if (p1.y != p2.y)
+		return p1.y < p2.y;
+	return p1.x < p2.x;
 }
 
 int IWFile::getClosestKeyPosition(int16 x, int16 y) {
@@ -60,6 +63,8 @@ int IWFile::getClosestKeyPosition(int16 x, int16 y) {
 
 	for (int i = 0; i < _numEntries; i++) {
 		sortedIndices[i].x = i;
+		// 3a22:03eb accumulates dx*dx + dy*dy into a 32-bit value and takes an
+		// integer square root of it, which is what this cost stands for.
 		sortedIndices[i].y = (int16)sqrt((double)_keyPositions[i].sqrDist(Common::Point(x, y)));
 	}
 
