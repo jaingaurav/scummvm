@@ -631,9 +631,11 @@ void StarTrekEngine::handleAwayMissionAction() {
 					text.setChar(_missionName[0], 6);
 					text.setChar(_missionName[1], 7);
 					text.setChar(_missionName[2], 8);
+					// Fixed in the DOS build too: 1e8e:23c2 loads the literal at
+					// DS:0x2e5f for this arm, with 0xa1 as the colour at 1e8e:23c7,
+					// and the crew-label table at DS:0x42 holds the same text at
+					// index 3.
 					showTextbox("Security Officer", text, 20, 20, TEXTCOLOR_RED, 0);
-					// TODO: replace "Security Officer" string with their actual name as
-					// an enhancement?
 				} else if (!_room->handleActionWithBitmask(action)) {
 					int index = getRandomWord() % 7;
 					if (index & 1)
