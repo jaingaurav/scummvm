@@ -349,6 +349,12 @@ void StarTrekEngine::renderBanAboveSprites() {
 	if ((_frameIndex & 3) != 0)
 		return;
 
+	// A copy of the screen stands in for the persistent off-screen bitmap the DOS
+	// build composites into: the BAN copy at 1000:0d18 reads its pixels out of that
+	// buffer (1000:10bd) rather than out of the stream, which is only a change mask.
+	// One copy covers the whole frame.
+	::Graphics::Surface surface;
+
 	for (int i = 0; i < MAX_BAN_FILES; i++) {
 		if (!_banFiles[i])
 			continue;
@@ -376,10 +382,8 @@ void StarTrekEngine::renderBanAboveSprites() {
 			// redrawn, the transparent sprites (ie. textboxes) would further darken any
 			// pixels behind them that haven't been updated this frame. So, we can't just
 			// update everything in this rectangle.
-			// FIXME: This copies the entire screen surface for temporary drawing, which
-			// is somewhat wasteful. Original game had one more graphics layer it drew to
-			// before the screen was updated...
-			::Graphics::Surface surface;
+			if (!surface.getPixels())
+				_gfx->copyScreenToSurface(&surface);
 			_gfx->drawAllSpritesInRectToSurface(rect, &surface);
 
 			byte *destPixels = _gfx->lockScreenPixels();
@@ -420,11 +424,12 @@ void StarTrekEngine::renderBanAboveSprites() {
 			}
 
 			_gfx->unlockScreenPixels();
-			surface.free();
 
 			_banFileOffsets[i] = _banFiles[i]->pos();
 		}
 	}
+
+	surface.free();
 }
 
 void StarTrekEngine::removeActorFromScreen(int actorIndex) {

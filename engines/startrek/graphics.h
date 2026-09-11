@@ -122,8 +122,13 @@ public:
 	void drawSprite(const Sprite &sprite, ::Graphics::Surface *surface, const Common::Rect &rect, int rectLeft = 0, int rectTop = 0);
 	void drawAllSprites(bool updateScreenFlag = true);
 	/**
-	 * This function should only be called after "drawAllSprites" (so that sprite rects
-	 * are updated).
+	 * Copies the screen into the given surface, allocating it.
+	 */
+	void copyScreenToSurface(::Graphics::Surface *surface);
+	/**
+	 * Composites the sprites overlapping "rect" onto a surface that already holds the
+	 * screen (see "copyScreenToSurface"). This function should only be called after
+	 * "drawAllSprites" (so that sprite rects are updated).
 	 */
 	void drawAllSpritesInRectToSurface(const Common::Rect &rect, ::Graphics::Surface *surface);
 	/**

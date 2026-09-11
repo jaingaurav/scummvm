@@ -644,10 +644,12 @@ void Graphics::drawAllSprites(bool updateScreenFlag) {
 		this->updateScreen();
 }
 
-void Graphics::drawAllSpritesInRectToSurface(const Common::Rect &rect, ::Graphics::Surface *surface) {
+void Graphics::copyScreenToSurface(::Graphics::Surface *surface) {
 	surface->copyFrom(*_vm->_system->lockScreen());
 	_vm->_system->unlockScreen();
+}
 
+void Graphics::drawAllSpritesInRectToSurface(const Common::Rect &rect, ::Graphics::Surface *surface) {
 	for (int i = 0; i < _numSprites; i++) {
 		Sprite *sprite = _sprites[i];
 		if (!sprite->isOnScreen)
