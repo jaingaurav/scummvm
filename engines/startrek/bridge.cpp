@@ -1352,18 +1352,33 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		removeActorFromScreen(2);
 		_bridgeSequenceToLoad = kSeqStartMissionVeng;
 		break;
-	case kSeqStartMissionVeng:
+	case kSeqStartMissionVeng: {
 		_missionName = _missionToLoad = "VENG";
 		_resource->setTxtFileName(_missionName);
+		// Chapter 7 has no travel leg: its destination is wherever the ship already
+		// is (40e6:0041).
+		_targetPlanet = _currentPlanet;
 		_sound->loadMusicFile("bridgew");
 		standDownEnterprise();	// 40e6:0047
 		showMissionStartEnterpriseFlyby("VEN0\\FLYBY", "vengence");		// a typo in the original
 		showTextboxBridge(kBridgeTalkerKirk, 10);
 		showTextboxBridge(kBridgeTalkerSpock, 11);
+		orbitPlanetSequence(7);	// 40e6:00d9, the derelict Republic
 		showTextboxBridge(kBridgeTalkerKirk, 12);
 		showTextboxBridge(kBridgeTalkerUhura, 13);
-		// TODO
+
+		// Kirk's two replies come from veng.txt, the list at DS:0x1466 (40e6:013d).
+		// Which one he gives changes nothing: 40e6:0145 keeps the answer in a local
+		// that is never read again.
+		static const int16 replies[] = { 0, 1, -1 };
+		showText(&StarTrekEngine::readTextFromIdArrayWithChoices, (uintptr)replies, 160, 130, 176, true, false, false);
+
+		// The ship is in orbit as soon as the talking is done (40e6:0148) and the
+		// chapter beams the party down itself (40e6:0156).
+		_enterpriseState.inOrbit = true;
+		handleBridgeMenu(kBridgeKirkTransporter);
 		break;
+	}
 	case kSeqEndMissionVengAndGame:
 		_resource->setTxtFileName("VENG");
 		if (_enterpriseState.underAttack) {
