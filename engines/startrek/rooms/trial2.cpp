@@ -469,7 +469,7 @@ void Room::trial2UseSTricorderOnGlob() {
 }
 
 void Room::trial2UseCommunicator() {
-	if (_awayMission->trial.forceFieldDown) { // TODO: Refactor this between rooms?
+	if (_awayMission->trial.forceFieldDown) {
 		showText(TX_SPEAKER_UHURA, TX_TRI2U091);
 
 		const TextRef choices[] = {
