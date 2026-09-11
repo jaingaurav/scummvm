@@ -37,7 +37,7 @@ namespace StarTrek {
 class StarTrekEngine;
 class Room;
 
-// FIXME: Eventually get rid of Common::SharedPtr and dispose of file streams properly
+// Actor is copy-assigned whole, so its one handle to a loaded .anm is refcounted.
 typedef Common::SharedPtr<Common::MemoryReadStreamEndian> FileStream;
 
 // Objects 0-31 are "actors" that are drawn to the screen, are animated, etc.
