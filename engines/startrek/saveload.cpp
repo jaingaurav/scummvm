@@ -74,7 +74,7 @@ bool StarTrekEngine::showLoadMenu() {
 	return loadGame(slot);
 }
 
-const uint32 CURRENT_SAVEGAME_VERSION = 1;
+const uint32 CURRENT_SAVEGAME_VERSION = 2;
 
 bool StarTrekEngine::saveGame(int slot, Common::String desc) {
 	Common::String filename = getSavegameFilename(slot);
@@ -202,7 +202,13 @@ bool StarTrekEngine::saveOrLoadGameData(Common::SeekableReadStream *in, Common::
 		}
 	}
 
-	ser.syncAsUint16LE(_frameIndex);
+	// The DOS build writes four bytes here (1e8e:0251), which is the width of the
+	// counter: 11dc:0574 carries it with ADD and ADC and the frame handler reads the
+	// pair at 11dc:1e0d.
+	if (meta->version >= 2)
+		ser.syncAsUint32LE(_frameIndex);
+	else
+		ser.syncAsUint16LE(_frameIndex);
 	ser.syncAsUint16LE(_mouseControllingShip);
 	if (meta->version >= 1) {
 		ser.syncAsSint16LE(_enterpriseState.inOrbit);
