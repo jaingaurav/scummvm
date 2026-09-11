@@ -215,17 +215,23 @@ bool StarTrekEngine::saveOrLoadGameData(Common::SeekableReadStream *in, Common::
 		ser.syncAsSint16LE(_enterpriseState.underAttack);
 		ser.syncAsSint16LE(_randomEncounterType);
 
-		int16 unkFlag1 = 0; // TODO: word_5082e (either 0 or 1)
-		ser.syncAsSint16LE(unkFlag1);
-
-		int unkVar1 = 0;	// TODO: dword_519b0
-		ser.syncAsSint32LE(unkVar1);
+		if (meta->version < 2) {
+			// Two of three placeholders a version 1 savegame carries; nothing here ever
+			// set them, so all three were written as zeros.
+			int16 encounterHailDelay = 0;
+			int32 sequenceFrame = 0;
+			ser.syncAsSint16LE(encounterHailDelay);
+			ser.syncAsSint32LE(sequenceFrame);
+		}
 
 		ser.syncAsSint16LE(_currentPlanet);
 		ser.syncAsSint16LE(_targetPlanet);
 
-		int16 unkFlag2 = 0; // TODO: word_45ab8 (either 0 or -1)
-		ser.syncAsSint16LE(unkFlag2);
+		if (meta->version < 2) {
+			// The third of them.
+			int16 cameraDirection = 0;
+			ser.syncAsSint16LE(cameraDirection);
+		}
 	}
 
 	ser.syncString(_missionToLoad);
