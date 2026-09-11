@@ -437,8 +437,25 @@ void Sound::setSfxEnabled(bool enable) {
 }
 
 void Sound::checkLoopMusic() {
-	// TODO
-	// It might be better to get rid of this altogether and deal with it in callbacks...
+	// 2948:1031 does nothing while music is off, while the music slot holds no
+	// sequence (2948:104e), or while the driver still reports that sequence as
+	// playing: 2948:1060 asks the driver and 2948:1068 acts only on status 2,
+	// "finished", which 2948:0a3e distinguishes from 1, "playing".
+	if (!_vm->_musicWorking || !_vm->_musicEnabled)
+		return;
+
+	if (_midiSlots[0].track == MIDITRACK_NONE)
+		return;
+
+	if (_midiSlots[0].midiParser->isPlaying())
+		return;
+
+	// The DOS build restarts the slot's own sequence when that is already the
+	// looping track (2948:108e) and otherwise re-enters playMidiMusicTracks() for
+	// the looping track (2948:10a1). Either way the looping track is what ends up
+	// in the music slot, so one call covers both branches; a looping track of
+	// MIDITRACK_NONE clears the slot, as 2948:0987 does with track -1.
+	playMidiTrackInSlot(0, _loopingMidiTrack);
 }
 
 
