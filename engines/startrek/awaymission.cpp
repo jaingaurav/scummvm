@@ -291,11 +291,6 @@ void StarTrekEngine::handleAwayMissionEvents() {
 					handleBridgeComputer();
 				break;
 
-			case Common::KEYCODE_p:
-				// Pause game
-				// TODO
-				break;
-
 			case Common::KEYCODE_e:
 				if (event.kbd.flags & Common::KBD_CTRL) {
 					_sound->toggleSfx();
