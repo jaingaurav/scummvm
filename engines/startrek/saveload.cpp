@@ -293,10 +293,11 @@ bool StarTrekEngine::saveOrLoadGameData(Common::SeekableReadStream *in, Common::
 		ser.syncAsByte(_battle.endsOnOwnDamage);
 		ser.syncAsByte(_battle.lost);
 
+		// loadBridge() must not load the stats over the top of a real ship and put her
+		// back at the origin undamaged.
+		ser.syncAsByte(_enterpriseStatsLoaded);
+
 		if (ser.isLoading()) {
-			// The stats came out of the save, so loadBridge() must not reload them
-			// over the top and put the ship back at the origin undamaged.
-			_enterpriseStatsLoaded = true;
 			// Only the enemies go back on the object list. The Enterprise is the
 			// camera and is not drawn, and the only states that put her on it are the
 			// cutscenes and the wreck, none of which a save can be taken during.
