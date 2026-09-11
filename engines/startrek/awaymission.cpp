@@ -506,7 +506,9 @@ void StarTrekEngine::awayMissionGetLookOrTalk(int16 clickedObject) {
 
 void StarTrekEngine::unloadRoom() {
 	_gfx->fadeoutScreen();
-	// sub_2394b(); // TODO
+	// 1e8e:165b, between the fadeout and removeDrawnActorsFromScreen; the routine
+	// it calls (1e8e:506b) is what hideInventoryIcons() already reproduces.
+	hideInventoryIcons();
 	removeDrawnActorsFromScreen();
 	delete _room;
 	_room = nullptr;
