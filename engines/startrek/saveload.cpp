@@ -154,13 +154,20 @@ bool StarTrekEngine::loadGame(int slot) {
 		}
 	} else if (_gameMode == -1) {
 		initBridge(true);
+		// The DOS build assigns the previous mode itself on this branch alone
+		// (1e8e:0771); the other two leave it and let main's own comparison run the
+		// mode change, which would tear down the bridge this branch just set up.
 		_lastGameMode = GAMEMODE_BRIDGE;
-		// TODO: mode change
 	} else {
 		_resource->setTxtFileName(_missionToLoad);
 		initBridge(false);
-		// TODO: mode change
 	}
+
+	// None of the three branches returns to its caller in the DOS build: each ends in
+	// a longjmp into the setjmp at the top of main's loop (252f:016d), carrying the
+	// loaded mode as the value - 2 from the away mission branch (1e8e:074d) and 1
+	// from both bridge branches (1e8e:077c, 1e8e:07a6).
+	_resetGameMode = true;
 
 	return true;
 }

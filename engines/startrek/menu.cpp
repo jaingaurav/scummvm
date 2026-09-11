@@ -229,7 +229,6 @@ void StarTrekEngine::showOptionsMenu(int x, int y) {
 		break;
 	case 1: // Load
 		showLoadMenu();
-		_resetGameMode = true;
 		break;
 	case 2: // Enable music
 		_sound->setMusicEnabled(true);
@@ -1073,9 +1072,14 @@ void StarTrekEngine::showGameOverMenu() {
 		switch (selected) {
 		case 0: // Load game
 			_gfx->fadeoutScreen();
-			showLoadMenu(); // TODO: this probably manipulates the stack to jump out of this function...
-			_resetGameMode = true;
-			return;
+			// The DOS build does leave this function by way of the stack: the load
+			// ends in a longjmp (1e8e:0781) rather than a return. Cancelling the
+			// picker does return (2e72:06c2), so the menu has to stay up for that;
+			// loadGame() raises the flag only when a game was loaded.
+			showLoadMenu();
+			if (_resetGameMode)
+				return;
+			break;
 		case 1: // Restart
 			_gfx->fadeoutScreen();
 			// Unwind out of the game loop; runGameMode restarts the game from the top.
