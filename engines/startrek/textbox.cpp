@@ -307,10 +307,43 @@ int StarTrekEngine::showText(TextGetterFunc textGetter, uintptr var, int xoffset
 	if (lineFormattedText.empty()) { // Technically should check for nullptr
 		_gfx->delSprite(&textboxSprite);
 
-		// TODO: the DOS build does not stop here. 1e8e:3488 clears its own done flag and
-		// runs a second wait loop (1e8e:3490 to 1e8e:353b) over the same confirm,
-		// right-click and speech-done codes as the loop below, then frees the text bitmap
-		// at 1e8e:3544. Its event source (277b:1980) has no counterpart here yet.
+		// A line that is nothing but a speech tag formats to nothing, and the DOS build
+		// does not return once its textbox is gone: 1e8e:3488 clears a second done flag
+		// and waits in the loop from 1e8e:3490 to 1e8e:353b until the speech finishes or
+		// the player dismisses it.
+		bool doneShowingText = false;
+
+		while (!doneShowingText) {
+			int textboxReturnCode = handleSpeechOnlyEvents(ticksUntilClickingEnabled);
+
+			switch (textboxReturnCode) {
+
+			case MENUEVENT_RCLICK_OFFBUTTON:
+			case MENUEVENT_RCLICK_ONBUTTON:
+				if (ticksUntilClickingEnabled == 0) {
+					doneShowingText = true;
+					if (rclickCancelsChoice)
+						choiceIndex = -1;
+				}
+				break;
+
+			case TEXTBUTTON_CONFIRM:
+				doneShowingText = true;
+				break;
+
+			case TEXTBUTTON_SPEECH_DONE:
+				if (numChoices == 1)
+					doneShowingText = true;
+				break;
+
+			case MENUEVENT_ENABLEINPUT:
+			case MENUEVENT_LCLICK_OFFBUTTON:
+			default:
+				break;
+			}
+
+			ticksUntilClickingEnabled = 0;
+		}
 	} else {
 		loadMenuButtons("textbtns", xoffset + 0x96, yoffset - 0x11);
 

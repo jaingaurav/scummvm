@@ -863,6 +863,82 @@ int StarTrekEngine::handleMenuEvents(uint32 ticksUntilClickingEnabled, bool inTe
 	}
 }
 
+// 277b:1980 is a second copy of the poller above, reached only from the branch of
+// showText that has no line to draw (the call is at 1e8e:3498, and 277b:1980 has no
+// other caller). It shares that routine's deadline, click and speech handling byte
+// for byte, and differs in just two ways: no menu is loaded on that path, so the
+// tick case leaves out the button highlighting handleMenuEvents does at 277b:17e1,
+// and the only keys with a body are the ones that dismiss the line (277b:19d0).
+int StarTrekEngine::handleSpeechOnlyEvents(uint32 ticksUntilClickingEnabled) {
+	uint32 tickWhenClickingEnabled = _clockTicks + ticksUntilClickingEnabled;
+
+	while (true) {
+		TrekEvent event;
+		while (popNextEvent(&event)) {
+			switch (event.type) {
+
+			case TREKEVENT_TICK:
+				updateActorAnimations();
+				renderBanBelowSprites();
+				_gfx->drawAllSprites(false);
+				renderBanAboveSprites();
+				_gfx->updateScreen();
+
+				_sound->checkLoopMusic();
+
+				if (_finishedPlayingSpeech != 0) {
+					_finishedPlayingSpeech = 0;
+					if (_textDisplayMode != TEXTDISPLAY_WAIT)
+						return TEXTBUTTON_SPEECH_DONE;
+				}
+				_gfx->incPaletteFadeLevel();
+				_frameIndex++;
+
+				if (ticksUntilClickingEnabled != 0 && _clockTicks >= tickWhenClickingEnabled)
+					return MENUEVENT_ENABLEINPUT;
+				break;
+
+			// 277b:1a3e looks the click up in the highlighted button and then under the
+			// cursor; with no menu loaded neither can find one, so the off-button code is
+			// all this can return.
+			case TREKEVENT_LBUTTONDOWN:
+				_sound->playSoundEffectIndex(kSfxSelection);
+				return MENUEVENT_LCLICK_OFFBUTTON;
+
+			// Likewise 277b:1a86 only reaches its on-button code through a highlighted
+			// button, and the caller treats the two codes alike in any case.
+			case TREKEVENT_RBUTTONDOWN:
+				_sound->playSoundEffectIndex(kSfxSelection);
+				return MENUEVENT_RCLICK_OFFBUTTON;
+
+			case TREKEVENT_KEYDOWN:
+				switch (event.kbd.keycode) {
+				// 277b:19c7 sends these two into that same right-click block.
+				case Common::KEYCODE_ESCAPE:
+				case Common::KEYCODE_F2:
+					_sound->playSoundEffectIndex(kSfxSelection);
+					return MENUEVENT_RCLICK_OFFBUTTON;
+
+				case Common::KEYCODE_RETURN:
+				case Common::KEYCODE_KP_ENTER:
+				case Common::KEYCODE_F1:
+					_sound->playSoundEffectIndex(kSfxSelection);
+					return TEXTBUTTON_CONFIRM;
+
+				// The cursor and paging keys keep their cases at 277b:19e0 onwards, but
+				// every one of them just resumes the loop.
+				default:
+					break;
+				}
+				break;
+
+			default:
+				break;
+			}
+		}
+	}
+}
+
 void StarTrekEngine::unloadMenuButtons() {
 	if (_activeMenu->selectedButton != -1)
 		drawMenuButtonOutline(_activeMenu->sprites[_activeMenu->selectedButton].bitmap, 0x00);

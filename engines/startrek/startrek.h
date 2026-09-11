@@ -703,6 +703,11 @@ public:
 	 * clicked (usually an index, always positive).
 	 */
 	int handleMenuEvents(uint32 ticksUntilClickingEnabled, bool inTextbox);
+	/**
+	 * Variant of handleMenuEvents used while a line of speech plays with no textbox on
+	 * screen, so with no menu buttons to highlight or to click.
+	 */
+	int handleSpeechOnlyEvents(uint32 ticksUntilClickingEnabled);
 	void unloadMenuButtons();
 
 	/**
