@@ -1583,6 +1583,14 @@ void StarTrekEngine::showMissionPerformance(int score, int scoreMax, int mission
 	// same breath as the points themselves (11dc:2f9f, 11dc:2fa7).
 	_emergencyPower.reloadPerFrame += commendationPoints / 2;
 	_emergencyPower.reloadFrames += commendationPoints * 15;
+
+	// 11dc:2fab walks systems 2 to 5 and 11dc:2fe0 all six shield facings. A
+	// hardpoint's maxCharge is the damage it deals, so this is a stronger ship and
+	// not just a tougher one.
+	for (int i = kR3SystemPortTorpedoes; i <= kR3SystemStarboardPhasers; i++)
+		_enterpriseR3.systems[i].maxCharge += commendationPoints / 4;
+	for (int i = 0; i < NUM_R3_SIDES; i++)
+		_enterpriseR3.shields[i].maxCharge += commendationPoints / 2;
 }
 
 void StarTrekEngine::showBridgeScreenTalkerWithMessage(int textId, Common::String talkerHeader, Common::String talkerId, bool removeTalker) {
