@@ -774,6 +774,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_missionName = _missionToLoad = "DEMON";
 		_resource->setTxtFileName(_missionName);
 		_sound->loadMusicFile("bridgew");
+		standDownEnterprise();	// 3c13:0041
 		showMissionStartEnterpriseFlyby("DEM0\\FLYBY", "demon");
 		showTextboxBridge(kBridgeTalkerCaptainsLog, 0);
 		// The log has a tick case of its own at 151 (3c13:0142); the two crew lines
@@ -857,6 +858,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_missionName = _missionToLoad = "TUG";
 		_resource->setTxtFileName(_missionName);
 		_sound->loadMusicFile("bridge");
+		standDownEnterprise();	// 3cb2:0096
 		showMissionStartEnterpriseFlyby("TUG0\\FLYBY", "hijacked");
 		_sound->playMidiMusicTracks(MIDITRACK_0);
 		_sound->playSoundEffectIndex(kSfxHailing);
@@ -937,6 +939,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_missionName = _missionToLoad = "LOVE";
 		_resource->setTxtFileName(_missionName);
 		_sound->loadMusicFile("bridge");
+		standDownEnterprise();	// 3ddd:0045
 		showMissionStartEnterpriseFlyby("LOV0\\FLYBY", "tlove");
 		_sound->playSoundEffectIndex(kSfxHailing);
 		showTextboxBridge(kBridgeTalkerUhura, 0);
@@ -1232,6 +1235,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_missionName = _missionToLoad = "SINS";
 		_resource->setTxtFileName(_missionName);
 		_sound->loadMusicFile("bridge");
+		standDownEnterprise();	// 4074:0049
 		showMissionStartEnterpriseFlyby("SIN0\\FLYBY", "devilmon");
 		_sound->playSoundEffectIndex(kSfxHailing);
 		showTextboxBridge(kBridgeTalkerUhura, 0);
@@ -1271,6 +1275,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_missionName = _missionToLoad = "VENG";
 		_resource->setTxtFileName(_missionName);
 		_sound->loadMusicFile("bridgew");
+		standDownEnterprise();	// 40e6:0047
 		showMissionStartEnterpriseFlyby("VEN0\\FLYBY", "vengence");		// a typo in the original
 		showTextboxBridge(kBridgeTalkerKirk, 10);
 		showTextboxBridge(kBridgeTalkerSpock, 11);
