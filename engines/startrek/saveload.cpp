@@ -154,9 +154,10 @@ bool StarTrekEngine::loadGame(int slot) {
 		}
 	} else if (_gameMode == -1) {
 		initBridge(true);
-		// The DOS build assigns the previous mode itself on this branch alone
-		// (1e8e:0771); the other two leave it and let main's own comparison run the
-		// mode change, which would tear down the bridge this branch just set up.
+		// The loaded mode becomes the previous mode for every branch (1e8e:0731),
+		// which is the assignment above. This branch's loaded mode is -1, so it has
+		// to be corrected (1e8e:0771) or main's comparison would run a mode change
+		// and tear down the bridge this branch has just set up.
 		_lastGameMode = GAMEMODE_BRIDGE;
 	} else {
 		_resource->setTxtFileName(_missionToLoad);
