@@ -203,10 +203,6 @@ uint32 Resource::getSequentialFileOffset(uint32 offset, int fileIndex) {
 	return offset;
 }
 
-/**
- * TODO:
- *   - This is supposed to cache results, return same FileStream on multiple accesses.
- */
 Common::MemoryReadStreamEndian *Resource::loadFile(Common::String filename, int fileIndex, bool errorOnNotFound) {
 	bool bigEndian = _platform == Common::kPlatformAmiga;
 
