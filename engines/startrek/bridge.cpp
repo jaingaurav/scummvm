@@ -1695,8 +1695,6 @@ void StarTrekEngine::runBridge() {
 	while (_gameMode == GAMEMODE_BRIDGE && !_resetGameMode) {
 		handleBridgeEvents();
 
-		// TODO: pseudo-3D related functionality
-
 		if (_bridgeSequenceToLoad != kSeqNone) {
 			int bridgeSequence = _bridgeSequenceToLoad;
 			_bridgeSequenceToLoad = kSeqNone;
@@ -1791,9 +1789,6 @@ void StarTrekEngine::handleBridgeEvents() {
 			_sound->checkLoopMusic();
 			_frameIndex++;
 			_roomFrameCounter++;
-			// Three bytes of the counter, as the DOS build pushes them (11dc:0539).
-			addAction(ACTION_TICK, _roomFrameCounter & 0xff, (_roomFrameCounter >> 8) & 0xff,
-			          (_roomFrameCounter >> 16) & 0xff);
 			if (_roomFrameCounter >= 2)
 				_gfx->incPaletteFadeLevel();
 			break;
