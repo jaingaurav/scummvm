@@ -35,7 +35,12 @@ void StarTrekEngine::playIntro() {
 
 	initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
 
-	//delR3(&_enterpriseR3); // TODO: uncomment
+	// 2c64:008a takes the Enterprise back out of the object table here, because
+	// 252f:0458 has just put it in: the DOS counterpart of loadR3ShipData() ends
+	// with that addR3() and runs at 252f:00a3, one call ahead of playIntro(). Here
+	// loadBridge() loads the ship instead and a restart clears it through
+	// resetBattle(), so it is already absent and the same call would only raise
+	// delR3()'s "shape not found" error, which 1972:03fc raises as well.
 
 	R3 planetR3 = R3();
 	planetR3.matrix = initMatrix();
@@ -329,8 +334,9 @@ void StarTrekEngine::playIntro() {
 	}
 
 	_gfx->fadeoutScreen();
+	// The object type frame 186's delR3 cleared, written back at 2c64:0c5b.
+	_enterpriseR3.objectType = kR3ObjectShip;
 	_gfx->delSprite(&_starfieldSprite);
-	// TODO: the rest
 }
 
 void StarTrekEngine::showCreditsScreen(R3 *creditsBuffer, int index, bool deletePrevious) {
