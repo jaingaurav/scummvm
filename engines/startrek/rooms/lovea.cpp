@@ -315,7 +315,6 @@ void Room::loveaUseHumanLaughingGas() {
 
 void Room::loveaUseAmmonia() {
 	showDescription(TX_LOV2N005);
-	// TODO: redshirt says something in floppy edition only
 	loseItem(OBJECT_INH3);
 }
 
