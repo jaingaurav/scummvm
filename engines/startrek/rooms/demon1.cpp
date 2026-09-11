@@ -125,7 +125,6 @@ enum demon1TextIds {
 	TX_DEM1U078
 };
 
-// TODO: Finish floppy offsets
 extern const RoomTextOffsets demon1TextOffsets[] = {
 	{ TX_SPEAKER_KIRK, 5869, 0, 6162, 0 },
 	{ TX_SPEAKER_SPOCK, 5880, 0, 6173, 0 },

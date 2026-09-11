@@ -137,7 +137,6 @@ enum demon3TextIds {
 	TX_DEM3N017, TX_DEM3N018, TX_DEM3N019, TX_DEM3N020
 };
 
-// TODO: Finish floppy offsets
 extern const RoomTextOffsets demon3TextOffsets[] = {
 	{ TX_SPEAKER_KIRK, 6011, 0, 0, 0 },
 	{ TX_SPEAKER_MCCOY, 6022, 0, 0, 0 },
