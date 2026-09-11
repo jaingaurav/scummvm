@@ -1522,7 +1522,7 @@ bool StarTrekEngine::battleIsOver() {
 		R3 *ship = &_bridgeShipR3[i];
 		if (ship->systems[kR3SystemHull].charge * 2 <= ship->systems[kR3SystemHull].maxCharge)
 			ship->retreating = 1;
-		if (ship->objectType != kR3ObjectNone && ship->destroyed == 0 && ship->retreating == 0)
+		if (ship->objectType != kR3ObjectNone && ship->retreating == 0)
 			return false;
 	}
 	return true;

@@ -184,6 +184,10 @@ bool compareR3Objects(R3 *obj1, R3 *obj2) {
 	return obj1->viewDistance > obj2->viewDistance;
 }
 
+// How many pictures a ship's destruction runs through: the DOS build stops once the
+// counter passes 45 (1972:0554). The data holds them as bigexp00 to bigexp45.
+#define EXPLOSION_FRAMES 46
+
 // FUN_1972_04dd.
 void StarTrekEngine::updateStarfieldAndShips(bool drawStatic) {
 	bool enterpriseDestroyed = false;
@@ -214,13 +218,32 @@ void StarTrekEngine::updateStarfieldAndShips(bool drawStatic) {
 		}
 
 		switch (r3->objectType) {
-		case 1:
+		case kR3ObjectPlanet:
 			r3 = placeR3InView(r3);
 			break;
-		case 2:
-			// A ship. The DOS build only skips this while it is exploding, which
-			// isn't implemented yet.
-			r3 = placeR3InView(r3);
+		case kR3ObjectShip:
+			if (r3->destroyed == 0) {
+				r3 = placeR3InView(r3);
+			} else if (++r3->explosionFrame < EXPLOSION_FRAMES) {
+				// The explosion takes the ship's place, twice as wide and at twice
+				// the scale from the halfway point (1972:0598, 1972:05b4).
+				R3 *ship = r3;
+				int16 savedRadius = ship->boundRadius, savedScale = ship->scale;
+				bool grown = (ship->explosionFrame >= 24);
+				ship->scale = grown ? 12 : 6;
+				ship->boundRadius = savedRadius * (grown ? 2 : 1);
+				r3 = placeR3InView(ship);
+				ship->boundRadius = savedRadius;
+				ship->scale = savedScale;
+			} else {
+				if (r3 == &_enterpriseR3) {
+					enterpriseDestroyed = true;
+				} else {
+					delR3(r3);
+					r3->objectType = kR3ObjectNone;
+				}
+				r3 = nullptr;
+			}
 			break;
 		case kR3ObjectBillboard:
 			r3 = placeR3InView(r3);
@@ -245,7 +268,24 @@ void StarTrekEngine::updateStarfieldAndShips(bool drawStatic) {
 				drawR3Shape(r3);
 				break;
 			case kR3ObjectShip:
-				drawR3Shape(r3);
+				if (r3->destroyed == 0) {
+					drawR3Shape(r3);
+				} else {
+					// The ship stays visible inside the explosion at first (1972:06f2).
+					if (r3->explosionFrame < 21)
+						drawR3Shape(r3);
+
+					// loadR3Explosion() picks its frame from explosionFrame, so only the
+					// type (1972:0725) and the scale need standing in for the blast; the
+					// DOS build also parks shapeId at 4 for its own loader (1972:072d),
+					// and widens the blast halfway through (1972:0735).
+					int16 savedType = r3->objectType, savedScale = r3->scale;
+					r3->objectType = kR3ObjectExplosion;
+					r3->scale = (r3->explosionFrame >= 24) ? 12 : 6;
+					drawR3Shape(r3);
+					r3->objectType = savedType;
+					r3->scale = savedScale;
+				}
 				break;
 			case 3:
 				if (r3->shapeId == 1) {
@@ -752,6 +792,16 @@ void StarTrekEngine::loadR3BillboardShape(R3 *r3) {
 		r3->bitmap = new Bitmap(stream);
 }
 
+void StarTrekEngine::loadR3Explosion(R3 *r3) {
+	r3->bitmap = nullptr;
+
+	int frame = CLIP<int>(r3->explosionFrame, 0, EXPLOSION_FRAMES - 1);
+	Common::MemoryReadStreamEndian *stream =
+	    _resource->loadFile(Common::String::format("bigexp%02d.shp", frame), 0, false);
+	if (stream != nullptr)
+		r3->bitmap = new Bitmap(stream);
+}
+
 // Port side: releases the copy applyR3Cloak took of a cached bitmap.
 void StarTrekEngine::freeR3ShapeView(R3 *r3) {
 	delete r3->bitmap;
@@ -759,20 +809,24 @@ void StarTrekEngine::freeR3ShapeView(R3 *r3) {
 }
 
 void StarTrekEngine::drawR3Shape(R3 *r3) {
-	if (r3->objectType != kR3ObjectPlanet && r3->objectType != kR3ObjectShip && r3->objectType != kR3ObjectBillboard)
+	if (r3->objectType != kR3ObjectPlanet && r3->objectType != kR3ObjectShip
+	        && r3->objectType != kR3ObjectBillboard && r3->objectType != kR3ObjectExplosion)
 		return;
 
 	// A ship loads the view matching its orientation. Objects given a bitmap by their
 	// owner, such as the intro's planet and credits, keep it.
 	bool ownsBitmap = true;
-	if (r3->objectType == kR3ObjectShip)
+	if (r3->objectType == kR3ObjectShip) {
 		loadR3ShapeView(r3);
-	else if (r3->objectType == kR3ObjectPlanet)
+	} else if (r3->objectType == kR3ObjectPlanet) {
 		renderR3Planet(r3);
-	else if (r3->bitmap == nullptr)
+	} else if (r3->objectType == kR3ObjectExplosion) {
+		loadR3Explosion(r3);
+	} else if (r3->bitmap == nullptr) {
 		loadR3BillboardShape(r3);
-	else
+	} else {
 		ownsBitmap = false;
+	}
 
 	if (r3->bitmap != nullptr) {
 		// Two 2x2 mappings between the bitmap's own axes (u, v) and the
@@ -868,7 +922,10 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 			vFromY *= invSizeRatio;
 			break;
 		}
-		case 1:
+		case kR3ObjectExplosion:
+			// An explosion, scaled like a planet (the DOS build sends type 4 to the
+			// type-1 arm, 1972:0ef7).
+		case kR3ObjectPlanet:
 			// A planet. Its image is rebuilt every frame for the direction it is seen
 			// from, so it only needs scaling here, within limits.
 			sizeRatio = CLIP(sizeRatio, 0.01, 10.0);	// 1972:10ea
@@ -1455,6 +1512,7 @@ void StarTrekEngine::updateR3ShipCombat(R3 *ship) {
 	ship->rollCommand = 0;
 	steerR3Ship(ship);
 
+	// Aim is rolled against the charge left in the sensors.
 	int16 sensorMax = ship->systems[kR3SystemSensors].maxCharge;
 	int limit = sensorMax * 3 / 4;
 	if (limit > 0 && ship->systems[kR3SystemSensors].charge < (int16)(getRandomWord() % limit))
