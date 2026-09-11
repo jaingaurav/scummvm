@@ -1706,7 +1706,9 @@ void StarTrekEngine::handleBridgeEvents() {
 			_sound->checkLoopMusic();
 			_frameIndex++;
 			_roomFrameCounter++;
-			addAction(ACTION_TICK, _roomFrameCounter & 0xff, (_roomFrameCounter >> 8) & 0xff, 0);
+			// Three bytes of the counter, as the DOS build pushes them (11dc:0539).
+			addAction(ACTION_TICK, _roomFrameCounter & 0xff, (_roomFrameCounter >> 8) & 0xff,
+			          (_roomFrameCounter >> 16) & 0xff);
 			if (_roomFrameCounter >= 2)
 				_gfx->incPaletteFadeLevel();
 			break;
@@ -1758,7 +1760,9 @@ void StarTrekEngine::handleBridgeEvents() {
 				handleBridgeMenu(kBridgeFirePhasers);
 				break;
 			case Common::KEYCODE_SPACE:
-				handleBridgeMenu(kBridgeFireTorpedoes);
+				// 11dc:18b2 tests the control mode before it queues the menu id.
+				if (_mouseControllingShip)
+					handleBridgeMenu(kBridgeFireTorpedoes);
 				break;
 			case Common::KEYCODE_v:	// Toggle between the normal bridge view and full screen view
 				setBridgeFullScreen(!_bridgeFullScreen);
@@ -1778,8 +1782,8 @@ void StarTrekEngine::handleBridgeEvents() {
 			case Common::KEYCODE_n:	// Main star navigational map
 				handleBridgeMenu(kBridgeChekovNavigation);
 				break;
-			case Common::KEYCODE_k:	// Kirk's options
-				handleBridgeMenu(kBridgeKirkOptions);
+			case Common::KEYCODE_k:	// Kirk's command menu (11dc:19a9 queues menu id 0)
+				handleBridgeMenu(kBridgeKirkCommand);
 				break;
 			case Common::KEYCODE_t:	// Ask Mr. Spock for advice
 				handleBridgeMenu(kBridgeSpock);
