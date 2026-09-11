@@ -33,7 +33,13 @@ void StarTrekEngine::initAwayMission() {
 
 	_resource->setTxtFileName("ground");
 
-	// sub_23a60(); // TODO
+	// 23a2:0040, called from 1e8e:07f1 between the two lines around it: each
+	// beam-down clears the "have" flag of items 0x40 to 0x88 and re-sets it for the
+	// six the crew always carries. Only the flag is written; the rest of the entry
+	// is static data (23a2:0004 and 23a2:0022 store to offset 0 of a 16-byte entry).
+	for (int i = 0; i < NUM_ITEMS; i++)
+		_itemList[i].have = g_itemList[i].have;
+
 	_sound->loadMusicFile("ground");
 
 	loadRoom(_missionToLoad, _roomIndexToLoad);
