@@ -241,7 +241,9 @@ void Room::loveaTimer2Expired() {
 		_awayMission->love.spockInfectionCounter++;
 		if (_awayMission->love.spockInfectionCounter >= 100) { // Spock succumbs, game over
 			loadActorAnim(OBJECT_SPOCK, "sgetdn", -1, -1, 0);
-			playMidiMusicTracks(MIDITRACK_2); // FIXME: assembly had no second parameter...?
+			// LOVE0.RDF 0x0f3d pushes only the track; FUN_2948_0c1f acts on -2 and
+			// -3 alone (2948:0c3c, 2948:0c48), so the default loop type is right.
+			playMidiMusicTracks(MIDITRACK_2);
 			showDescription(TX_GENER004);
 			showGameOverMenu();
 		} else if (_awayMission->love.spockInfectionCounter == 15) {
@@ -305,7 +307,8 @@ void Room::loveaUseHumanLaughingGas() {
 	showText(TX_SPEAKER_SPOCK, TX_MUD2_040);
 	_awayMission->love.releasedHumanLaughingGas = true;
 	loseItem(OBJECT_IN2O);
-	playMidiMusicTracks(MIDITRACK_3); // FIXME: assembly had no second parameter...?
+	// LOVE0.RDF 0x1315 pushes only the track here too.
+	playMidiMusicTracks(MIDITRACK_3);
 
 	// BUGFIX: start the effects immediately
 	_awayMission->timers[0] = getRandomWordInRange(200, 400);
