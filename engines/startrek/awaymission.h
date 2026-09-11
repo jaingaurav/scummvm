@@ -145,7 +145,7 @@ struct AwayMission {
 		// Hijacked
 		struct {
 			int16 missionScore; // 0x29
-			int16 field2b; // 0x2b
+			int16 missionScoreMax; // 0x2b
 			int16 field2d; // 0x2d
 			bool engineerConscious; // 0x30
 			byte field35; // 0x35
@@ -186,7 +186,7 @@ struct AwayMission {
 
 			void saveLoadWithSerializer(Common::Serializer &ser) {
 				ser.syncAsSint16LE(missionScore);
-				ser.syncAsSint16LE(field2b);
+				ser.syncAsSint16LE(missionScoreMax);
 				ser.syncAsSint16LE(field2d);
 				ser.syncAsByte(engineerConscious);
 				ser.syncAsByte(field35);
@@ -445,7 +445,7 @@ struct AwayMission {
 
 		struct {
 			int16 missionScore; // 0x29
-			int16 field2b; // 0x2b
+			int16 missionScoreMax; // 0x2b
 			bool entityDefeated; // 0x31: Used iron rod on the energy being
 			bool doorOpen; // 0x32
 			bool scannedLock; // 0x33
@@ -491,7 +491,7 @@ struct AwayMission {
 
 			void saveLoadWithSerializer(Common::Serializer &ser) {
 				ser.syncAsSint16LE(missionScore);
-				ser.syncAsSint16LE(field2b);
+				ser.syncAsSint16LE(missionScoreMax);
 				ser.syncAsByte(entityDefeated);
 				ser.syncAsByte(doorOpen);
 				ser.syncAsByte(scannedLock);

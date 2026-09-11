@@ -196,7 +196,7 @@ extern const RoomText trial0Texts[] = {
 void Room::trial0Tick1() {
 	playVoc("TRI0LOOP");
 	_awayMission->timers[0] = getRandomWordInRange(180, 600);
-	_awayMission->trial.field2b = 0x1d;
+	_awayMission->trial.missionScoreMax = 0x1d;
 	loadActorAnim2(OBJECT_VLICT, "vlict1", 0x9f, 0x48);
 	loadActorAnim2(OBJECT_GUARD, "kgstnd", 0xdc, 0x6a);
 	loadActorAnim2(OBJECT_QUETZECOATL, "qteleg", 0x10e, 0xaa);
@@ -310,7 +310,7 @@ void Room::trial0ReachedRoomCenter() {
 		_awayMission->trial.missionEndMethod = 0;
 
 		// FIXME: Are these parameters in the right order?
-		endMission(_awayMission->trial.missionScore, _awayMission->trial.field2b, 0);
+		endMission(_awayMission->trial.missionScore, _awayMission->trial.missionScoreMax, 0);
 	}
 }
 

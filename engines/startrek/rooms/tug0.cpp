@@ -204,7 +204,7 @@ void Room::tug0Tick1() {
 	playVoc("TUG0LOOP");
 	playMidiMusicTracks(MIDITRACK_0);
 
-	_awayMission->tug.field2b = 0x23;
+	_awayMission->tug.missionScoreMax = 0x23;
 	if (_awayMission->tug.transporterRepaired)
 		loadActorAnim2(11, "t0con2", 0x105, 0xc2, 0);
 
@@ -511,7 +511,7 @@ void Room::tug0BombExploded() {
 	_awayMission->disableInput = true;
 	// FIXME: Why do we need to clip the mission score? It shouldn't have gone above 32
 	_awayMission->tug.missionScore = CLIP<int16>(_awayMission->tug.missionScore, 0, 32);
-	endMission(_awayMission->tug.missionScore, _awayMission->tug.field2b, _awayMission->tug.field2d);
+	endMission(_awayMission->tug.missionScore, _awayMission->tug.missionScoreMax, _awayMission->tug.field2d);
 }
 
 void Room::tug0UseMTricorderOnControls() {

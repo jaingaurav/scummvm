@@ -272,7 +272,7 @@ public:
 	void handleBridgeEvents();
 	void waitBridgeTicks(int ticks);
 	void handleBridgeComputer();
-	void showMissionPerformance(int score, int missionScoreTextId, int missionId);
+	void showMissionPerformance(int score, int scoreMax, int missionScoreTextId, int missionId);
 
 	int _bridgeSequenceToLoad;
 

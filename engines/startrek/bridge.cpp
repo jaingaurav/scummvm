@@ -778,7 +778,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_sound->playSoundEffectIndex(kSfxHailing);
 		showTextboxBridge(kBridgeTalkerUhura, 23); // Message from Starfleet
 		showTextboxBridge(kBridgeTalkerKirk, 24);
-		showMissionPerformance(_awayMission.demon.missionScore * 100 / 32, 29, 0);
+		showMissionPerformance(_awayMission.demon.missionScore, 0x24, 29, 0);
 		showTextboxBridge(kBridgeTalkerMcCoy, 25);
 		showTextboxBridge(kBridgeTalkerKirk, 26);
 		showTextboxBridge(kBridgeTalkerSpock, 27);
@@ -843,7 +843,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 			_sound->playSoundEffectIndex(kSfxHailing);
 			showTextboxBridge(kBridgeTalkerUhura, 29);
 			showTextboxBridge(kBridgeTalkerKirk, 30);
-			showMissionPerformance(_awayMission.tug.missionScore * 100 / 32, 31, 1);
+			showMissionPerformance(_awayMission.tug.missionScore, _awayMission.tug.missionScoreMax, 31, 1);
 			showTextboxBridge(kBridgeTalkerMcCoy, 32); // Trying to hold a Federation starship captive. Can you believe it?
 			showTextboxBridge(kBridgeTalkerSpock, 33); // Since we just witnessed that very event, Doctor, I'm surprised you ask.
 			showTextboxBridge(kBridgeTalkerMcCoy, 34);
@@ -855,12 +855,12 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 			_sound->playSoundEffectIndex(kSfxHailing);
 			showTextboxBridge(kBridgeTalkerUhura, 39);
 			showTextboxBridge(kBridgeTalkerKirk, 40);
-			showMissionPerformance(0, 41, 1);
+			showMissionPerformance(0, 0, 41, 1);
 		} else if (_missionEndFlag == 2) {
 			// Bad ending 2 (0 score): bad handling of the situation, some prisoners died
 			_sound->playSoundEffectIndex(kSfxHailing);
 			showTextboxBridge(kBridgeTalkerUhura, 42);
-			showMissionPerformance(0, 43, 1);
+			showMissionPerformance(0, 0, 43, 1);
 		}
 		loadActorAnim(1, ACTOR_SITTING_SPOCK, 0, 0, 1.0);
 		removeActorFromScreen(2);
@@ -914,7 +914,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_sound->playSoundEffectIndex(kSfxHailing);
 		showTextboxBridge(kBridgeTalkerUhura, 18);
 		showTextboxBridge(kBridgeTalkerKirk, 19);
-		showMissionPerformance(_awayMission.love.missionScore * 100 / 32, 26, 2);
+		showMissionPerformance(_awayMission.love.missionScore, 0x2c, 26, 2);
 		showTextboxBridge(kBridgeTalkerKirk, 20);
 		showTextboxBridge(kBridgeTalkerMcCoy, 21);
 		showTextboxBridge(kBridgeTalkerKirk, 22);
@@ -970,7 +970,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_resource->setTxtFileName("MUDD");
 		loadActorAnim(1, ACTOR_STANDING_SPOCK, 0, 0, 1.0); // Standing Spock
 		loadActorAnim(2, ACTOR_STANDING_MCCOY, 0, 0, 1.0); // Standing McCoy
-		showMissionPerformance(_awayMission.mudd.missionScore * 100 / 32, 35, 3);
+		showMissionPerformance(_awayMission.mudd.missionScore, 0x1b, 35, 3);
 		if (_missionEndFlag != 0) {
 			// Obtained alien contraption
 			showTextboxBridge(kBridgeTalkerScotty, 36);
@@ -1084,7 +1084,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 
 		//showFullScreenStarfield();
 		//mouseControllingShip = false;
-		showMissionPerformance(_awayMission.trial.missionScore * 100 / 32, 26, 4);
+		showMissionPerformance(_awayMission.trial.missionScore, _awayMission.trial.missionScoreMax, 26, 4);
 		_bridgeSequenceToLoad = kSeqStartMissionSins;
 		break;
 	case kSeqStartMissionSins:
@@ -1115,7 +1115,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_sound->playSoundEffectIndex(kSfxHailing);
 		showTextboxBridge(kBridgeTalkerUhura, 22);
 		showTextboxBridge(kBridgeTalkerKirk, 23);
-		showMissionPerformance(_awayMission.sins.missionScore * 100 / 32, 24, 5);
+		showMissionPerformance(_awayMission.sins.missionScore, 28, 24, 5);
 		showTextboxBridge(kBridgeTalkerMcCoy, 25);
 		showTextboxBridge(kBridgeTalkerSpock, 26);
 		showTextboxBridge(kBridgeTalkerMcCoy, 27);
@@ -1153,7 +1153,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 			showTextboxBridge(kBridgeTalkerKirk, 41);
 			showTextboxBridge(kBridgeTalkerUhura, 42);
 			showTextboxBridge(kBridgeTalkerKirk, 43);
-			showMissionPerformance(_awayMission.veng.missionScore * 100 / 32, 44, 6);
+			showMissionPerformance(_awayMission.veng.missionScore, 21, 44, 6);
 			// TODO: The rest
 		}
 		break;
@@ -1443,17 +1443,31 @@ Common::String StarTrekEngine::getSpeechSampleForNumber(int number) {
 	return result;
 }
 
-// TODO: one more parameter
-void StarTrekEngine::showMissionPerformance(int score, int missionScoreTextId, int missionId) {
+// FUN_11dc_2d98 turns the raw score into a percentage and picks the band.
+void StarTrekEngine::showMissionPerformance(int score, int scoreMax, int missionScoreTextId, int missionId) {
 	Common::String performanceDescription;
 	MidiTracks midiTrack = MIDITRACK_0;
 	int commendationPoints = 0;
+
+	// The total is the argument the room script hands endMission: the DOS build
+	// stores it in DS:0xd1ce (1e8e:2b96) and the debriefs push it from there
+	// (3c13:0929). Room::endMission drops it, so the call sites repeat it.
+
+	// 11dc:2d98 is handed the raw score and the mission's point total, clamps the
+	// score into [0, total] (11dc:2ddf) and works the percentage out itself
+	// (11dc:2de2 multiplies by 100, 11dc:2de7 divides by the total). A total of
+	// zero gives nothing (11dc:2d9e). The total is the away mission's: 1e8e:2b96
+	// stores it in DS:0xd1ce ahead of the beam-up at 1e8e:0887, and the debriefs
+	// push it from there (3c13:0929). Room::endMission drops the same argument, so
+	// the callers above pass the total themselves: the room's field for tug and
+	// trial, otherwise the literal that mission's endMission call carries.
+	score = scoreMax > 0 ? CLIP(score, 0, scoreMax) * 100 / scoreMax : 0;
 
 	if (score >= 0 && score <= 50) {
 		performanceDescription = "#BRID\\B_199#I'll be frank, Kirk. Starfleet expects more of you than that. Try to do better on your next assignment.";
 		commendationPoints = 0;
 		midiTrack = MIDITRACK_13;
-	} else if (score >= 60 && score <= 70) {
+	} else if (score >= 51 && score <= 70) {	// 11dc:2e10 opens this band at 0x33
 		performanceDescription = "#BRID\\B_197#A satisfactory performance, Captain, but there's still room for improvement.";
 		commendationPoints = 1;
 		midiTrack = MIDITRACK_13;
@@ -1471,7 +1485,9 @@ void StarTrekEngine::showMissionPerformance(int score, int missionScoreTextId, i
 		midiTrack = MIDITRACK_14;
 	}
 
-	_sound->playMidiMusicTracks(midiTrack);
+	// 11dc:2e8b pushes -2 ahead of the track, and 2948:0c3c leaves the looping
+	// track alone for -2 where the defaulted -1 overwrites it (2948:0c5a).
+	_sound->playMidiMusicTracks(midiTrack, kLoopTypeLast);
 
 	Common::String speechIdPerformance = getSpeechSampleForNumber(score);
 	Common::String speechIdCommendationPoints = getSpeechSampleForNumber(commendationPoints);
