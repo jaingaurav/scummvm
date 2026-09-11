@@ -356,12 +356,11 @@ void Room::love4LookAtKirk() {
 }
 
 void Room::love4LookAtMccoy() {
-	// BUGFIX: original game plays audio "LOV4/LOV4_025". This is mccoy saying something.
-	// It doesn't match up with the actual text, which is the narrator saying that mccoy
-	// is thinking it.
-	// Not sure if this was an intentional decision, but there is another unused audio
-	// file which matches with the text more accurately, so I'm using that instead.
-	//showDescription(TX_LOV4N012);	// TODO
+	// The narrator reports what McCoy is thinking, but LOVE4.RDF:7610 tags the line
+	// "#LOV4\LOV4_025#", so it plays McCoy's own voice over it. LOV4N012.VOC, a
+	// narrator reading of the same words, ships with the CD but that name appears
+	// nowhere in LOVE4.RDF, so following the data keeps the mismatch.
+	showDescription(TX_LOV4_025);
 }
 
 void Room::love4LookAtSpock() {
