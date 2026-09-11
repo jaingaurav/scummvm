@@ -872,9 +872,8 @@ public:
 	// the computer and the menus, which run their own loops, the full screen.
 	bool _confineBridgeCursor;
 
-	// TODO: make this work.
-	// When false, the keyboard generally acts in a more specific way (ie. move mouse
-	// between items in a menu).
+	// While this is clear, the cursor keys do not move the pointer, and the module
+	// that cleared it consumes them itself (DS:0x2e0, tested at 18a9:074a).
 	bool _keyboardControlsMouse;
 
 	// The cursor key being held, its press tick and whether it changed since the
