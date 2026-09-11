@@ -47,7 +47,6 @@ enum feather7TextIds {
 	TX_FEA7_026, TX_FEA7_027, TX_FEA7_028, TX_FEA7_029, TX_FEA7_030
 };
 
-// TODO: Finish floppy offsets
 extern const RoomTextOffsets feather7TextOffsets[] = {
 	{ TX_SPEAKER_KIRK, 1064, 0, 0, 0 },
 	{ TX_SPEAKER_MCCOY, 1075, 0, 0, 0 },

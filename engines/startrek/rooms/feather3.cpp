@@ -106,7 +106,6 @@ enum feather3TextIds {
 	TX_LOVA_100, TX_DIALOG_ERROR
 };
 
-// TODO: Finish floppy offsets
 extern const RoomTextOffsets feather3TextOffsets[] = {
 	{ TX_SPEAKER_KIRK, 2681, 0, 0, 0 },
 	{ TX_SPEAKER_MCCOY, 2692, 0, 0, 0 },
