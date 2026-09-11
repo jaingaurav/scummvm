@@ -349,7 +349,7 @@ void Room::demon3FireAtBoulder() {
 	_roomVar.demon.shootingBoulder = false;
 
 	switch (_roomVar.demon.boulderBeingShot) {
-	case 1: // FIXME: animation overlaps on Kirk, probably due to sprite sorting inaccuracy
+	case 1:
 		loadActorAnim2(9, "sbldr1", 0x22, 0, 0);
 		break;
 	case 2:
