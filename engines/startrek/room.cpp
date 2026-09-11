@@ -555,9 +555,8 @@ void Room::endMission(int16 score, int16 arg1, int16 arg2) {
 	}
 }
 
-void Room::showGameOverMenu() { // TODO: takes an optional parameter?
+void Room::showGameOverMenu() {
 	_vm->showGameOverMenu();
-	// TODO: finish. Shouldn't do this within a room due to deletion of current room?
 }
 
 int Room::showCodeInputBox(const char * const *codes) {
