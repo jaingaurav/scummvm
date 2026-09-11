@@ -239,6 +239,20 @@ double r3Radians(int32 units);
 #define SCOPE_X (SCOPE_CENTER_X - SCOPE_SIZE / 2)
 #define SCOPE_Y (SCOPE_CENTER_Y - SCOPE_SIZE / 2)
 
+// The running light under the main viewscreen: a block of one colour that steps
+// across the console below it. FUN_11dc_136c fills its pixels with 0xda (11dc:1372)
+// from a header that is 7 by 2 (DS:0x156) and places it at 73,107 with priority 2
+// (11dc:13a8, 11dc:13a6, 11dc:13a4); FUN_11dc_13e4 steps it eight pixels right at a
+// time and wraps after twenty-two steps (11dc:141f, 11dc:142b), which carries it
+// to x 241.
+#define BRIDGE_SCANNER_WIDTH 7
+#define BRIDGE_SCANNER_HEIGHT 2
+#define BRIDGE_SCANNER_COLOR 0xda
+#define BRIDGE_SCANNER_X 73
+#define BRIDGE_SCANNER_Y 107
+#define BRIDGE_SCANNER_PITCH 8
+#define BRIDGE_SCANNER_STEPS 22
+
 // What the damage control parties were last assigned to. A value below kR3NumSystems
 // names a single system and kR3RepairShields covers all six facings, both as the DOS
 // build pushes them (11dc:2576). kR3RepairNone is ours: the DOS build has no idle

@@ -154,7 +154,14 @@ void StarTrekEngine::loadBridge() {
 
 	loadBridgeActors();
 
-	//sub_1312C();	// TODO
+	// The running light under the viewscreen. Its pixels are one colour and never
+	// change; only its position does (FUN_11dc_136c).
+	_gfx->addSprite(&_bridgeScannerSprite);
+	Bitmap *scannerLight = new Bitmap(BRIDGE_SCANNER_WIDTH, BRIDGE_SCANNER_HEIGHT);
+	memset(scannerLight->pixels, BRIDGE_SCANNER_COLOR, BRIDGE_SCANNER_WIDTH * BRIDGE_SCANNER_HEIGHT);
+	_bridgeScannerSprite.setBitmap(scannerLight);
+	_bridgeScannerStep = 0;
+	_bridgeScannerSprite.setXYAndPriority(BRIDGE_SCANNER_X, BRIDGE_SCANNER_Y, 2);
 
 	// Reserve the viewscreen area. The sprite itself is never drawn; the starfield
 	// and any ships are rendered into the background underneath it.
@@ -314,6 +321,19 @@ void StarTrekEngine::removeBridgeActors() {
 
 	if (_gfx->hasSprite(&_tacticalScopeSprite))
 		_gfx->delSprite(&_tacticalScopeSprite);
+	if (_gfx->hasSprite(&_bridgeScannerSprite))
+		_gfx->delSprite(&_bridgeScannerSprite);
+}
+
+// FUN_11dc_13e4. The light is part of the console, so it stands still while the
+// starfield has the whole screen (11dc:13ea), and it steps every fourth frame.
+void StarTrekEngine::advanceBridgeScannerLight() {
+	if (_bridgeFullScreen || (_frameIndex & 3) != 0)
+		return;
+
+	int16 x = BRIDGE_SCANNER_X + _bridgeScannerStep * BRIDGE_SCANNER_PITCH;
+	_bridgeScannerStep = (_bridgeScannerStep + 1) % BRIDGE_SCANNER_STEPS;
+	_bridgeScannerSprite.setXYAndPriority(x, BRIDGE_SCANNER_Y, 2);
 }
 
 // The viewscreen's own corners, as pushed at 11dc:08fc, 11dc:08fa, 11dc:08f7 and
@@ -337,6 +357,7 @@ void StarTrekEngine::restoreBridgeScreen() {
 	_gfx->copyBackgroundScreen();
 	loadBridgeActors();
 	_gfx->addSprite(&_tacticalScopeSprite);
+	_gfx->addSprite(&_bridgeScannerSprite);
 	initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
 }
 
@@ -752,6 +773,7 @@ void StarTrekEngine::waitBridgeTicks(int ticks) {
 		updateStarfieldAndShips(rollViewscreenStatic());
 		if (!_bridgeFullScreen)
 			drawTacticalScope();
+		advanceBridgeScannerLight();
 
 		TrekEvent event;
 		do {
@@ -1878,6 +1900,7 @@ void StarTrekEngine::handleBridgeEvents() {
 			// The scope is off with the console in the full screen view.
 			if (!_bridgeFullScreen)
 				drawTacticalScope();
+			advanceBridgeScannerLight();
 
 			// Shows the analyzed ship while target analysis is on and that ship is intact,
 			// otherwise the Enterprise. A destroyed target is forgotten.

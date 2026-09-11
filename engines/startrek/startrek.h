@@ -264,6 +264,7 @@ public:
 	void captureAnalysisPanels();
 	void restoreAnalysisPanels();
 	void drawTacticalScope();
+	void advanceBridgeScannerLight();
 	void cleanupBridge();
 	void runBridge();
 	void setBridgeMouseCursor();
@@ -881,6 +882,8 @@ public:
 	// Pseudo-3D / starfield stuff
 	Sprite _starfieldSprite;
 	Sprite _tacticalScopeSprite;
+	Sprite _bridgeScannerSprite;
+	int16 _bridgeScannerStep;	// how far along the console the running light is
 	Star _starList[NUM_STARS];
 	Bitmap *_starBitmaps[NUM_STARS];
 	Bitmap *_r3ScratchBitmap;
