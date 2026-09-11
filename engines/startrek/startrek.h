@@ -298,6 +298,8 @@ private:
 	void wrongDestinationRandomEncounter();
 	void bridgeCrewAction(int crewId);
 	void finishTrialDebrief();
+	void updateFeatherEncounter();
+	void provokeTaraz();
 	void contactTargetAction();
 	void orbitPlanetSequence(int sequenceId);
 	void negotiateWithElasiCereth();
@@ -308,6 +310,12 @@ private:
 	int _currentScreenTalker;
 	bool _gameIsPaused;
 	bool _hailedTarget;
+	// Chapter 5A's one encounter, the three chapter words at DS:0xbf6c to DS:0xbf70:
+	// whether Taraz is on his way, how long until he arrives, and whether he has
+	// been given cause to fight.
+	bool _featherTarazDue;
+	int16 _featherTarazDelay;
+	bool _featherTarazHostile;
 	// Whether Spock has given chapter 6's briefing, the latch at DS:0xbf6c there.
 	bool _sinsBriefingGiven;
 	int _deadMasadaPrisoners;

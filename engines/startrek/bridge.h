@@ -141,7 +141,7 @@ enum BridgeSequence {
 	kSeqEndMissionMudd = 18,
 	// -- Chapter 5 ----
 	kSeqStartMissionFeather = 19,
-	kSeqUnk20 = 20,
+	kSeqTarazArrives = 20,
 	kSeqEndMissionFeather = 21,
 	kSeqStartMissionTrial = 22,
 	kSeqEndMissionTrial = 23,	// In the original, the same function was used for both start and end

@@ -145,6 +145,9 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 	_gameIsPaused = false;
 	_hailedTarget = false;
 	_sinsBriefingGiven = false;
+	_featherTarazDue = false;
+	_featherTarazDelay = 0;
+	_featherTarazHostile = false;
 	_deadMasadaPrisoners = 0;
 	_beamDownAllowed = true;
 	_missionEndFlag = 0;
@@ -399,6 +402,9 @@ void StarTrekEngine::resetGameForRestart() {
 	_targetPlanet = -1;
 	_hailedTarget = false;
 	_sinsBriefingGiven = false;
+	_featherTarazDue = false;
+	_featherTarazDelay = 0;
+	_featherTarazHostile = false;
 	_beamDownAllowed = true;
 	_deadMasadaPrisoners = 0;
 	_randomEncounterType = 0;

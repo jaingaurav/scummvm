@@ -1100,11 +1100,60 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		standDownEnterprise();	// 3f59:0045
 		showMissionStartEnterpriseFlyby("FEA0\\FLYBY", "feather");
 		showTextboxBridge(kBridgeTalkerKirk, 5);	// Captain's log, Stardate 5097.3. Starfleet reports major military activity...
-		// TODO
 		break;
-	case kSeqUnk20:
-		// TODO
+	case kSeqTarazArrives: {
+		// Taraz arrives with his weapons stowed - the ship comes up like any other
+		// and then loses both phaser banks and its port torpedoes (3f59:0172 spawns
+		// it, 3f59:017a onwards clears the three hardpoints).
+		startBattle("klingon");
+		if (_bridgeShipCount > 0) {
+			R3 *taraz = &_bridgeShipR3[_bridgeShipCount - 1];
+			taraz->systems[kR3SystemPortPhasers].fitted = 0;
+			taraz->systems[kR3SystemStarboardPhasers].fitted = 0;
+			taraz->systems[kR3SystemPortTorpedoes].fitted = 0;
+		}
+
+		// He is on the viewscreen before a word is said (3f59:0192 rebuilds the
+		// scope, 3f59:019a the analysis panels, 3f59:01a4 the viewscreen itself).
+		drawTacticalScope();
+		drawTargetAnalysis(&_enterpriseR3);
+		updateStarfieldAndShips(false);
+		_gfx->drawAllSprites();
+
+		showTextboxBridge(kBridgeTalkerUhura, 6);
+		_sound->playSoundEffectIndex(kSfxHailing);
+		showTextboxBridge(kBridgeTalkerKirk, 7);
+		showBridgeScreenTalkerWithMessage(8, "Taraz", "klg1", false);
+
+		// Kirk's replies are text ids in feather.txt: the first list at DS:0x1438
+		// (3f59:0247) and the second at DS:0x1440 (3f59:0312). Only the middle reply
+		// of the first three keeps him talking (3f59:0252 and 3f59:025b send the
+		// other two to the same arm), and only the first of the two after that
+		// leaves him at peace (3f59:031d).
+		static const int16 firstReplies[] = { 0, 1, 2, -1 };
+		static const int16 secondReplies[] = { 3, 4, -1 };
+		bool refused = showText(&StarTrekEngine::readTextFromIdArrayWithChoices, (uintptr)firstReplies, 160, 130, 176, true, false, false) != 1;
+		if (!refused) {
+			showTextboxBridge(kBridgeTalkerTaraz, 11);
+			refused = showText(&StarTrekEngine::readTextFromIdArrayWithChoices, (uintptr)secondReplies, 160, 130, 176, true, false, false) == 1;
+		}
+
+		if (!refused) {
+			// He takes the offer and the viewscreen clears (3f59:032c).
+			removeActorFromScreen(_currentScreenTalker);
+			initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
+			break;
+		}
+
+		showTextboxBridge(kBridgeTalkerTaraz, 9);
+		removeActorFromScreen(_currentScreenTalker);
+		initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
+		_sound->playMidiMusicTracks(MIDITRACK_2, kLoopTypeRepeat);	// 3f59:028d
+		_sound->playSoundEffectIndex(kSfxRedAlert);
+		showTextboxBridge(kBridgeTalkerSpock, 10);
+		provokeTaraz();
 		break;
+	}
 	case kSeqEndMissionFeather: {
 		_resource->setTxtFileName("FEATHER");
 		_enterpriseState.underAttack = false;
@@ -1355,6 +1404,60 @@ void StarTrekEngine::finishTrialDebrief() {
 
 	showMissionPerformance(_awayMission.trial.missionScore, _awayMission.trial.missionScoreMax, 26, 4);
 	_bridgeSequenceToLoad = kSeqStartMissionSins;
+}
+
+// Taraz arms his ship and means to use it. The hardpoints his approach stowed come
+// back with the chapter's own flag (3f59:02bf sets it and 3f59:02c5 onwards restores
+// the three), and the firing case does exactly the same at 3f59:03ba and 3f59:03d9.
+void StarTrekEngine::provokeTaraz() {
+	_featherTarazHostile = true;
+	if (_bridgeShipCount > 0) {
+		_bridgeShipR3[0].systems[kR3SystemPortPhasers].fitted = 1;
+		_bridgeShipR3[0].systems[kR3SystemStarboardPhasers].fitted = 1;
+		_bridgeShipR3[0].systems[kR3SystemPortTorpedoes].fitted = 1;
+	}
+}
+
+// Chapter 5A's encounter. Its handler reaches this from the state its tick
+// dispatch falls through to on every tick that is neither 1 nor 151 (3f59:00d1
+// tests the second of the two, 3f59:00e1 is the jump into the state), and that
+// state does nothing until Taraz has turned hostile, which is the latch set at
+// 3f59:02bf.
+void StarTrekEngine::updateFeatherEncounter() {
+	if (_missionToLoad != "FEATHER")
+		return;
+
+	if (_featherTarazHostile) {
+		// He does not fight alone. When the ship in the first slot has lost a third
+		// of its shields it breaks off and another Klingon takes its place
+		// (3f59:00ff sums the six facings, 3f59:012a compares them and 3f59:013a
+		// sets it retreating before the spawn). The DOS build repeats that on every
+		// tick until the slots are full; once is enough here, and it keeps
+		// startBattle() from moving the player's cursor several frames running.
+		if (_bridgeShipCount > 0 && _bridgeShipR3[0].retreating == 0) {
+			int32 charge = 0, maxCharge = 0;
+			for (int i = 0; i < NUM_R3_SIDES; i++) {
+				charge += _bridgeShipR3[0].shields[i].charge;
+				maxCharge += _bridgeShipR3[0].shields[i].maxCharge;
+			}
+			if (charge * 3 < maxCharge * 2) {
+				_bridgeShipR3[0].retreating = 1;
+				startBattle("klingon");
+			}
+		}
+		return;
+	}
+
+	// Otherwise he is still on his way, the count having started when the ship
+	// reached Digifal (3f59:0423) and running down a tick at a time (3f59:0334).
+	if (!_featherTarazDue)
+		return;
+	if (_featherTarazDelay > 0) {
+		_featherTarazDelay--;
+		return;
+	}
+	_featherTarazDue = false;
+	_bridgeSequenceToLoad = kSeqTarazArrives;
 }
 
 struct CrewTextsForChapter {
@@ -1915,6 +2018,7 @@ void StarTrekEngine::handleBridgeEvents() {
 			}
 
 			speakBridgeEvent();
+			updateFeatherEncounter();
 
 			// A battle blocks the sequence until the last enemy is beaten. Some have
 			// no follow-on sequence, so the cleanup must not depend on one.
@@ -2100,10 +2204,17 @@ void StarTrekEngine::handleBridgeMenu(int menuEvent) {
 		showBridgeMenu("command", 60, 100);
 		break;
 	case kBridgeFirePhasers:
-		fireEnterpriseWeapons(false);
-		break;
 	case kBridgeFireTorpedoes:
-		fireEnterpriseWeapons(true);
+		// Shooting at Taraz while his weapons are stowed is the other way to make
+		// him fight: the chapter's handler hails with his text 12 and arms him
+		// before passing the shot on (3f59:039c tests its flag, 3f59:03a6 that the
+		// ship is under attack and 3f59:03b0 that our own weapons are armed).
+		if (_missionToLoad == "FEATHER" && !_featherTarazHostile
+		    && _enterpriseState.underAttack && _enterpriseR3.weaponsArmed != 0) {
+			showBridgeScreenTalkerWithMessage(12, "Taraz", "klg1");
+			provokeTaraz();
+		}
+		fireEnterpriseWeapons(menuEvent == kBridgeFireTorpedoes);
 		break;
 	case kBridgeStarfieldFullScreen:
 		setBridgeFullScreen(!_bridgeFullScreen);
@@ -2449,7 +2560,11 @@ void StarTrekEngine::showStarMap() {
 		_bridgeSequenceToLoad = kSeqFightElasiShipsAndContactMudd;
 		break;
 	case kPlanetDigifal:
-		_bridgeSequenceToLoad = kSeqStartMissionFeather;
+		// Arriving does not start anything - the chapter opened when the one before
+		// it ended - it sets Taraz on his way, and he is thirty ticks behind
+		// (3f59:0417 tests the arrival, 3f59:0423 arms him).
+		_featherTarazDue = true;
+		_featherTarazDelay = FEATHER_TARAZ_DELAY;
 		break;
 	case kPlanetHrakkour:
 		_bridgeSequenceToLoad = kSeqStartMissionTrial;

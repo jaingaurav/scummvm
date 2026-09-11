@@ -253,6 +253,10 @@ double r3Radians(int32 units);
 #define BRIDGE_SCANNER_PITCH 8
 #define BRIDGE_SCANNER_STEPS 22
 
+// How long Taraz takes to reach Digifal once the Enterprise is there, in ticks
+// (3f59:0429 starts the count, 3f59:0334 runs it down).
+#define FEATHER_TARAZ_DELAY 30
+
 // What the damage control parties were last assigned to. A value below kR3NumSystems
 // names a single system and kR3RepairShields covers all six facings, both as the DOS
 // build pushes them (11dc:2576). kR3RepairNone is ours: the DOS build has no idle
