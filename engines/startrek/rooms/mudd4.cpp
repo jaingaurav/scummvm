@@ -235,6 +235,9 @@ extern const RoomTextOffsets mudd4TextOffsets[] = {
 	{ TX_MUD4N011, 11912, 0, 0, 0 },
 	{ TX_MUD4N012, 11278, 0, 0, 0 },
 	{ TX_MUD4N013, 7985, 0, 0, 0 },
+	// MUDD4.RDF:444, the second half of the communicator handler, is
+	// `mov ax,491` (Lt. Uhura) and `mov bx,501`
+	{ TX_STATICU1, 501, 0, 0, 0 },
 	{          -1, 0,    0, 0, 0 }
 };
 
