@@ -301,12 +301,11 @@ void StarTrekEngine::updateStarfieldAndShips(bool drawStatic) {
 	if (enterpriseDestroyed) {
 		showTextbox("", "GENE\\SPACE000#The Enterprise has been destroyed!", 20, 20, TEXTCOLOR_YELLOW, 0);
 		showGameOverMenu();
-		// FIXME: original game manipulates stack to jump somewhere...
-		return;
 	}
 
-	// FUN_1972_019b, gated by the sensor roll in handleBridgeEvents.
-	if (drawStatic)
+	// FUN_1972_019b, gated by the sensor roll in handleBridgeEvents. 1972:07f1
+	// suppresses the static once the Enterprise is destroyed.
+	if (drawStatic && _enterpriseR3.destroyed == 0)
 		drawViewscreenStatic();
 }
 
