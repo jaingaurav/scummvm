@@ -25,7 +25,14 @@
 namespace StarTrek {
 
 void StarTrekEngine::playIntro() {
-	// TODO: .MT audio file
+	// 2c64:0016 opens the intro with an MT-32-only preamble: loadMusicFile("init")
+	// at 2c64:0020 and track 0 of INIT.MT at 2c64:002b, before the logo.
+	if (_sound->isMT32()) {
+		_sound->loadMusicFile("init");
+		// Not playMidiMusicTracks(): 2c64:002b goes straight to the slot, leaving
+		// the looping track alone.
+		_sound->playMidiTrackInSlot(0, MIDITRACK_0);
+	}
 
 	_frameIndex = 0;
 
@@ -102,7 +109,15 @@ void StarTrekEngine::playIntro() {
 		waitForNextTick(true);
 	}
 
-	// TODO: MT audio file
+	// The second half of the MT-32 preamble: 2c64:0294 plays track 1 of INIT.MT and
+	// 2c64:02a0 spins until nothing is sounding, so the rest of the patch upload
+	// completes before the title music loads.
+	if (_sound->isMT32()) {
+		_sound->playMidiTrackInSlot(0, MIDITRACK_1);
+
+		while (_sound->isMidiPlaying())
+			waitForNextTick(true);
+	}
 
 	_gfx->fadeoutScreen();
 	_gfx->loadPalette("bridge");

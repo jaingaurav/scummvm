@@ -62,6 +62,14 @@ public:
 	void playMidiTrack(MidiTracks track);
 	void playMidiTrackInSlot(int slot, MidiTracks track);
 	bool isMidiPlaying();
+	/**
+	 * The DOS build asks the same question by comparing its music device index
+	 * against 0xa (2c64:0016), the MT32MPU entry of the driver-name table at
+	 * DS:0xd62 (2948:01a1 indexes that table with it).
+	 */
+	bool isMT32() const {
+		return MidiDriver::getMusicType(_midiDevice) == MT_MT32;
+	}
 	void loadMusicFile(const Common::String &baseSoundName);
 	void playMidiMusicTracks(MidiTracks startTrack, MidiLoopType loopType = kLoopTypeNone);
 	void playVoc(const Common::String &baseSoundName);
