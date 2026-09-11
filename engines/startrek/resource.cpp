@@ -175,11 +175,10 @@ Common::MemoryReadStreamEndian *Resource::loadSequentialFile(Common::String file
 }
 
 uint32 Resource::getSequentialFileOffset(uint32 offset, int fileIndex) {
-	Common::SeekableReadStream *dataRunFile;
+	Common::SeekableReadStream *dataRunFile = nullptr;
 
 	if (_platform == Common::kPlatformAmiga) {
-		// TODO: Amiga version
-		dataRunFile = nullptr;
+		error("Sequential files are not implemented for the Amiga release");
 	} else if (_platform == Common::kPlatformMacintosh) {
 		dataRunFile = _macResFork->getResource("Runs");
 	} else {
