@@ -603,9 +603,10 @@ public:
 	Common::String readTextFromRdf(int choiceIndex, uintptr data, Common::String *headerTextOutput);
 
 	/**
-	 * Shows text with the given header and main text.
+	 * Shows text with the given header and main text. A positive maxTextLines also
+	 * queues an ACTION_TALK carrying that count.
 	 */
-	void showTextbox(Common::String headerText, const Common::String &mainText, int xoffset, int yoffset, byte textColor, int maxTextLines); // TODO: better name. (return type?)
+	void showTextbox(Common::String headerText, const Common::String &mainText, int xoffset, int yoffset, byte textColor, int maxTextLines);
 
 	Common::String skipTextAudioPrompt(const Common::String &str);
 	/**
