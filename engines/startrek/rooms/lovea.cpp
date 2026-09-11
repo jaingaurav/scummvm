@@ -20,7 +20,6 @@
  */
 
 // Common code for all rooms in LOVE mission.
-// TODO: from a cursory glance, this seems to be different in the floppy version?
 
 #include "startrek/room.h"
 
