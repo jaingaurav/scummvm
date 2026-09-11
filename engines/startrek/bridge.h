@@ -157,7 +157,8 @@ enum BridgeSequence {
 	// split into a sequence of its own. These two are not in the DOS build's numbering.
 	kSeqAfterElasiPirateBattle = 28,
 	kSeqAfterMuddElasiBattle = 29,
-	kSeqAfterKlrtaBattle = 30
+	kSeqAfterKlrtaBattle = 30,
+	kSeqAfterTrialKlrtaBattle = 31
 };
 
 } // End of namespace StarTrek

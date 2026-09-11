@@ -1137,7 +1137,6 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		// In the original, this was in the same function as the start. It's a separate function in our implementation
 		_resource->setTxtFileName("TRIAL");
 		orbitPlanet(false, false);	// 3fed:012b
-		// TODO: Also handle bad ending with inflammatory remarks
 		switch (_awayMission.trial.missionEndMethod) {
 		case 0:
 			// Bad ending, returned to enterprise in the middle of the trial
@@ -1164,13 +1163,28 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 			showTextboxBridge(kBridgeTalkerSpock, 12);
 			showTextboxBridge(kBridgeTalkerKirk, 13);
 			break;
-		case 4:
+		case 4: {
 			// Good ending
 			_sound->playSoundEffectIndex(kSfxHailing);
 			showTextboxBridge(kBridgeTalkerUhura, 17);
 			// 3fed:05a3 and 3fed:05f8 both push "KALLARAX" (DS:0x40f0, DS:0x40f9).
 			showBridgeScreenTalkerWithMessage(18, "KALLARAX", "klg1", false);
-			// TODO: dialog options
+			// Kirk's three replies are text ids in trial.txt, the list at DS:0x1456
+			// (3fed:05c6). The first two part on good terms; the third insults
+			// Kallarax, and 3fed:05da sends it to the handler at 3fed:066a.
+			static const int16 replies[] = { 14, 15, 16, -1 };
+			int reply = showText(&StarTrekEngine::readTextFromIdArrayWithChoices, (uintptr)replies, 160, 130, 176, true, false, false);
+			if (reply == 2) {
+				showTextboxBridge(kBridgeTalkerKallarax, 22);
+				removeActorFromScreen(_currentScreenTalker);
+				initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
+				_sound->playMidiMusicTracks(MIDITRACK_2, kLoopTypeRepeat);	// 3fed:0713
+				_sound->playSoundEffectIndex(kSfxRedAlert);
+				showTextboxBridge(kBridgeTalkerSpock, 23);
+				startBattle("K'LRTA");	// 3fed:0748
+				_battle.endSequence = kSeqAfterTrialKlrtaBattle;
+				break;
+			}
 			showTextboxBridge(kBridgeTalkerKallarax, 19);
 			removeActorFromScreen(_currentScreenTalker);
 			initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
@@ -1178,9 +1192,23 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 			showTextboxBridge(kBridgeTalkerKirk, 21);
 			break;
 		}
+		}
 
-		//showFullScreenStarfield();
-		//mouseControllingShip = false;
+		// Insulting Kallarax puts the debrief off until his ship has been dealt
+		// with; 3fed:07f3 reaches the same wrap-up from there.
+		if (_battle.endSequence == kSeqAfterTrialKlrtaBattle)
+			break;
+
+		showMissionPerformance(_awayMission.trial.missionScore, _awayMission.trial.missionScoreMax, 26, 4);
+		_bridgeSequenceToLoad = kSeqStartMissionSins;
+		break;
+	case kSeqAfterTrialKlrtaBattle:
+		// FUN_3fed_06ba waits for the fight to end (3fed:0778 tests the under attack
+		// flag) and then gives these two lines before the wrap-up.
+		_resource->setTxtFileName("TRIAL");
+		_sound->playMidiMusicTracks(MIDITRACK_NONE);	// 3fed:0799
+		showTextboxBridge(kBridgeTalkerKirk, 24);
+		showTextboxBridge(kBridgeTalkerSpock, 25);
 		showMissionPerformance(_awayMission.trial.missionScore, _awayMission.trial.missionScoreMax, 26, 4);
 		_bridgeSequenceToLoad = kSeqStartMissionSins;
 		break;
