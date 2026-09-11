@@ -56,7 +56,7 @@ struct AwayMission {
 
 	// Mission-specific variables
 	union {
-		// Demon World (TODO: label remaining generic variables)
+		// Demon World
 		struct {
 			bool wasRudeToPrelate; // 0x29
 			bool insultedStephen; // 0x2b
