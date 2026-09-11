@@ -1173,7 +1173,7 @@ int StarTrekEngine::showInventoryMenu(int x, int y, bool restoreMouse) {
 			int16 itemX = (numItems % ITEMS_PER_ROW) * 32 + x;
 			int16 itemY = (numItems / ITEMS_PER_ROW) * 32 + y;
 			itemPositions[numItems] = Common::Point(itemX, itemY);
-			itemIndices[numItems] = _itemList[itemIndex].field2;
+			itemIndices[numItems] = _itemList[itemIndex].objectId;
 
 			numItems++;
 		}

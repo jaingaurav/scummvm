@@ -100,16 +100,17 @@ enum Items {
 	OBJECT_ITECH
 };
 
+// One 16-byte record per object id, as in the DOS build's table at DS:0x412.
 struct Item {
 	bool have;
-	int16 field2;
+	int16 objectId;
 	char name[10];
 	int16 textIndex;
 };
 
-// This is copied to StarTrekEngine::_itemList when the engine initializes.
-// (TODO: it's possible that only the "have" variable ever changes, in which case the
-// whole thing doesn't need to be copied.)
+// This is copied to StarTrekEngine::_itemList when the engine initializes. The
+// 64 empty rows after the 73 real items are what the savegame needs: it
+// serialises one have-byte per index up to 0x88 (23a2:00e5).
 const Item g_itemList[] = {
 	{  true,   0x40,  "iphasers",  0x00  },
 	{  true,   0x41,  "iphaserk",  0x01  },
