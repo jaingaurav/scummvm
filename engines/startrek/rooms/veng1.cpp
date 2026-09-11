@@ -20,6 +20,7 @@
  */
 
 #include "startrek/room.h"
+#include "startrek/rooms/veng.h"
 
 // OBJECT_DEBRIS, OBJECT_PANEL, and HOTSPOT_PANEL are all just about the same thing, in
 // different contexts. It's OBJECT_PANEL before being opened, OBJECT_DEBRIS after being
@@ -129,11 +130,11 @@ extern const RoomAction veng1ActionList[] = {
 
 enum veng1TextIds {
 	TX_SPEAKER_KIRK, TX_SPEAKER_MCCOY, TX_SPEAKER_SPOCK, TX_SPEAKER_KIJE,
-	TX_VEN0_016, TX_VEN1_001, TX_VEN1_002, TX_VEN1_004, TX_VEN1_005,
+	TX_VEN1_001, TX_VEN1_002, TX_VEN1_004, TX_VEN1_005,
 	TX_VEN1_006, TX_VEN1_007, TX_VEN1_008, TX_VEN1_009, TX_VEN1_010,
 	TX_VEN1_011, TX_VEN1_012, TX_VEN1_013, TX_VEN1_014, TX_VEN1_015,
 	TX_VEN1_016, TX_VEN1_F33, TX_VEN2_028, TX_VEN2_066, TX_VEN2_098,
-	TX_VEN4_016, TX_VENA_F32, TX_VENA_F34, TX_VENA_F40, TX_DEM3_019,
+	TX_VENA_F32, TX_VENA_F34, TX_VENA_F40,
 	TX_MUD4_018, /*TX_BRIDU146,*/ TX_VEN1N000, TX_VEN1N001, TX_VEN1N002,
 	TX_VEN1N003, TX_VEN1N004, TX_VEN1N005, TX_VEN1N006, TX_VEN1N007,
 	TX_VEN1N008, TX_VEN1N009, TX_VEN1N010, TX_VEN1N011, TX_VEN1N012,
@@ -174,8 +175,8 @@ extern const RoomTextOffsets veng1TextOffsets[] = {
 	{ TX_VENA_F34, 6276, 0, 0, 0 },
 	{ TX_VENA_F40, 5871, 0, 0, 0 },
 	{ TX_DEM3_019, 7133, 0, 0, 0 },
-	//{ TX_G_014, 7256, 0, 0, 0 },
-	//{ TX_G_014, 7313, 0, 0, 0 },
+	{ TX_G_014, 7256, 0, 0, 0 },
+	//{ TX_G_014, 7313, 0, 0, 0 },	// ignore duplicate line
 	{ TX_MUD4_018, 6580, 0, 0, 0 },
 	//{ TX_MUD4_018, 6713, 0, 0, 0 },		// ignore duplicate line
 	//{ TX_BRIDU146, 6649, 0, 0, 0 },
