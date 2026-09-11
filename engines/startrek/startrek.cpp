@@ -143,6 +143,7 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 	_currentPlanet = -1;
 	_gameIsPaused = false;
 	_hailedTarget = false;
+	_sinsBriefingGiven = false;
 	_deadMasadaPrisoners = 0;
 	_beamDownAllowed = true;
 	_missionEndFlag = 0;
@@ -396,6 +397,7 @@ void StarTrekEngine::resetGameForRestart() {
 	_currentPlanet = -1;
 	_targetPlanet = -1;
 	_hailedTarget = false;
+	_sinsBriefingGiven = false;
 	_beamDownAllowed = true;
 	_deadMasadaPrisoners = 0;
 	_randomEncounterType = 0;

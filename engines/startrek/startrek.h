@@ -307,6 +307,8 @@ private:
 	int _currentScreenTalker;
 	bool _gameIsPaused;
 	bool _hailedTarget;
+	// Whether Spock has given chapter 6's briefing, the latch at DS:0xbf6c there.
+	bool _sinsBriefingGiven;
 	int _deadMasadaPrisoners;
 	bool _beamDownAllowed;
 	int _missionEndFlag;

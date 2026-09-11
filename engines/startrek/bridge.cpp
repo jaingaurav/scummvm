@@ -1248,10 +1248,8 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		showTextboxBridge(kBridgeTalkerSpock, 7);
 		showTextboxBridge(kBridgeTalkerKirk, 8);
 		showTextboxBridge(kBridgeTalkerSpock, 9);
-		// TODO
 		break;
 	case kSeqEndMissionSins:
-		// TODO: The rest before the sequence - check for crew actions etc
 		updateStarfieldAndShips(0);
 		_resource->setTxtFileName("SINS");
 		loadActorAnim(1, ACTOR_STANDING_SPOCK, 0, 0, 1.0); // Standing Spock
@@ -1267,6 +1265,9 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		showTextboxBridge(kBridgeTalkerKirk, 29);
 		showTextboxBridge(kBridgeTalkerMcCoy, 30);
 		showTextboxBridge(kBridgeTalkerKirk, 31);
+		// The ship leaves orbit quietly before the crew sit down again (4074:06b8
+		// runs the shot, 4074:06cc puts Spock back in his chair).
+		orbitPlanet(false, false);
 		loadActorAnim(1, ACTOR_SITTING_SPOCK, 0, 0, 1.0);
 		removeActorFromScreen(2);
 		_bridgeSequenceToLoad = kSeqStartMissionVeng;
@@ -1347,10 +1348,15 @@ CrewTextsForChapter crewTexts[] = {
 	// -- Chapter 4 ----
 	{ kPlanetHarlequin,    kBridgeTalkerSpock, 21,  4, 22, -1 },
 	{ kPlanetHarlequin,    kBridgeTalkerUhura, 19,  3, 20, -1 },
+	// -- Chapter 5A ----
+	// The Feather handler has no case for Spock at all, so he falls through to the
+	// default answer, and Uhura's is the same whatever the ship is doing (3f59:0432).
+	{ kPlanetDigifal,      kBridgeTalkerUhura, 13, 13, 13, 13 },
 	// -- Chapter 6 ----
+	// These two are the travel leg (4074:0239, 4074:027a); the answers once the ship
+	// has arrived turn on more than a row can express and are in bridgeCrewAction().
 	{ kPlanetAlphaProxima, kBridgeTalkerSpock, -1, 11, -1, -1 },
 	{ kPlanetAlphaProxima, kBridgeTalkerUhura, -1, 10, -1, -1 },
-	// TODO: The rest
 	{ kPlanetNone,       kBridgeTalkerNone,   0,  0,  0,  0 }
 };
 
@@ -1371,6 +1377,37 @@ void StarTrekEngine::bridgeCrewAction(int crewId) {
 	switch (crewId) {
 	case kBridgeTalkerSpock:
 	case kBridgeTalkerUhura:
+		// Chapter 7 has no travel leg - it points the ship at the system it is
+		// already in (40e6:0041) - so it is keyed on the mission rather than the
+		// planet, and both answers are unconditional (40e6:0675, 40e6:06c4).
+		if (_missionToLoad == "VENG") {
+			showTextboxBridge(crewId, crewId == kBridgeTalkerSpock ? 35 : 36);
+			return;
+		}
+
+		// Chapter 6 answers differently once the ship has arrived, which is when it
+		// installs the handler that does it (4074:02c1 tests the two systems,
+		// 4074:02d6 installs FUN_4074_0307).
+		if (_targetPlanet == kPlanetAlphaProxima && _currentPlanet == _targetPlanet) {
+			if (crewId == kBridgeTalkerUhura) {
+				// 4074:038a: the briefing decides which she gives.
+				showTextboxBridge(kBridgeTalkerUhura, _sinsBriefingGiven ? 12 : 13);
+			} else if (!_enterpriseState.inOrbit) {
+				showTextboxBridge(kBridgeTalkerSpock, 14);	// 4074:0404
+			} else if (!_sinsBriefingGiven) {
+				_sinsBriefingGiven = true;	// 4074:0431
+				showTextboxBridge(kBridgeTalkerSpock, 15);
+				showTextboxBridge(kBridgeTalkerSulu, 16);
+				showTextboxBridge(kBridgeTalkerKirk, 17);
+				showTextboxBridge(kBridgeTalkerUhura, 18);
+				showTextboxBridge(kBridgeTalkerKirk, 19);
+				showTextboxBridge(kBridgeTalkerSpock, 20);
+			} else {
+				showTextboxBridge(kBridgeTalkerSpock, 21);	// 4074:0500
+			}
+			return;
+		}
+
 		while (curCrewTexts->targetPlanet != kPlanetNone) {
 			if (_targetPlanet == curCrewTexts->targetPlanet && curCrewTexts->talker == crewId) {
 				if (_enterpriseState.underAttack) {
