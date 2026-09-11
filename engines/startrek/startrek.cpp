@@ -438,7 +438,12 @@ void StarTrekEngine::runTransportSequence(const Common::String &name) {
 
 	loadActorAnim(8, "transc", 0, 0, 1.0);
 
-	// TODO: redraw mouse and sprite_52c4e?
+	// The DOS build keeps the cursor off every frame of the sequence: it calls
+	// Sprite::dontDrawNextFrame on the mouse sprite before the first redraw
+	// (11dc:2c47) and again on every tick (11dc:2ccc), because drawAllSprites
+	// consumes and clears that flag each time (3227:03c1, 3227:0473). A ScummVM
+	// cursor stays hidden until it is shown again, so one toggle does the same job.
+	_gfx->toggleMouse(false);
 
 	_gfx->drawAllSprites();
 	_gfx->fadeinScreen();
@@ -454,7 +459,6 @@ void StarTrekEngine::runTransportSequence(const Common::String &name) {
 		TrekEvent event;
 		if (popNextEvent(&event)) {
 			if (event.type == TREKEVENT_TICK) {
-				// TODO: redraw sprite_52c4e?
 				_frameIndex++;
 				updateActorAnimations();
 				_gfx->drawAllSprites();
@@ -462,7 +466,10 @@ void StarTrekEngine::runTransportSequence(const Common::String &name) {
 		}
 	}
 
-	// TODO: redraw sprite_52c4e?
+	// The closing redraw is the one frame of the sequence the DOS build does not
+	// hide the cursor for (11dc:2cfb hides only the scan bar), so it is back up
+	// before the fade-out.
+	_gfx->toggleMouse(true);
 
 	_gfx->drawAllSprites();
 	_gfx->fadeoutScreen();
