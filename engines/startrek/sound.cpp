@@ -120,7 +120,6 @@ void Sound::playMidiTrack(MidiTracks track) {
 	if (!_vm->_musicEnabled || !_vm->_musicWorking)
 		return;
 
-	// TODO: Demo music
 	if (_vm->getFeatures() & GF_DEMO)
 		return;
 
@@ -248,9 +247,6 @@ static bool vocFileRepeats(Common::SeekableReadStream *stream) {
 	return repeats;
 }
 
-/**
- * TODO: original game had some caching of loaded voc files.
- */
 void Sound::playVoc(const Common::String &baseSoundName) {
 	/*
 	if (_vm->getPlatform() == Common::kPlatformAmiga)
@@ -517,7 +513,6 @@ void Sound::midiDriverCallback(void *data) {
 	for (int i = 0; i < NUM_MIDI_SLOTS; i++)
 		s->_midiSlots[i].midiParser->onTimer();
 
-	// TODO: put this somewhere other than the midi callback...
 	if (s->_playingSpeech && !s->_vm->_system->getMixer()->isSoundHandleActive(s->_speechHandle)) {
 		s->stopPlayingSpeech();
 		s->_vm->_finishedPlayingSpeech = true;
