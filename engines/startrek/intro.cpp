@@ -206,7 +206,6 @@ void StarTrekEngine::playIntro() {
 			delR3(&_enterpriseR3);
 			showCreditsScreen(&planetR3, 0, false);
 			initIntroR3ObjectToMove(&planetR3, 0, 0, 0, _starfieldCameraDistance, 18);
-			// TODO: the rest
 			break;
 
 		case 204:
