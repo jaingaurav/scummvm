@@ -126,7 +126,6 @@ enum feather5TextIds {
 	TX_FEA5N013, TX_FEA5N014, TX_FEA5N015, TX_FEA5_001
 };
 
-// TODO: Finish floppy offsets
 // Each offset is the byte offset of a '#FEA5\...#' marked string in
 // FEATHER5.RDF. The room script is 8086 code that loads the pair itself, so the
 // offsets are its own immediates: FEATHER5.RDF:372 is `mov ax,2406` (Mr. Spock)
