@@ -207,6 +207,44 @@ void Sound::playMidiMusicTracks(MidiTracks startTrack, MidiLoopType loopType) {
 }
 
 /**
+ * Looks for a VOC repeat block, which is what the DOS build's sample player loops
+ * on: the block type 6 handler at 2948:1c69
+ * latches the repeat count and the loop point, and the block type 7 handler at
+ * 2948:1cd6 rewinds to it. Leaves the stream rewound.
+ */
+static bool vocFileRepeats(Common::SeekableReadStream *stream) {
+	enum {
+		kVocBlockTerminator = 0,
+		kVocBlockRepeatStart = 6
+	};
+
+	// A block header is a one byte code and a three byte length. The first block
+	// follows the file header directly; makeVOCStream() rejects anything else.
+	int64 pos = sizeof(Audio::VocFileHeader);
+	bool repeats = false;
+
+	while (pos + 4 <= stream->size()) {
+		stream->seek(pos, SEEK_SET);
+
+		byte code = stream->readByte();
+		if (code == kVocBlockTerminator)
+			break;
+		if (code == kVocBlockRepeatStart) {
+			repeats = true;
+			break;
+		}
+
+		uint32 length = stream->readByte();
+		length |= stream->readByte() << 8;
+		length |= stream->readByte() << 16;
+		pos += 4 + length;
+	}
+
+	stream->seek(0, SEEK_SET);
+	return repeats;
+}
+
+/**
  * TODO: original game had some caching of loaded voc files.
  */
 void Sound::playVoc(const Common::String &baseSoundName) {
@@ -217,11 +255,11 @@ void Sound::playVoc(const Common::String &baseSoundName) {
 		playMacSoundEffect(baseSoundName);
 	else
 	*/
-	bool loop = false;
-	if (baseSoundName.size() == 8 && baseSoundName.hasSuffixIgnoreCase("loop")) {
+	// The DOS build's playVoc compares the last four characters of the name
+	// against "loop" (2948:1730) only to remember which sound to restart when
+	// sound effects come back on (2948:1248).
+	if (baseSoundName.size() == 8 && baseSoundName.hasSuffixIgnoreCase("loop"))
 		_loopingAudioName = baseSoundName;
-		loop = true;
-	}
 
 	if (!_vm->_sfxEnabled || !_vm->_sfxWorking)
 		return;
@@ -242,6 +280,8 @@ void Sound::playVoc(const Common::String &baseSoundName) {
 			error("Couldn't open '%s'", soundName.toString().c_str());
 
 		debugC(5, kDebugSound, "Playing sound effect '%s'", soundName.toString().c_str());
+
+		bool loop = vocFileRepeats(readStream);
 
 		Audio::RewindableAudioStream *srcStream = Audio::makeVOCStream(readStream, Audio::FLAG_UNSIGNED, DisposeAfterUse::YES);
 		Audio::AudioStream *audioStream;

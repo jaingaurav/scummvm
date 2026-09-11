@@ -52,8 +52,8 @@ void StarTrekEngine::initBridge(bool b) {
 	_gfx->loadPalette("bridge");
 	_sound->loadMusicFile("bridge");
 
-	// The bridge hums under everything while it is up, and playVoc() loops it on the
-	// strength of the name. FUN_11dc_0b18 does not start it: the DOS build plays it
+	// The bridge hums under everything while it is up; bridloop.voc carries the
+	// repeat block that loops it. FUN_11dc_0b18 does not start it: the DOS build plays it
 	// from the beam-up arm (252f:0262, 252f:0267) and the mission-start flyby
 	// (11dc:39d3, 11dc:39d8), and carries it through a mode reset by replaying the
 	// looping name at 252f:018c. Starting it on entry covers what those miss;
