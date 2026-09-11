@@ -61,10 +61,16 @@ void StarTrekEngine::initBridge(bool b) {
 	_sound->stopAllVocSounds();
 	_sound->playVoc("bridloop");
 
-	initStarfieldPosition();
-	// TODO: starfield
+	// The starfield goes back to the origin only on a fresh entry to the bridge and
+	// only while the ship is not in orbit: 11dc:0b34 tests the parameter and
+	// 11dc:0b3d the orbit flag.
+	if (b && !_enterpriseState.inOrbit)
+		initStarfieldPosition();
 
 	loadBridge();
+
+	// A fresh bridge starts with the cursor flying the ship (11dc:0b77).
+	setBridgeControlMode(true);
 }
 
 // Scott's repair report puts the order's tagged name through "%s repaired,
@@ -130,11 +136,14 @@ void StarTrekEngine::speakBridgeEvent() {
 void StarTrekEngine::loadBridge() {
 	// The Enterprise is the camera and is never drawn, but it still needs its own
 	// stats to fight with. Load them once so damage persists across bridge visits.
-	if (!_enterpriseStatsLoaded && loadR3ShipData(&_enterpriseR3, "enterpri")) {
-		_enterpriseR3.pos = Point3(0, 0, 0);
-		_enterpriseR3.matrix = initMatrix();
+	if (!_enterpriseStatsLoaded && loadR3ShipData(&_enterpriseR3, "enterpri"))
 		_enterpriseStatsLoaded = true;
-	}
+
+	// Wherever the camera is, that is where she is, whether or not the position was
+	// just reset: 11dc:0b4c copies the camera position into her and 11dc:0b5c the
+	// orientation it is looking along.
+	_enterpriseR3.pos = _starfieldPosition;
+	_enterpriseR3.matrix = _someMatrix;
 
 	initBridgeViewscreenStarfield();
 
