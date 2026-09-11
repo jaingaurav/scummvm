@@ -785,8 +785,8 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		showTextboxBridge(kBridgeTalkerMcCoy, 28);
 		loadActorAnim(1, ACTOR_SITTING_SPOCK, 0, 0, 1.0);
 		removeActorFromScreen(2);
-		// The ship leaves orbit quietly before the next chapter (FUN_3c13_07b5).
-		orbitPlanet(false);
+		// The ship leaves orbit quietly before the next chapter (3c13:094c).
+		orbitPlanet(false, false);
 		_bridgeSequenceToLoad = kSeqStartMissionTug;
 		break;
 	case kSeqStartMissionTug: // Chapter 2: Hijacked (tug)
@@ -1003,7 +1003,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 	case kSeqEndMissionFeather:
 		_resource->setTxtFileName("FEATHER");
 		_enterpriseState.underAttack = false;
-		orbitPlanet(true);
+		orbitPlanet(true, true);	// 3f59:04d4
 		_gfx->fadeinScreen();
 		// orbitPlanet();	// 0,0
 		showTextboxBridge(kBridgeTalkerUhura, 21);
@@ -1034,14 +1034,14 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_currentPlanet = _targetPlanet = kPlanetHrakkour;
 		_missionName = _missionToLoad = "TRIAL";
 		_resource->setTxtFileName(_missionName);
-		orbitPlanet(true);
+		orbitPlanet(true, false);	// 3fed:0080
 		showTextboxBridge(kBridgeTalkerKirk, 0);	// Captain's Log. We have come to the ruined Klingon planet of Hrakkour...
 		// TODO
 		break;
 	case kSeqEndMissionTrial:
 		// In the original, this was in the same function as the start. It's a separate function in our implementation
 		_resource->setTxtFileName("TRIAL");
-		orbitPlanet(false);
+		orbitPlanet(false, false);	// 3fed:012b
 		// TODO: Also handle bad ending with inflammatory remarks
 		switch (_awayMission.trial.missionEndMethod) {
 		case 0:
@@ -1258,9 +1258,8 @@ void StarTrekEngine::bridgeCrewAction(int crewId) {
 		// 11dc:23c5 tests these in the same order.
 		if (_enterpriseState.underAttack) {
 			showTextboxBridge(kBridgeTalkerSulu, underAttackText);
-		} else if (_currentPlanet != _targetPlanet) {
-			showTextboxBridge(kBridgeTalkerSulu, wrongDestinationText);
-		} else if (_enterpriseState.inOrbit) {
+		} else if (_currentPlanet != _targetPlanet || _enterpriseState.inOrbit) {
+			// 11dc:23ea and 11dc:23f6 branch to the same textbox at 11dc:2421.
 			showTextboxBridge(kBridgeTalkerSulu, missionNotOverText);
 		} else {
 			if (_targetPlanet == kPlanetBetaMyamid) {
@@ -1270,7 +1269,7 @@ void StarTrekEngine::bridgeCrewAction(int crewId) {
 				orbitPlanetSequence(5);
 			}
 
-			orbitPlanet(true);
+			orbitPlanet(true, true);
 		}
 		break;
 	case kBridgeTalkerKirk:
@@ -2468,7 +2467,7 @@ void StarTrekEngine::orbitPlanetSequence(int sequenceId) {
 // The ship does not fly into orbit. Each way is a shot on the full screen with the
 // ship placed for it, FUN_346c_048f in and FUN_346c_06c6 out, after which the
 // bridge comes back on a set view. FUN_11dc_2741 in the DOS build.
-void StarTrekEngine::orbitPlanet(bool enter) {
+void StarTrekEngine::orbitPlanet(bool enter, bool announce) {
 	const char *enteringOrbitText = "#BRID\\B_333#Entering standard orbit.";
 	const char *leavingOrbitText = "#BRID\\B_335#Leaving orbit.";
 
@@ -2501,7 +2500,9 @@ void StarTrekEngine::orbitPlanet(bool enter) {
 	_gfx->drawAllSprites();
 	_gfx->toggleMouse(true);
 	_gfx->fadeinScreen();
-	showTextboxBridge(kBridgeTalkerSulu, enter ? enteringOrbitText : leavingOrbitText);
+	// Sulu announces the change only when the second argument is set (11dc:2797).
+	if (announce)
+		showTextboxBridge(kBridgeTalkerSulu, enter ? enteringOrbitText : leavingOrbitText);
 }
 
 // The frame body both orbit shots inline: 346c:059e or 346c:05a6 for the fade,

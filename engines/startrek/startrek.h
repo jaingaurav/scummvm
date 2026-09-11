@@ -674,7 +674,7 @@ public:
 	void showBridgeMenu(Common::String menu, int x, int y);
 	void handleBridgeMenu(int menuEvent);
 	void showStarMap();
-	void orbitPlanet(bool enter);
+	void orbitPlanet(bool enter, bool announce);
 	void drawOrbitShotFrame(bool fadingIn);
 	void playOrbitApproach();
 	void playOrbitDeparture();
