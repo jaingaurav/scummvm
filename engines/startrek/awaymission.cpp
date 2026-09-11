@@ -449,9 +449,11 @@ void StarTrekEngine::awayMissionUseObject(int16 clickedObject) {
 		tryWalkToHotspot = true;
 	else if (_awayMission.activeObject == OBJECT_MCCOY && _room->actionHasCode(ACTION_USE, OBJECT_IMEDKIT, _awayMission.passiveObject, 0))
 		tryWalkToHotspot = true;
-	// CHECKME: Identical to the previous check, thus never used
-	//else if (_awayMission.activeObject == OBJECT_MCCOY && _room->actionHasCode(ACTION_USE, OBJECT_IMEDKIT, _awayMission.passiveObject, 0))
-	//	tryWalkToHotspot = true;
+	// The medical tricorder, not the medkit again: the DOS dispatch pushes 0x7f for
+	// McCoy's first arm at 1e8e:11e6 and 0x45 for this one at 1e8e:1203, both
+	// four-argument calls to the action lookup at 1e8e:185d with ACTION_USE last.
+	else if (_awayMission.activeObject == OBJECT_MCCOY && _room->actionHasCode(ACTION_USE, OBJECT_IMTRICOR, _awayMission.passiveObject, 0))
+		tryWalkToHotspot = true;
 	else if (_awayMission.activeObject == OBJECT_SPOCK && _room->actionHasCode(ACTION_USE, OBJECT_ISTRICOR, _awayMission.passiveObject, 0))
 		tryWalkToHotspot = true;
 
