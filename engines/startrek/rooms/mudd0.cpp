@@ -187,7 +187,6 @@ void Room::mudd0Tick1() {
 	// NOTE: Using the floppy version's code here; Mudd disappears from this room after
 	// the first meeting. Fixes an issue where Mudd appears in the first room when he's
 	// supposed to be in the medbay.
-	// TODO: verify this matches with floppy version's code
 	if (_awayMission->mudd.muddFirstRoomState != 0)
 		_awayMission->mudd.muddFirstRoomState = 2;
 	else {
