@@ -2469,6 +2469,42 @@ void StarTrekEngine::wrongDestinationRandomEncounter() {
 	// number of ships drawn, not on who sent them: 11dc:3473 tests the count
 	// stored at 11dc:3351, not the encounter type in DS:0x5c.
 	_sound->loadMusicFile(count >= 3 ? "bridgeb" : "bridge");
+
+	// The ships are up before anyone speaks. The DOS build seeds a counter with ten
+	// (11dc:333d) and hands the bridge FUN_11dc_3499, which spends the frames
+	// counting it down (11dc:34a9) and pumping the event queue (11dc:34ae), so the
+	// crew notice the encounter ten frames after it appears.
+	waitBridgeTicks(10);
+
+	showTextboxBridge(kBridgeTalkerChekov, 0);
+	showTextboxBridge(kBridgeTalkerSpock, 1);
+
+	// Who reports the ships depends on who sent them, but the line always comes up
+	// in Sulu's box: 11dc:3509 picks the name and 11dc:3535 pushes his position for
+	// all three.
+	const char *reporter = "Mr. Sulu";
+	if (_randomEncounterType == kRandomEncounterKlingon)
+		reporter = "Mr. Spock";
+	else if (_randomEncounterType == kRandomEncounterElasi)
+		reporter = "Captain Kirk";
+	showTextbox(reporter, _resource->getLoadedText(2), 122, 116, 176, 0);
+
+	showTextboxBridge(kBridgeTalkerScotty, 3);
+	_sound->playSoundEffectIndex(kSfxHailing);
+	showTextboxBridge(kBridgeTalkerUhura, 4);
+	showTextboxBridge(kBridgeTalkerKirk, 5);
+
+	// The one header for all three is "Captain" (11dc:35c2); only the portrait
+	// changes with who hailed (11dc:35cd, 11dc:35d5, 11dc:35dd).
+	const char *portrait = "romula";
+	if (_randomEncounterType == kRandomEncounterKlingon)
+		portrait = "klg1";
+	else if (_randomEncounterType == kRandomEncounterElasi)
+		portrait = "pira";
+	showBridgeScreenTalkerWithMessage(6, "Captain", portrait);
+
+	_sound->playMidiMusicTracks(MIDITRACK_2, kLoopTypeRepeat);
+	_sound->playSoundEffectIndex(kSfxRedAlert);
 }
 
 // Used when approaching Beta Myamid / Masada in chapter 2, and Ark 7 in chapter 3
