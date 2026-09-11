@@ -1163,8 +1163,6 @@ void StarTrekEngine::showRepublicMap(int16 arg0, int16 turbolift) {
 		_gfx->setPri(15);
 		_gfx->fadeinScreen();
 
-		// TODO: hide mouse sprite?
-
 		bool exitLoop = 0;
 		int16 var54 = 0x2d;
 
