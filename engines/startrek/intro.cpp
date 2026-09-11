@@ -201,8 +201,11 @@ void StarTrekEngine::playIntro() {
 			break;
 
 		case 162:
+			// 2c64:056c restores the zoom that frame 66 stopped, and the body runs on
+			// into frame 168's: 2c64:058e is followed by 2c64:0591 with no jump.
+			starfieldZoomSpeed = 10;
 			delR3(&planetR3);
-			break;
+			// fall through
 
 		case 168:
 			loadSubtitleSprite(-1, &subtitleSprite);
@@ -313,6 +316,12 @@ void StarTrekEngine::playIntro() {
 		}
 
 		_starfieldPosition.z += starfieldZoomSpeed;
+
+		// The DOS build folds the starfield zoom into each intro object's depth in this
+		// loop as well, right after the starfield's own (2c64:0c16 for the Enterprise,
+		// 2c64:0c38 for the planet).
+		_enterpriseR3.pos.z += starfieldZoomSpeed;
+		planetR3.pos.z += starfieldZoomSpeed;
 
 		frame++;
 		if (frame >= 0x186)
