@@ -136,7 +136,9 @@ extern const RoomTextOffsets tug3TextOffsets[] = {
 };
 
 extern const RoomText tug3Texts[] = {
-	{ TX_TUG3_012, Common::EN_ANY, "" },
+	// This line was written for ScummVM (see tug3TalkToMccoy); the "#TUG3\TUG3_012#"
+	// prefix is what makes playTextAudio ask for TUG3/TUG3_012.VOC.
+	{ TX_TUG3_012, Common::EN_ANY, "#TUG3\\TUG3_012#I'm a doctor, not a space jockey! Talk to Mr. Sulu about fixing our orbit!" },
 	{ -1, Common::UNK_LANG, "" }
 };
 
@@ -443,9 +445,9 @@ void Room::tug3TalkToMccoy() {
 			if (_awayMission->tug.orbitalDecayCounter < 16)
 				showText(TX_SPEAKER_MCCOY, TX_TUG3_011);
 		} else if (_awayMission->tug.orbitalDecayCounter != 0) {
-			// BUGFIX: original game displays a blank textbox. An appropriate audio file
-			// exists, but the corresponding text was written from scratch for ScummVM.
-			// TODO: check if original floppy version has text for this.
+			// BUGFIX: the DOS build shows a blank textbox here. TUG3.RDF+3089 asks for
+			// the text at TUG3.RDF+3097, which is a bare '#' carrying neither a line
+			// nor the id tag a speech file is named from, so nothing is said either.
 			showText(TX_SPEAKER_MCCOY, TX_TUG3_012);
 		}
 	} else
