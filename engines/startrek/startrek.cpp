@@ -62,6 +62,8 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 	_sineTable(1024),
 	_cosineTable(1024) {
 	initR3AngleTables();
+	for (int i = 0; i < ARRAYSIZE(_r3CloakMaps); i++)
+		_r3CloakMaps[i] = nullptr;
 	_bridgeRepairTarget = kR3RepairNone;
 	_battle.reset();
 	_bridgeEventCount = 0;
@@ -150,6 +152,9 @@ StarTrekEngine::~StarTrekEngine() {
 
 	delete[] _planetTexture;
 	delete[] _planetData;
+
+	for (int i = 0; i < ARRAYSIZE(_r3CloakMaps); i++)
+		delete[] _r3CloakMaps[i];
 
 	delete _gfx;
 	delete _sound;

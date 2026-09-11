@@ -223,6 +223,7 @@ void StarTrekEngine::updateStarfieldAndShips(bool drawStatic) {
 			break;
 		case kR3ObjectShip:
 			if (r3->destroyed == 0) {
+				updateR3Cloak(r3);
 				r3 = placeR3InView(r3);
 			} else if (++r3->explosionFrame < EXPLOSION_FRAMES) {
 				// The explosion takes the ship's place, twice as wide and at twice
@@ -802,6 +803,59 @@ void StarTrekEngine::loadR3Explosion(R3 *r3) {
 		r3->bitmap = new Bitmap(stream);
 }
 
+// A cloak fades in over 28 steps, where the DOS build clamps it (1972:2529); the ship
+// is drawn plainly until it is 20 in (1972:2536) and the last nine steps each have
+// their own color map, picked by phase minus 20 (1972:2547).
+#define CLOAK_MAX 28
+#define CLOAK_VISIBLE 20
+
+// Cloaking is gradual, so a ship that decloaks to fire must fade out again. The DOS
+// build steps the phase inside FUN_1972_0ef7, gated on the ship at 1972:2454.
+void StarTrekEngine::updateR3Cloak(R3 *r3) {
+	if (r3->objectType != kR3ObjectShip || r3->cloakDevice == 0)
+		return;
+
+	int16 step = (r3->cloakActive != 0) ? 1 : -1;
+	r3->cloakPhase = CLIP<int16>(r3->cloakPhase + step, 0, CLOAK_MAX);
+}
+
+// One of the nine color maps a cloaking ship is drawn through, loaded on demand.
+// 1da2:0571 builds the name from DS:0x2d50 and keeps one map, keyed on DS:0x3c8.
+const byte *StarTrekEngine::getR3CloakMap(int index) {
+	if (_r3CloakMaps[index] == nullptr) {
+		Common::MemoryReadStreamEndian *stream =
+		    _resource->loadFile(Common::String::format("cloak%d.lut", index), 0, false);
+		if (stream == nullptr)
+			return nullptr;
+		if (stream->size() < 256) {
+			delete stream;
+			return nullptr;
+		}
+		_r3CloakMaps[index] = new byte[256];
+		stream->read(_r3CloakMaps[index], 256);
+		delete stream;
+	}
+	return _r3CloakMaps[index];
+}
+
+// Remap a cloaking bitmap through the map for its step. Color zero is transparent.
+// FUN_1da2_04d7, which skips runs of it (1da2:05b0).
+void StarTrekEngine::applyR3Cloak(R3 *r3) {
+	if (r3->bitmap == nullptr || r3->cloakDevice == 0 || r3->cloakPhase < CLOAK_VISIBLE)
+		return;
+
+	const byte *map = getR3CloakMap(r3->cloakPhase - CLOAK_VISIBLE);
+	if (map == nullptr)
+		return;
+
+	int count = r3->bitmap->width * r3->bitmap->height;
+	for (int i = 0; i < count; i++) {
+		byte color = r3->bitmap->pixels[i];
+		if (color != 0)
+			r3->bitmap->pixels[i] = map[color];
+	}
+}
+
 // Port side: releases the copy applyR3Cloak took of a cached bitmap.
 void StarTrekEngine::freeR3ShapeView(R3 *r3) {
 	delete r3->bitmap;
@@ -818,6 +872,7 @@ void StarTrekEngine::drawR3Shape(R3 *r3) {
 	bool ownsBitmap = true;
 	if (r3->objectType == kR3ObjectShip) {
 		loadR3ShapeView(r3);
+		applyR3Cloak(r3);
 	} else if (r3->objectType == kR3ObjectPlanet) {
 		renderR3Planet(r3);
 	} else if (r3->objectType == kR3ObjectExplosion) {
@@ -1512,7 +1567,16 @@ void StarTrekEngine::updateR3ShipCombat(R3 *ship) {
 	ship->rollCommand = 0;
 	steerR3Ship(ship);
 
+	// A cloaking ship stays hidden until lined up and fires only once fully decloaked.
 	// Aim is rolled against the charge left in the sensors.
+	if (ship->cloakDevice != 0) {
+		ship->cloakRequested = 1;
+		if (MAX<int32>(ABS(toTarget.x), ABS(toTarget.y)) < toTarget.z)
+			ship->cloakRequested = 0;
+		if (ship->cloakPhase != 0)
+			return;
+	}
+
 	int16 sensorMax = ship->systems[kR3SystemSensors].maxCharge;
 	int limit = sensorMax * 3 / 4;
 	if (limit > 0 && ship->systems[kR3SystemSensors].charge < (int16)(getRandomWord() % limit))

@@ -387,6 +387,9 @@ private:
 	void loadR3ShapeView(R3 *r3);
 	void loadR3BillboardShape(R3 *r3);
 	void loadR3Explosion(R3 *r3);
+	void updateR3Cloak(R3 *r3);
+	void applyR3Cloak(R3 *r3);
+	const byte *getR3CloakMap(int index);
 	void addBridgePlanet();
 	void setBridgePlanetSurface(int16 seed, int16 planetClass);
 	void chooseBridgePlanetSurface(int planet);
@@ -822,6 +825,7 @@ public:
 	R3 _enterpriseR3;
 	R3 _r3Projectiles[32]; // every shot in flight, from either side
 	R3 *_r3LastTargetHit;
+	byte *_r3CloakMaps[9];
 	int _bridgeRepairTarget;
 	// The battle in progress on the bridge.
 	struct BridgeBattle {
