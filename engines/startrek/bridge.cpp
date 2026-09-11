@@ -1313,10 +1313,12 @@ void StarTrekEngine::bridgeCrewAction(int crewId) {
 			showTextboxBridge(kBridgeTalkerSulu, leaveOrbitText);
 		} else {
 			showStarMap();
-			if (_currentPlanet != _targetPlanet) {
+			if (_currentPlanet != _targetPlanet)
 				wrongDestinationRandomEncounter();
-				// TODO: Redraw sprites
-			}
+			// Both arms converge on the redraw: 11dc:24fd branches and 11dc:2507
+			// is where they meet.
+			updateStarfieldAndShips(false);
+			_gfx->drawAllSprites();
 		}
 		break;
 	case kBridgeTalkerSulu:
@@ -2269,7 +2271,8 @@ int StarTrekEngine::chooseStarMapDestination() {
 	_gfx->fadeoutScreen();
 
 	restoreBridgeScreen();
-	setBridgeMouseCursor();
+	// The map hands the cursor to the helm (11dc:26c8 calls FUN_11dc_033a with 1).
+	setBridgeControlMode(true);
 	_gfx->drawAllSprites();
 	_gfx->fadeinScreen();
 
@@ -2310,8 +2313,6 @@ void StarTrekEngine::showStarMap() {
 		// This shouldn't be called for Mission 6 (sins)
 		break;
 	}
-
-	// TODO
 }
 
 void StarTrekEngine::showMissionStartEnterpriseFlyby(Common::String sequence, Common::String name) {
