@@ -181,7 +181,6 @@ private:
 	const char *getText(uint16 textId);
 
 	Common::MemoryReadStreamEndian *loadBitmapFile(Common::String baseName);
-	Common::MemoryReadStreamEndian *loadFileWithParams(Common::String filename, bool unk1, bool unk2, bool unk3);
 
 	int findFunctionPointer(int action, void (Room::*funcPtr)());
 

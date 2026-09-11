@@ -465,10 +465,6 @@ Common::MemoryReadStreamEndian *Room::loadBitmapFile(Common::String baseName) {
 	return _vm->_resource->loadBitmapFile(baseName);
 }
 
-Common::MemoryReadStreamEndian *Room::loadFileWithParams(Common::String filename, bool unk1, bool unk2, bool unk3) {
-	return _vm->_resource->loadFileWithParams(filename, unk1, unk2, unk3);
-}
-
 void Room::showBitmapFor5Ticks(const Common::String &bmpName, int priority) {
 	if (priority < 0 || priority > 15)
 		priority = 5;

@@ -274,10 +274,6 @@ Common::MemoryReadStreamEndian *Resource::loadBitmapFile(Common::String baseName
 	return loadFile(baseName + ".BMP");
 }
 
-Common::MemoryReadStreamEndian *Resource::loadFileWithParams(Common::String filename, bool unk1, bool unk2, bool unk3) {
-	return loadFile(filename);
-}
-
 Common::String Resource::getLoadedText(int textIndex) {
 	Common::MemoryReadStreamEndian *txtFile = loadFile(_txtFilename + ".txt");
 

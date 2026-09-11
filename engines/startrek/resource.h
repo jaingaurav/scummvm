@@ -61,11 +61,6 @@ public:
 	Common::MemoryReadStreamEndian *loadBitmapFile(Common::String baseName);
 
 	/**
-	 * TODO: Figure out what the extra parameters are, and if they're important.
-	 */
-	Common::MemoryReadStreamEndian *loadFileWithParams(Common::String filename, bool unk1, bool unk2, bool unk3);
-
-	/**
 	 * ".txt" files are just lists of strings. This traverses the file to get a particular
 	 * string index.
 	 */
