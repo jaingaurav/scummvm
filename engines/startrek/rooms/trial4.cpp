@@ -74,7 +74,9 @@ extern const RoomTextOffsets trial4TextOffsets[] = {
 	{ TX_TRI4_010, 8300, 0, 0, 0 },
 	{ TX_TRI4_011, 6615, 0, 0, 0 },
 	{ TX_TRI4_012, 8639, 0, 0, 0 },
-	{ TX_TRI4_013, 2909, 0, 0, 0 },
+	// TRIAL4.RDF:2908 is `mov ax,275` (Capt. Kirk) and `mov bx,2919`, then a
+	// call and a jump over the string it names
+	{ TX_TRI4_013, 2919, 0, 0, 0 },
 	{ TX_TRI4_014, 1572, 0, 0, 0 },
 	{ TX_TRI4_015, 3131, 0, 0, 0 },
 	{ TX_TRI4_016, 7008, 0, 0, 0 },
