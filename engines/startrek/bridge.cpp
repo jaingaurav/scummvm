@@ -995,7 +995,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_missionName = _missionToLoad = "MUDD";
 		_resource->setTxtFileName(_missionName);
 		_sound->loadMusicFile("bridge");
-		// TODO: sub_321F9()
+		standDownEnterprise();	// 3e8d:0078
 		showMissionStartEnterpriseFlyby("MUD0\\FLYBY", "another");
 		_sound->playSoundEffectIndex(kSfxHailing);
 		showTextboxBridge(kBridgeTalkerUhura, 0);
@@ -1057,7 +1057,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_missionName = _missionToLoad = "FEATHER";
 		_resource->setTxtFileName(_missionName);
 		_sound->loadMusicFile("bridgeb");
-		// TODO: sub_321F9()
+		standDownEnterprise();	// 3f59:0045
 		showMissionStartEnterpriseFlyby("FEA0\\FLYBY", "feather");
 		showTextboxBridge(kBridgeTalkerKirk, 5);	// Captain's log, Stardate 5097.3. Starfleet reports major military activity...
 		// TODO
