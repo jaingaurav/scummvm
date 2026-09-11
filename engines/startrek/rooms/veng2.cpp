@@ -589,8 +589,6 @@ void Room::veng2LookAtTorpedoButton() {
 	showDescription(TX_VEN2N033);
 }
 
-// TODO: Consider merging "veng2LookAtTorpedoButton" with "veng2LookAtTorpedoControl"
-// (and the same for use actions)
 void Room::veng2LookAtTorpedoControl() {
 	showDescription(TX_VEN2N033);
 
@@ -870,7 +868,7 @@ void Room::veng2UseSTricorderOnMiddleConsole() {
 
 void Room::veng2UseSTricorderOnTorpedoControl() {
 	showText(TX_SPEAKER_KIRK, TX_VEN2_001);
-	spockScan(DIR_N, TX_SPEAKER_SPOCK, -1); // FIXME: delete this since Spock might not have his tricorder?
+	spockScan(DIR_N, TX_SPEAKER_SPOCK, -1);
 
 	if (_awayMission->veng.poweredSystem != 1) { // No power to weapons
 		if (!_awayMission->veng.scannedMainComputer)
@@ -880,7 +878,6 @@ void Room::veng2UseSTricorderOnTorpedoControl() {
 	} else if (_awayMission->veng.tricordersPluggedIntoComputer != 3)
 		showText(TX_SPEAKER_SPOCK, TX_VEN2_055);
 #if 0
-	// FIXME: Unused, since the same condition is above. Fix needed?
 	else if (_awayMission->veng.poweredSystem != 1)
 		showText(TX_SPEAKER_SPOCK, TX_VEN2_065);
 #endif
@@ -891,9 +888,6 @@ void Room::veng2UseSTricorderOnTorpedoControl() {
 		else
 			showText(TX_SPEAKER_SPOCK, TX_VEN2_037);
 		_awayMission->veng.examinedTorpedoControl = true;
-		// TODO: consider making it easier to trigger the above flag? (using spock on it
-		// won't work once the elasi are there, since you can't power the system; you need
-		// to look at it instead.)
 	} else
 		showText(TX_SPEAKER_SPOCK, TX_VEN2_050);
 }
