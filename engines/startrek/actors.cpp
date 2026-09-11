@@ -742,10 +742,6 @@ Bitmap *StarTrekEngine::loadAnimationFrame(const Common::String &filename, Fixed
 			// All crewman other than mccoy copy the animation frames from mccoy, change
 			// the colors of the uniforms, and load an "xor" file to redraw the face.
 
-			// TODO: The ".$bm" extension is a "virtual file"? Caches the changes to the
-			// file made here?
-			// bitmapToReturn = new Bitmap(loadBitmapFile(filename + ".$bm"));
-
 			if (bitmapToReturn == nullptr) {
 				Common::String mccoyFilename = filename;
 				mccoyFilename.setChar(mcCoyChar, 0);
@@ -821,8 +817,6 @@ Bitmap *StarTrekEngine::loadAnimationFrame(const Common::String &filename, Fixed
 			}
 		}
 	} else {
-		// TODO: when loading a bitmap, it passes a different argument than is standard to
-		// the "file loading with cache" function...
 		bitmapToReturn = new Bitmap(_resource->loadBitmapFile(filename));
 	}
 
