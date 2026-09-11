@@ -215,7 +215,6 @@ void Room::demon5UseSTricorderOnCrate() {
 	showText(TX_SPEAKER_SPOCK, TX_DEM5_006);
 }
 
-// FIXME: should work when used on people as well, but doesn't
 void Room::demon5UsePhaserOnAnything() {
 	showText(TX_SPEAKER_SPOCK, TX_DEM5_007);
 }

@@ -421,7 +421,6 @@ void Room::demon6SpockFinishedRepairingHand() {
 	_awayMission->disableInput = false;
 }
 
-// FIXME: doesn't work
 void Room::demon6UseAnythingOnWorkspace() {
 	showDescription(TX_DEM6N020);
 }
