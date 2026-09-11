@@ -187,7 +187,6 @@ enum love3TextIds {
 	TX_LOV3NA23, TX_LOV3NJ32, TX_DIALOG_ERROR
 };
 
-// TODO: Finish floppy offsets
 extern const RoomTextOffsets love3TextOffsets[] = {
 	{ TX_SPEAKER_KIRK, 9959, 0, 0, 0 },
 	{ TX_SPEAKER_MCCOY, 9970, 0, 0, 0 },

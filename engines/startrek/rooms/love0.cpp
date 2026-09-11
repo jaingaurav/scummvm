@@ -105,7 +105,6 @@ enum love0TextIds {
 	TX_COMPU189, TX_COMPU190, TX_COMPU192, TX_COMPU193, TX_DIALOG_ERROR
 };
 
-// TODO: Finish floppy offsets
 extern const RoomTextOffsets love0TextOffsets[] = {
 	{ TX_SPEAKER_KIRK, 5915, 0, 0, 0 },
 	{ TX_SPEAKER_MCCOY, 5926, 0, 0, 0 },

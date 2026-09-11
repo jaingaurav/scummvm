@@ -43,7 +43,6 @@ enum loveTextIds {
 	TX_LOV5C001, TX_SPOKCOFF
 };
 
-// TODO: Finish floppy offsets
 extern const RoomTextOffsets loveTextOffsets[] = {
 	{ TX_SPEAKER_KIRK, 5915, 0, 0, 0 },
 	{ TX_SPEAKER_MCCOY, 5926, 0, 0, 0 },
