@@ -44,8 +44,7 @@ enum ActionTypes {
 	ACTION_DONE_ANIM = 10,
 	ACTION_DONE_WALK = 12,
 
-	// TODO: remove these as redundant. They only still exist so I don't need to redo the
-	// manual spacing in the room action lists.
+	// Long spellings of the two above; the room action lists use both.
 	ACTION_FINISHED_ANIMATION = 10,
 	ACTION_FINISHED_WALKING = 12,
 
