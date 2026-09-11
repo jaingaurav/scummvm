@@ -52,6 +52,15 @@ void StarTrekEngine::initBridge(bool b) {
 	_gfx->loadPalette("bridge");
 	_sound->loadMusicFile("bridge");
 
+	// The bridge hums under everything while it is up, and playVoc() loops it on the
+	// strength of the name. FUN_11dc_0b18 does not start it: the DOS build plays it
+	// from the beam-up arm (252f:0262, 252f:0267) and the mission-start flyby
+	// (11dc:39d3, 11dc:39d8), and carries it through a mode reset by replaying the
+	// looping name at 252f:018c. Starting it on entry covers what those miss;
+	// FUN_2948_1648 clears the four slots at DS:0xdda6 and the handle at DS:0xd5c.
+	_sound->stopAllVocSounds();
+	_sound->playVoc("bridloop");
+
 	initStarfieldPosition();
 	// TODO: starfield
 
@@ -1556,6 +1565,10 @@ void StarTrekEngine::bridgeLeftClick() {
 void StarTrekEngine::cleanupBridge() {
 	_bridgeFullScreen = false;
 
+	// Otherwise the hum carries on into an away mission.
+	_sound->stopAllVocSounds();
+	_sound->_loopingAudioName.clear();
+
 	// Drop the viewscreen planet and any ships, otherwise the object list keeps
 	// pointing at them after the bridge has been torn down.
 	delR3(&_bridgePlanetR3);
@@ -2211,6 +2224,8 @@ void StarTrekEngine::showMissionStartEnterpriseFlyby(Common::String sequence, Co
 	// A fresh planet for the chapter (FUN_2d4b_0d14).
 	chooseBridgePlanetSurface(kPlanetNone);
 	_sound->playMidiMusicTracks(MIDITRACK_11);
+	_sound->stopAllVocSounds();		// 11dc:39d3
+	_sound->playVoc("bridloop");		// 11dc:39d8
 
 	// Nothing here is the player's to point at, and the DOS build blanks the
 	// pointer's bitmap for the same reason.
