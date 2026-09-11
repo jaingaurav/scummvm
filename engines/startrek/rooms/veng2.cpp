@@ -418,12 +418,15 @@ extern const RoomTextOffsets veng2TextOffsets[] = {
 	{ TX_VEN2_HAIL_ELASI, 9004, 0, 0, 0 },
 	{ TX_VEN2_HAIL_ENT, 9031, 0, 0, 0 },
 	{ TX_VEN2_CANCEL, 9063, 0, 0, 0 },
-	//TODO: TX_VEN2_090
 	{          -1, 0,    0, 0, 0 }
 };
 
 extern const RoomText veng2Texts[] = {
-	  { -1, Common::UNK_LANG, "" }
+	// VENG2.RDF 0x3b9f tests poweredSystem == 3 and shows this string at 0x3bb0. Its
+	// audio tag there reads "#VEN6_090#", which names no file on the CD and omits the
+	// subdirectory every other tag carries; this is that string with the tag corrected.
+	{ TX_VEN2_090, Common::EN_ANY, "#VEN2\\VEN2_090#Power has already been allocated to the transporter systems, Captain." },
+	{ -1, Common::UNK_LANG, "" }
 };
 
 #define STRICORDER_POS_X 0x45
