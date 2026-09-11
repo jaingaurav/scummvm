@@ -1071,22 +1071,41 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 	case kSeqUnk20:
 		// TODO
 		break;
-	case kSeqEndMissionFeather:
+	case kSeqEndMissionFeather: {
 		_resource->setTxtFileName("FEATHER");
 		_enterpriseState.underAttack = false;
 		orbitPlanet(true, true);	// 3f59:04d4
 		_gfx->fadeinScreen();
-		// orbitPlanet();	// 0,0
 		showTextboxBridge(kBridgeTalkerUhura, 21);
 		_sound->playSoundEffectIndex(kSfxHailing);
 		showTextboxBridge(kBridgeTalkerUhura, 22);
-		//addAction
 		showBridgeScreenTalkerWithMessage(23, "Admiral Kenka", "klg2", false);
-		// TODO: Show dialog options
-		showTextboxBridge(kBridgeTalkerAdmiralKenka, 24);
-		showTextboxBridge(kBridgeTalkerKirk, 25);
-		showTextboxBridge(kBridgeTalkerAdmiralKenka, 26);
-		// TODO: Show dialog options
+
+		// Kirk's replies are text ids in feather.txt: the first set at DS:0x1446
+		// (3f59:0648) and the second at DS:0x144e (3f59:06df). The first two of
+		// either take the Admiral's terms and the third refuses them, and both
+		// refusals reach the same place (3f59:065c and 3f59:06f3 both go to
+		// 3f59:0870).
+		static const int16 firstReplies[] = { 14, 15, 16, -1 };
+		static const int16 secondReplies[] = { 17, 18, 19, -1 };
+		int reply = showText(&StarTrekEngine::readTextFromIdArrayWithChoices, (uintptr)firstReplies, 160, 130, 176, true, false, false);
+		if (reply != 2) {
+			showTextboxBridge(kBridgeTalkerAdmiralKenka, 24);
+			showTextboxBridge(kBridgeTalkerKirk, 25);
+			showTextboxBridge(kBridgeTalkerAdmiralKenka, 26);
+			reply = showText(&StarTrekEngine::readTextFromIdArrayWithChoices, (uintptr)secondReplies, 160, 130, 176, true, false, false);
+		}
+		if (reply == 2) {
+			removeActorFromScreen(_currentScreenTalker);
+			initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
+			showTextboxBridge(kBridgeTalkerSulu, 34);
+			_sound->playMidiMusicTracks(MIDITRACK_2, kLoopTypeRepeat);	// 3f59:0899
+			_sound->playSoundEffectIndex(kSfxRedAlert);
+			startBattle("K'LRTA");	// 3f59:08ae
+			_battle.endSequence = kSeqAfterKlrtaBattle;
+			break;
+		}
+
 		showTextboxBridge(kBridgeTalkerAdmiralKenka, 27);
 		showTextboxBridge(kBridgeTalkerUhura, 28);
 		showTextboxBridge(kBridgeTalkerKirk, 29);
@@ -1094,12 +1113,17 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		showBridgeScreenTalkerWithMessage(31, "Admiral", "woman");
 		showTextboxBridge(kBridgeTalkerScotty, 32);
 		showTextboxBridge(kBridgeTalkerKirk, 33);
-		//showFullScreenStarMap
-		//mouseControllingShip = false
-		//sub_346C6()
 		_currentPlanet = _targetPlanet = kPlanetHrakkour;
 		_bridgeSequenceToLoad = kSeqStartMissionTrial;
-		// TODO: Battle with the K'lrta
+		break;
+	}
+	case kSeqAfterKlrtaBattle:
+		// FUN_3f59_0931, the handler the fight installs, spawns another Klingon
+		// every time it is called (3f59:093a), and FUN_2f0d_0e49 only ever takes a
+		// free slot (2f0d:0e5a), so the slots stay full.
+		for (int i = _bridgeShipCount; i < ARRAYSIZE(_bridgeShipR3); i++)
+			startBattle("klingon");
+		_battle.endSequence = kSeqAfterKlrtaBattle;
 		break;
 	case kSeqStartMissionTrial:
 		_currentPlanet = _targetPlanet = kPlanetHrakkour;
