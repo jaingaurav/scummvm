@@ -1395,7 +1395,67 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 			showTextboxBridge(kBridgeTalkerUhura, 42);
 			showTextboxBridge(kBridgeTalkerKirk, 43);
 			showMissionPerformance(_awayMission.veng.missionScore, 21, 44, 6);
-			// TODO: The rest
+
+			// The career total: the seven missions' commendation points out of the
+			// four apiece they are worth, as a percentage (40e6:0843 sums the table
+			// showMissionPerformance() writes, 40e6:085c scales it and 40e6:0878
+			// through 40e6:089d clamp it). The Admiral reads it out, the number
+			// spoken from the samples and printed into text 45 (40e6:08bb builds the
+			// speech, 40e6:08d9 the line).
+			int total = 0;
+			for (int i = 0; i < ARRAYSIZE(_missionPoints); i++)
+				total += _missionPoints[i];
+			int career = CLIP(total * 100 / (4 * (int)ARRAYSIZE(_missionPoints)), 0, 100);
+			showTextbox("Admiral", Common::String::format(_resource->getLoadedText(45).c_str(),
+			            getSpeechSampleForNumber(career).c_str(), career), 160, 190, 44, 0);
+
+			// Three farewells, one per band of that total (40e6:08f9 and 40e6:0a08
+			// are the two thresholds). Each opens with the Admiral's own closing
+			// line and then gives the crew the bridge. The three routines the DOS
+			// build calls between the lines - FUN_40e6_0cc8, FUN_40e6_0cd2 and
+			// FUN_40e6_0cdc - are empty, so nothing is missing between them.
+			if (career <= 50) {
+				showTextbox("Admiral", _resource->getLoadedText(46), 160, 190, 44, 0);
+				showTextboxBridge(kBridgeTalkerMcCoy, 47);
+				showTextboxBridge(kBridgeTalkerSpock, 48);
+				showTextboxBridge(kBridgeTalkerKirk, 49);
+				showTextboxBridge(kBridgeTalkerMcCoy, 50);
+				showTextboxBridge(kBridgeTalkerSpock, 51);
+				showTextboxBridge(kBridgeTalkerKirk, 52);
+			} else if (career <= 85) {
+				showTextbox("Admiral", _resource->getLoadedText(53), 160, 190, 44, 0);
+				showTextboxBridge(kBridgeTalkerKirk, 54);
+				showTextboxBridge(kBridgeTalkerSpock, 55);
+				showTextboxBridge(kBridgeTalkerMcCoy, 56);
+				showTextboxBridge(kBridgeTalkerSpock, 57);
+				showTextboxBridge(kBridgeTalkerKirk, 58);
+				showTextboxBridge(kBridgeTalkerMcCoy, 59);
+				showTextboxBridge(kBridgeTalkerKirk, 60);
+			} else {
+				showTextbox("Admiral", _resource->getLoadedText(61), 160, 190, 44, 0);
+				showTextboxBridge(kBridgeTalkerMcCoy, 62);
+				showTextboxBridge(kBridgeTalkerSpock, 63);
+				showTextboxBridge(kBridgeTalkerMcCoy, 64);
+				showTextboxBridge(kBridgeTalkerKirk, 65);
+				showTextboxBridge(kBridgeTalkerSpock, 66);
+				showTextboxBridge(kBridgeTalkerMcCoy, 67);
+				showTextboxBridge(kBridgeTalkerKirk, 68);
+			}
+
+			// The ship goes to warp one last time (40e6:0c71 puts the starfield on
+			// the whole screen, 40e6:0c76 makes the jump).
+			_mouseControllingShip = false;
+			_gfx->fadeoutScreen();
+			playWarpAnimation();
+			_gfx->fadeoutScreen();
+			_gfx->clearScreenAndPriBuffer();
+
+			// FUN_40e6_0ce6 then rolls the credits against the title music: a
+			// billboard carrying credit00.shp flown at the camera from the origin
+			// (40e6:0d11 loads it, 40e6:0d29 makes it a billboard, 40e6:0d90 sets it
+			// moving) and, last, credgene.shp over sfx\geneeulo. That scene is not
+			// ported. What follows it is the menu the game ends on (40e6:0c90).
+			showGameOverMenu();
 		}
 		break;
 	default:
