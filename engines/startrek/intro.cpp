@@ -249,10 +249,16 @@ void StarTrekEngine::playIntro() {
 			break;
 
 		case 216:
-			// TODO
+			// 2c64:063b (from the dispatch at 2c64:0b0c) puts the notice straight on the
+			// subtitle sprite; the subtitle flag that loadSubtitleSprite() tests at
+			// 2c64:0e0d is not on this path.
+			subtitleSprite.setBitmap(_resource->loadBitmapFile("legal"));
 			break;
 
 		case 222:
+			// 2c64:0661 takes the notice back down before releasing the credit bitmap
+			// and the object.
+			subtitleSprite.setBitmap(_resource->loadBitmapFile("blank"));
 			delR3(&planetR3);
 			break;
 
