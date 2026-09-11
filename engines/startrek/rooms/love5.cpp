@@ -601,8 +601,6 @@ void Room::love5CuredPreax() {
 
 	// BUG: says he's dehydrated, but doesn't check whether you've given water to him
 	// already (like it does in LOVE4).
-	// TODO: make the whole "giving water to romulans" thing consistent between LOVE4 and
-	// LOVE5?
 	showText(TX_SPEAKER_MCCOY, TX_LOV5_017);
 
 	loadActorAnim2(OBJECT_PREAX, "s3r6r1", 0x116, 0xba);
