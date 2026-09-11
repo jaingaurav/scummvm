@@ -196,10 +196,7 @@ void Graphics::setPaletteFadeLevel(byte *palData, int fadeLevel) {
 
 	_vm->_system->getPaletteManager()->setPalette(palBuffer, 0, 256);
 
-	// FIXME: this isn't supposed to flush changes to graphics, only palettes.
-	// Might not matter...
 	_vm->_system->updateScreen();
-	_vm->_system->delayMillis(10);
 }
 
 void Graphics::incPaletteFadeLevel() {
