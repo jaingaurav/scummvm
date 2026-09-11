@@ -1567,7 +1567,10 @@ void StarTrekEngine::bridgeCrewAction(int crewId) {
 	const char *underAttackText = "#BRID\\B_348#Unable to comply, Captain.  We're under attack.";
 	const char *missionNotOverText = "#BRID\\B_338#May I respectfully remind the Captain that we haven't accomplished our mission, Sir.";
 	const char *leaveOrbitText = "#BRID\\B_349#We must first leave orbit, Sir.";
-	const char *nothingToReportText = "#BRID\\B_155 #Nothing to report, Captain.";
+	// The two answers a station falls back on when the chapter has nothing for it:
+	// 11dc:2339 speaks this one under Spock's header and 11dc:23b3 the next under
+	// Uhura's; neither speech id carries a space (DS:0x1f8c, DS:0x2025).
+	const char *nothingToReportText = "#BRID\\B_155#Nothing to report, Captain.";
 	const char *hailingFrequenciesOpenText = "#BRID\\BRIDU016#Hailing frequencies open.";
 	const char *shieldsUpText = "#BRID\\B_332#Captain, the shields are up.";
 	const char *notInOrbitText = "#BRID\\B_350#We're not in orbit, Captain.";
