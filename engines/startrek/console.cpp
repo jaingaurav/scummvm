@@ -486,9 +486,14 @@ Common::String Console::ItemToString(byte index) {
 		return "MCCOY";
 	else if (index == 3)
 		return "REDSHIRT";
-	else if (index >= 0x40 && (index - 0x40) < ARRAYSIZE(itemNames))
-		return itemNames[index - 0x40];
-	return Common::String(Common::String::format("0x%02x:", index)); // TODO
+	else if (index >= ITEMS_START && (index - ITEMS_START) < ARRAYSIZE(itemNames))
+		return itemNames[index - ITEMS_START];
+
+	if (index < ACTORS_END)
+		return Common::String::format("ACTOR %d", index);
+	if (index < HOTSPOTS_END)
+		return Common::String::format("HOTSPOT %d", index);
+	return Common::String::format("0x%02x", index);
 }
 
 } // End of namespace StarTrek
