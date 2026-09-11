@@ -120,7 +120,7 @@ extern const RoomAction veng2ActionList[] = {
 	{ {ACTION_DONE_WALK, 3,                             0, 0, 0}, &Room::veng2CrewmanInPositionToBeamOut },
 	{ {ACTION_DONE_WALK, 4,                             0, 0, 0}, &Room::veng2CrewmanInPositionToBeamOut },
 
-	{ {ACTION_USE, OBJECT_ISTRICOR, OBJECT_TORPEDO_BUTTON,   0, 0}, &Room::veng2UseSTricorderOnTorpedoButton }, // FIXME: hotspots?
+	{ {ACTION_USE, OBJECT_ISTRICOR, OBJECT_TORPEDO_BUTTON,   0, 0}, &Room::veng2UseSTricorderOnTorpedoButton },
 	{ {ACTION_USE, OBJECT_ISTRICOR, OBJECT_MIDDLE_CONSOLE,   0, 0}, &Room::veng2UseSTricorderOnMiddleConsole },
 	{ {ACTION_USE, OBJECT_ISTRICOR, HOTSPOT_MIDDLE_CONSOLE,  0, 0}, &Room::veng2UseSTricorderOnMiddleConsole },
 
@@ -176,7 +176,6 @@ extern const RoomAction veng2ActionList[] = {
 
 	// ENHANCEMENTs
 	{ {ACTION_USE, OBJECT_KIRK, HOTSPOT_TORPEDO_CONTROL,     0, 0}, &Room::veng2UseKirkOnTorpedoButton },
-	// TODO: uncomment
 //	{ {ACTION_USE, OBJECT_ISTRICOR, HOTSPOT_DECK_IO_CONSOLE, 0, 0}, &Room::veng2UseSTricorderOnDeckIOConsole },
 	{ {ACTION_LIST_END, 0, 0, 0, 0}, nullptr }
 };
