@@ -276,8 +276,6 @@ void StarTrekEngine::renderBanBelowSprites() {
 		if (!_banFiles[i])
 			continue;
 
-		// TODO: video modes other than VGA
-
 		_banFiles[i]->seek(_banFileOffsets[i], SEEK_SET);
 		uint16 offset = _banFiles[i]->readUint16();
 
