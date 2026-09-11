@@ -729,6 +729,25 @@ Common::String StarTrekEngine::readTextFromArrayWithChoices(int choiceIndex, uin
 	return Common::String(mainText);
 }
 
+// FUN_11dc_3dcd, the getter every bridge dialog is given. Its choices are text ids
+// in the mission's own .txt held as an int16 list ending in -1 (11dc:3ddd stops on
+// it), and all of them are Kirk speaking (11dc:3df9 and 11dc:3e15 both take his
+// header from DS:0x42).
+Common::String StarTrekEngine::readTextFromIdArrayWithChoices(int choiceIndex, uintptr data, Common::String *headerTextOutput) {
+	const int16 *textIds = (const int16 *)data;
+
+	if (textIds[choiceIndex] == -1)
+		return Common::String();
+
+	if (headerTextOutput != nullptr) {
+		// One choice on its own is not numbered (11dc:3dee tests the second entry).
+		int numbering = textIds[1] == -1 ? 0 : choiceIndex + 1;
+		getTextboxHeader(headerTextOutput, "Captain Kirk", numbering);
+	}
+
+	return _resource->getLoadedText(textIds[choiceIndex]);
+}
+
 Common::String StarTrekEngine::readTextFromFoundComputerTopics(int choiceIndex, uintptr data, Common::String *headerTextOutput) {
 	if (choiceIndex >= 10)
 		return Common::String();

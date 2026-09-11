@@ -1405,31 +1405,13 @@ void StarTrekEngine::contactTargetAction() {
 }
 
 void StarTrekEngine::negotiateWithElasiCereth() {
-	// TODO: Read these from tug.txt
-	const char *options1[] = {
-	    "Captain Kirk",
-		"#BRID\\C_074#This is Captain James T. Kirk of the U.S.S. Enterprise. You are illegally in possession of Starfleet property.",
-		"#BRID\\C_072#This is Captain James T. Kirk of the U.S.S. Enterprise. Listen, Elasi, hand over the ship and hostages now or things are going to get very nasty.",
-		"#BRID\\C_073#This is Captain James T. Kirk of the U.S.S. Enterprise. Mr. Elasi, it appears that you have found something that Starfleet lost.",
-		""
-	};
+	// The three lists are at DS:0x1430, DS:0x141c and DS:0x1422, passed in this
+	// order (3cb2:0f45, 3cb2:0fce, 3cb2:103c).
+	static const int16 options1[] = { 66, 67, 68, -1 };
+	static const int16 options2[] = { 48, 49, -1 };
+	static const int16 options3[] = { 55, 56, 57, -1 };
 
-	const char *options2[] = {
-	    "Captain Kirk",
-		"#BRID\\C_026#Freeing the prisoners you requested will take time. We have to track down their current locations, and Starfleet will have to grant permission to move them here. I will get that started - you should tender a show of good faith on your part. Will you beam over so we can discuss negotiations face to face?",
-		"#BRID\\C_091#We can work together on this, Elasi. How about beaming some of the hostages over as a show of good faith?",
-		""
-	};
-
-	const char *options3[] = {
-	    "Captain Kirk",
-		"#BRID\\C_077#Very well, we'll do it your way. I will put together the data packet.  Kirk out.",
-		"#BRID\\C_102#Your fellow Elasi have been tried in Federation courts of law, and found guilty of their crimes. We'll listen to your complaints if you discuss them reasonably.",
-	    "#BRID\\C_014#Forget it. Elasi Cereth, you'll be the next one languishing on a Federation penal planet unless you drop your shields and surrender to me immediately.",
-		""
-	};
-
-	int choice = showText(&StarTrekEngine::readTextFromArrayWithChoices, (uintptr)options1, 160, 130, 176, true, false, false);
+	int choice = showText(&StarTrekEngine::readTextFromIdArrayWithChoices, (uintptr)options1, 160, 130, 176, true, false, false);
 	if (choice == 0) {
 		showTextboxBridge(kBridgeTalkerElasiCereth, 44);	// Ah, the infamous captain Kirk...
 		showTextboxBridge(kBridgeTalkerUhura, 45);
@@ -1443,14 +1425,14 @@ void StarTrekEngine::negotiateWithElasiCereth() {
 		showTextboxBridge(kBridgeTalkerUhura, 45);
 	}
 
-	showText(&StarTrekEngine::readTextFromArrayWithChoices, (uintptr)options2, 160, 130, 176, true, false, false);
+	showText(&StarTrekEngine::readTextFromIdArrayWithChoices, (uintptr)options2, 160, 130, 176, true, false, false);
 	// The choice here makes no difference
 	showTextboxBridge(kBridgeTalkerElasiCereth, 51);
 	showTextboxBridge(kBridgeTalkerScotty, 52);
 	showTextboxBridge(kBridgeTalkerSulu, 53);
 	showTextboxBridge(kBridgeTalkerElasiCereth, 54);
 
-	choice = showText(&StarTrekEngine::readTextFromArrayWithChoices, (uintptr)options3, 160, 130, 176, true, false, false);
+	choice = showText(&StarTrekEngine::readTextFromIdArrayWithChoices, (uintptr)options3, 160, 130, 176, true, false, false);
 	if (choice == 0) {
 		// End of dialog
 	} else if (choice == 1) {
@@ -1467,15 +1449,10 @@ void StarTrekEngine::negotiateWithElasiCereth() {
 }
 
 void StarTrekEngine::hailTheMasada() {
-	// TODO: Read these from tug.txt
-	const char *options[] = {
-		"Captain Kirk",
-	    "Hail the Masada.",
-	    "Send prefix code.",
-	    ""
-	};
+	// tug.txt again, the list at DS:0x142a (3cb2:118b).
+	static const int16 options[] = { 61, 62, -1 };
 
-	int choice = showText(&StarTrekEngine::readTextFromArrayWithChoices, (uintptr)options, 160, 130, 176, true, false, false);
+	int choice = showText(&StarTrekEngine::readTextFromIdArrayWithChoices, (uintptr)options, 160, 130, 176, true, false, false);
 	if (choice == 0) {
 		showTextboxBridge(kBridgeTalkerUhura, 21);
 		showBridgeScreenTalkerWithMessage(22, "Elasi Cereth", "pira", false);
