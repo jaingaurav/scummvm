@@ -87,7 +87,9 @@ extern const RoomTextOffsets loveTextOffsets[] = {
 	{ TX_LOV5_019,  2931, 0, 0, 0 },
 	{ TX_LOV5_027,  3444, 0, 0, 0 },
 	{ TX_LOV5_030,  3348, 0, 0, 0 },
-	{ TX_LOV5_038,   444, 0, 0, 0 },
+	// LOVE0.RDF's FINISHED_ANIMATION 99 handler (action 0a 63 at 3331) shows
+	// 3348, 3399, 3444 and 3497 in the order loveaFinishedCuringSpock plays them.
+	{ TX_LOV5_038,  3399, 0, 0, 0 },
 	{ TX_LOVA_100,  4553, 0, 0, 0 },
 	{ TX_LOVA_F01,  3995, 0, 0, 0 },
 	{ TX_LOVA_F02,  4067, 0, 0, 0 },
