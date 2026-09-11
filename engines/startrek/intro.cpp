@@ -73,36 +73,6 @@ void StarTrekEngine::playIntro() {
 	subtitleSprite.setBitmap(_resource->loadBitmapFile("blank"));
 	subtitleSprite.drawPriority2 = 16;
 
-	int index = 12;
-	while (index >= 0) {
-		Common::String file = Common::String::format("credit%02d.shp", index);
-		// TODO: This loads the file, but does not do anything with the resulting data, so
-		// this is just for caching it?
-		// Remember to deal with similar commented function calls below, too.
-		//loadFileWithParams(file, false, true, false);
-		index -= 1;
-	}
-
-	//loadFileWithParams("legal.bmp", false, true, false);
-
-	index = 6;
-	while (index >= 0) {
-		Common::String file = Common::String::format("tittxt%02d.bmp", index);
-		//loadFileWithParams(file, false, true, false);
-		index -= 1;
-	}
-
-	//loadFileWithParams("planet.shp", false, true, false);
-
-	index = 6;
-	while (index >= 0) {
-		Common::String file = Common::String::format("ent%d3.r3s", index);
-		//loadFileWithParams(file, false, true, false);
-		index -= 1;
-	}
-
-	// TODO: kirkintr
-
 	clockTicks += 540;
 
 	while (_clockTicks < clockTicks && _sound->isMidiPlaying()) {
