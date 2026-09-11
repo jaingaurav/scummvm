@@ -358,7 +358,6 @@ const char *Room::getText(uint16 textId) {
 	}
 
 	const char *text = textId < 5000 ? (const char *)_rdfData + offset : (const char *)_commonRdfData + offset;
-	//return patchRoomMessage(text).c_str();	// TODO
 	return text;
 }
 
