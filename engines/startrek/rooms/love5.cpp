@@ -121,7 +121,8 @@ enum love5TextIds {
 	TX_LOV5_061, TX_FEA5_008, TX_LOV5N000, TX_LOV5N001, TX_LOV5N002,
 	TX_LOV5N003, TX_LOV5N004, TX_LOV5N005, TX_LOV5N006, TX_LOV5N007,
 	TX_LOV5N008, TX_LOV5N009, TX_LOV5N010, TX_LOV5N011, TX_LOV5N012,
-	TX_LOV5N013, TX_LOV5N014, TX_LOV5N016, TX_LOV5N017, TX_LOV5N018,
+	TX_LOV5N013, TX_LOV5N014, TX_LOV5N015, TX_LOV5N016, TX_LOV5N017,
+	TX_LOV5N018,
 	/*TX_LOV5C001,*/ TX_DEM0N009, TX_G_024, TX_DIALOG_ERROR
 };
 
@@ -228,7 +229,8 @@ extern const RoomTextOffsets love5TextOffsets[] = {
 	{ TX_FEA5_008,   706, 0, 0, 0 },
 	{ TX_G_024,    11501, 0, 0, 0 },
 	{ TX_LOV5N000, 10294, 0, 0, 0 },
-	{ TX_LOV5N001, 9732, 0, 0, 0 },
+	// 9890 is the short description, shown once she is untied; the long one at 9732
+	// is TX_LOV5N015, served from love5Texts below.
 	{ TX_LOV5N001, 9890, 0, 0, 0 },
 	{ TX_LOV5N002, 10571, 0, 0, 0 },
 	{ TX_LOV5N003, 10691, 0, 0, 0 },
@@ -253,6 +255,10 @@ extern const RoomTextOffsets love5TextOffsets[] = {
 
 extern const RoomText love5Texts[] = {
 	{ TX_DEM0N009, Common::EN_ANY, "#DEM0\\DEM0N009#Spock raises an eyebrow" },
+	// LOVE5.RDF 0x2604, shown by the look-at-Dr.-Marcus handler at 0x03f6, carries
+	// the short description's audio tag; LOV5N015 is the file that matches it and no
+	// string in the room names it.
+	{ TX_LOV5N015, Common::EN_ANY, "#LOV5\\LOV5N015#Dr. Carol Marcus, head of this station's research team. She has been bound by the Romulans." },
 	{ -1, Common::UNK_LANG, "" }
 };
 
@@ -348,10 +354,10 @@ void Room::love5LookAtDrMarcus() {
 	if (_awayMission->love.freedMarcusAndCheever)
 		showDescription(TX_LOV5N001);
 	else {
+		// LOVE5.RDF 0x03f6 describes her, then has her speak.
 		// BUGFIX: originally played audio "LOV5N001", which is only the first sentence of
 		// what should be spoken.
-		//showDescription(TX_LOV5N015);	// TODO
-
+		showDescription(TX_LOV5N015);
 		showText(TX_SPEAKER_MARCUS, TX_LOV5_046);
 	}
 }
