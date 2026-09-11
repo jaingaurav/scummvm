@@ -216,6 +216,68 @@ void Graphics::decPaletteFadeLevel() {
 	}
 }
 
+// The longest range cycled below. FUN_11dc_12b7 stops with "Increase the color cycle
+// const." past this many colors (11dc:12bd), that being what its own buffer holds.
+static const int MAX_COLOR_CYCLE_COLORS = 11;
+
+// The palette ranges the DOS build animates, pushed at 11dc:127f, 11dc:128c,
+// 11dc:1299 and 11dc:12a6. Thirty-five colors in all, none of them overlapping.
+static const struct {
+	byte firstColor;
+	byte count;
+} colorCycleRanges[] = {
+	{ 0xd0, 8 },
+	{ 0xe0, 8 },
+	{ 0xe8, 8 },
+	{ 0xf2, 11 }
+};
+
+// Rotates one range of the loaded palette and writes back just those entries, as
+// FUN_11dc_12b7 does. The offset is derived from the frame counter rather than
+// accumulated (11dc:12d1), so the phase never drifts. FUN_1da2_0275 hands the .pal
+// bytes to the DAC unscaled (1da2:0281), which is only correct at full fade level,
+// and cyclePalette() is what guarantees that.
+void Graphics::cycleColorRange(byte firstColor, byte count) {
+	assert(count >= 1 && count <= MAX_COLOR_CYCLE_COLORS);
+
+	const int offset = (_vm->_frameIndex >> 1) % count;
+	const int firstChunk = (count - offset) * 3;
+
+	byte palBuffer[MAX_COLOR_CYCLE_COLORS * 3];
+	// 11dc:12fc copies from the offset up to the end of the range, then 11dc:132a
+	// brings the colors it skipped round to the back.
+	memcpy(palBuffer, _palData + (firstColor + offset) * 3, firstChunk);
+	memcpy(palBuffer + firstChunk, _palData + firstColor * 3, offset * 3);
+
+	// The same expansion of the six-bit .pal values that setPaletteFadeLevel() does.
+	if (_vm->getPlatform() == Common::kPlatformDOS || _vm->getPlatform() == Common::kPlatformMacintosh) {
+		for (int i = 0; i < count * 3; i++)
+			palBuffer[i] <<= 2;
+	}
+
+	_vm->_system->getPaletteManager()->setPalette(palBuffer, firstColor, count);
+}
+
+// FUN_11dc_123f.
+void Graphics::cyclePalette() {
+	// 11dc:1245 cycles in video mode 0 only, which FUN_1da2_017e picks when INT 10h
+	// reports VGA; the EGA and CGA modes leave the loaded palette where it is.
+	if (_egaMode)
+		return;
+
+	// 11dc:1252 does nothing unless the fade is at its maximum, so cycling never
+	// fights a fade in or out for the DAC.
+	if (_paletteFadeLevel != 100)
+		return;
+
+	// 11dc:125f returns on the odd frames, halving the rate.
+	if (_vm->_frameIndex & 1)
+		return;
+
+	for (int i = 0; i < ARRAYSIZE(colorCycleRanges); i++)
+		cycleColorRange(colorCycleRanges[i].firstColor, colorCycleRanges[i].count);
+}
+
 
 void Graphics::loadPri(const Common::String &priFile) {
 	Common::MemoryReadStream *priStream = _vm->_resource->loadFile(priFile + ".pri");

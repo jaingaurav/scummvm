@@ -1217,7 +1217,9 @@ void StarTrekEngine::showRepublicMap(int16 arg0, int16 turbolift) {
 		switch (event.type) {
 		case TREKEVENT_TICK:
 			_frameIndex++;
-			// sub_12fff(); // TODO
+			// 252f:0dc5, between the counter bump at 252f:0dbb and drawAllSprites at
+			// 252f:0dca.
+			_gfx->cyclePalette();
 			_gfx->drawAllSprites();
 			break;
 

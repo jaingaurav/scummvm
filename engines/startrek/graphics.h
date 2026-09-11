@@ -77,6 +77,11 @@ public:
 	void setPaletteFadeLevel(byte *palData, int fadeLevel);
 	void incPaletteFadeLevel();
 	void decPaletteFadeLevel();
+	/**
+	 * Steps the animated palette ranges. Call once a frame; it decides for itself
+	 * whether this frame moves them.
+	 */
+	void cyclePalette();
 
 	void loadPri(const Common::String &priFile);
 	void clearPri();
@@ -156,6 +161,8 @@ public:
 	Font *_font;
 
 private:
+	void cycleColorRange(byte firstColor, byte count);
+
 	StarTrekEngine *_vm;
 
 	bool _egaMode;
