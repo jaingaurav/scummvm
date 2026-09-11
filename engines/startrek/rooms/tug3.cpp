@@ -496,8 +496,9 @@ void Room::tug3UseCommunicator() {
 			playMidiMusicTracks(MIDITRACK_NONE);
 
 			_awayMission->disableInput = true;
-			// FIXME: Why do we need to clip the mission score? It shouldn't have gone above 32
-			_awayMission->tug.missionScore = CLIP<int16>(_awayMission->tug.missionScore, 0, 32);
+			// TUG3.RDF+3923 clamps only the negative side, as TUG0.RDF+6623 does.
+			if (_awayMission->tug.missionScore < 0)
+				_awayMission->tug.missionScore = 0;
 			endMission(_awayMission->tug.missionScore, _awayMission->tug.missionScoreMax, _awayMission->tug.field2d);
 		}
 	}
@@ -588,8 +589,9 @@ void Room::tug3SecurityTeamBeamedIn() {
 
 	playMidiMusicTracks(MIDITRACK_NONE);
 	_awayMission->disableInput = true;
-	// FIXME: Why do we need to clip the mission score? It shouldn't have gone above 32
-	_awayMission->tug.missionScore = CLIP<int16>(_awayMission->tug.missionScore, 0, 32);
+	// TUG3.RDF+5338 clamps only the negative side, like the other two TUG endings.
+	if (_awayMission->tug.missionScore < 0)
+		_awayMission->tug.missionScore = 0;
 	endMission(_awayMission->tug.missionScore, _awayMission->tug.missionScoreMax, _awayMission->tug.field2d);
 }
 

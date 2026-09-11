@@ -509,8 +509,10 @@ void Room::tug0BombExploded() {
 
 	_awayMission->tug.field2d = 1;
 	_awayMission->disableInput = true;
-	// FIXME: Why do we need to clip the mission score? It shouldn't have gone above 32
-	_awayMission->tug.missionScore = CLIP<int16>(_awayMission->tug.missionScore, 0, 32);
+	// TUG0.RDF+6623 tests the score's sign bit and zeroes it when set; the clamp
+	// to the mission total is showMissionPerformance()'s (11dc:2ddf).
+	if (_awayMission->tug.missionScore < 0)
+		_awayMission->tug.missionScore = 0;
 	endMission(_awayMission->tug.missionScore, _awayMission->tug.missionScoreMax, _awayMission->tug.field2d);
 }
 
