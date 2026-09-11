@@ -321,13 +321,21 @@ void Room::loveaUseAmmonia() {
 void Room::loveaUseCommunicator() {
 	// There were originally number of branches here, based on whether we've got the cure
 	// and whether we've contacted the enterprise already; but all of them branch to the
-	// exact same code.
-	// TODO: perhaps the floppy edition had different text for each case.
-
+	// exact same code. Each of the four arms of LOVE0.RDF's handler (action
+	// 02 47 ff at 5000, gotCure tested at 0x138e and the two contact flags at
+	// 0x1397 and 0x14e4) carries its own copy of these three strings, so one
+	// block covers all four.
 	showText(TX_SPEAKER_KIRK,  TX_MUD4_018);
 	showText(TX_SPEAKER_UHURA, TX_BRIDU146);
 	showText(TX_SPEAKER_KIRK,  TX_VENA_F41);
-	_awayMission->love.contactedEnterpriseBeforeCure = true;
+
+	// The flag each arm sets does differ, and is the only thing that does: with
+	// the cure in hand 0x158c writes contactedEnterpriseAfterCure, without it
+	// 0x143f writes contactedEnterpriseBeforeCure.
+	if (_awayMission->love.gotCure)
+		_awayMission->love.contactedEnterpriseAfterCure = true;
+	else
+		_awayMission->love.contactedEnterpriseBeforeCure = true;
 }
 
 }
