@@ -62,10 +62,13 @@ void StarTrekEngine::initStarfield(int16 x, int16 y, int16 width, int16 height, 
 	_starfieldHalfWidth = (width - x + 1) / 2;
 	_starfieldHalfHeight = (height - y + 1) / 2;
 
+	// The bounds are inclusive: FUN_1972_019b takes the viewport's width as
+	// DS:0xd6a6 - DS:0xd6a2 + 1 and its height as DS:0xd6a8 - DS:0xd6a4 + 1
+	// (1972:01e6, 1972:01f3). Common::Rect is exclusive, so add the pixel back.
 	_starfieldRect.left = _starfieldCenterX - _starfieldHalfWidth;
-	_starfieldRect.right = _starfieldCenterX + _starfieldHalfWidth;
+	_starfieldRect.right = _starfieldCenterX + _starfieldHalfWidth + 1;
 	_starfieldRect.top = _starfieldCenterY - _starfieldHalfHeight;
-	_starfieldRect.bottom = _starfieldCenterY + _starfieldHalfHeight;
+	_starfieldRect.bottom = _starfieldCenterY + _starfieldHalfHeight + 1;
 
 	for (uint i = 0; i < ARRAYSIZE(_starList); i++) {
 		_starList[i].active = false;

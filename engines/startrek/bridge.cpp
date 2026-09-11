@@ -136,12 +136,10 @@ void StarTrekEngine::loadBridge() {
 		_enterpriseStatsLoaded = true;
 	}
 
-	// TODO: Check why the +1 is needed here
-	// The viewscreen's own corners. The DOS build pushes 72, 30, 247 and 102
-	// (11dc:08fc, 11dc:08fa, 11dc:08f7, 11dc:08f5), all of them inclusive, which
-	// puts its projection centre at (72 + 247) / 2 = 159 (1972:002e). The +1 is
-	// upstream's and moves that centre a pixel right.
-	initStarfield(72 + 1, 30, 247 + 1, 102, BRIDGE_VIEW_HALF_ANGLE);
+	// The viewscreen's own corners, as pushed at 11dc:08fc, 11dc:08fa, 11dc:08f7
+	// and 11dc:08f5. All four are inclusive, which puts the projection centre at
+	// (72 + 247) / 2 = 159 (1972:002e).
+	initStarfield(72, 30, 247, 102, BRIDGE_VIEW_HALF_ANGLE);
 
 	_gfx->setBackgroundImage("bridge");
 	_gfx->loadPri("bridge");
@@ -296,8 +294,8 @@ void StarTrekEngine::removeBridgeActors() {
 // FUN_11dc_08e6, which 11dc:2732 calls on the way out of that view.
 void StarTrekEngine::restoreBridgeScreen() {
 	// The viewscreen's own corners again (11dc:08fc, 11dc:08fa, 11dc:08f7,
-	// 11dc:08f5), with the same +1 as loadBridge().
-	initStarfield(72 + 1, 30, 247 + 1, 102, BRIDGE_VIEW_HALF_ANGLE);
+	// 11dc:08f5).
+	initStarfield(72, 30, 247, 102, BRIDGE_VIEW_HALF_ANGLE);
 	_gfx->setBackgroundImage("bridge");
 	_gfx->loadPri("bridge");
 	_gfx->copyBackgroundScreen();
@@ -307,8 +305,8 @@ void StarTrekEngine::restoreBridgeScreen() {
 }
 
 // FUN_11dc_26ed enters this view and FUN_11dc_2717 leaves it: the crew and
-// consoles come off and the viewscreen takes the whole display but for a pixel at
-// each edge.
+// consoles come off and the viewscreen takes the whole display but for its
+// leftmost column and top row.
 void StarTrekEngine::initFullScreenStarfield() {
 	initStarfield(2, 2, 319, 199, FULL_SCREEN_VIEW_HALF_ANGLE);
 }
@@ -322,8 +320,8 @@ void StarTrekEngine::setBridgeFullScreen(bool fullScreen) {
 
 	if (fullScreen) {
 		removeBridgeActors();
-		// The starfield stops one pixel short of each edge; clear the bridge first or
-		// it shows through as a border.
+		// The starfield leaves the leftmost column and top row unpainted; clear the
+		// bridge first or it shows through as a border.
 		_gfx->clearScreenAndPriBuffer();
 		initFullScreenStarfield();
 		initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
