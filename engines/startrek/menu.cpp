@@ -1159,7 +1159,9 @@ void StarTrekEngine::showRepublicMap(int16 arg0, int16 turbolift) {
 			break;
 
 		case TREKEVENT_MOUSEMOVE: {
-			if (_gfx->getMousePos().y < 96) // TODO: more elegant solution
+			// The DOS build makes the same comparison (252f:0e6b) and calls a
+			// helper that pins the mouse to y = 96 (252f:1679).
+			if (_gfx->getMousePos().y < 96)
 				_gfx->warpMouse(_gfx->getMousePos().x, 96);
 
 			clickedArea = getRepublicMapAreaAtMouse();

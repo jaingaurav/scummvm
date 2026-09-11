@@ -267,7 +267,10 @@ int StarTrekEngine::showText(TextGetterFunc textGetter, uintptr var, int xoffset
 		if (lines > numTextboxLines)
 			numTextboxLines = lines;
 
-		if (!speakerText.empty()) // FIXME: Technically should check for nullptr
+		// The DOS build tests the first byte of the 24-byte speaker buffer the getter
+		// filled (1e8e:3345), so an empty-string test is exact here; the pointer test it
+		// does have is on the getter's own return value (1e8e:3315).
+		if (!speakerText.empty())
 			numChoicesWithNames++;
 
 		numChoices++;
@@ -304,7 +307,10 @@ int StarTrekEngine::showText(TextGetterFunc textGetter, uintptr var, int xoffset
 	if (lineFormattedText.empty()) { // Technically should check for nullptr
 		_gfx->delSprite(&textboxSprite);
 
-		// TODO
+		// TODO: the DOS build does not stop here. 1e8e:3488 clears its own done flag and
+		// runs a second wait loop (1e8e:3490 to 1e8e:353b) over the same confirm,
+		// right-click and speech-done codes as the loop below, then frees the text bitmap
+		// at 1e8e:3544. Its event source (277b:1980) has no counterpart here yet.
 	} else {
 		loadMenuButtons("textbtns", xoffset + 0x96, yoffset - 0x11);
 

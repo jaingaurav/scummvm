@@ -430,7 +430,10 @@ void StarTrekEngine::awayMissionUseObject(int16 clickedObject) {
 	bool activeIsCrewman = _awayMission.activeObject <= OBJECT_REDSHIRT;
 	bool activeIsItem = _awayMission.activeObject >= ITEMS_START && _awayMission.activeObject < ITEMS_END;
 	bool passiveIsCrewman = _awayMission.passiveObject <= OBJECT_REDSHIRT;
-	bool passiveIsItem = _awayMission.passiveObject >= ITEMS_START && _awayMission.passiveObject <= ITEMS_END; // FIXME: "<= ITEMS_END" doesn't make sense?
+	// The DOS build is asymmetric here as well: 1e8e:12d0 excludes 0x89 for the
+	// active object while 1e8e:12ee includes it for the passive one, and
+	// ITEMS_END is 0x89.
+	bool passiveIsItem = _awayMission.passiveObject >= ITEMS_START && _awayMission.passiveObject <= ITEMS_END;
 
 	bool tryWalkToHotspot = false;
 	bool showInventory = false;

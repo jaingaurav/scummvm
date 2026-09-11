@@ -257,7 +257,10 @@ bool StarTrekEngine::saveOrLoadGameData(Common::SeekableReadStream *in, Common::
 		}
 
 		ser.syncAsUint32LE(_roomFrameCounter);
-		ser.syncAsUint32LE(_frameIndex); // FIXME: redundant
+		// Not redundant: the DOS build writes the frame counter in the away mission
+		// block (1e8e:0033) as well as the common section (1e8e:0251), four bytes
+		// both times.
+		ser.syncAsUint32LE(_frameIndex);
 
 		byte filler = 0;
 

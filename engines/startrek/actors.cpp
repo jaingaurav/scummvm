@@ -458,6 +458,11 @@ void StarTrekEngine::removeDrawnActorsFromScreen() {
 
 void StarTrekEngine::drawActorToScreen(Actor *actor, const Common::String &_animName, int16 x, int16 y, Fixed8 scale, bool addSprite) {
 	Common::String animFilename = _animName;
+	// The DOS build compares from the name's second character, skipping the
+	// crewman letter: 1000:1217 pushes 4, "stnd" and animName + 1 into the
+	// case-insensitive compare at 3505:2a2e. It appends the 'j' variant only
+	// when no expanded memory was obtained (1000:1235 tests the EMS handle
+	// stored at 1843:0048 against -1), so this branch stays off.
 	if (_animName.hasPrefixIgnoreCase("stnd") /* && word_45d20 == -1 */) // TODO
 		animFilename += 'j';
 
@@ -983,7 +988,10 @@ bool StarTrekEngine::walkActiveObjectToHotspot() {
 		objectIndex = OBJECT_KIRK;
 	else if (_awayMission.activeObject <= OBJECT_REDSHIRT)
 		objectIndex = _awayMission.activeObject;
-	else if (_awayMission.activeObject >= ITEMS_START && _awayMission.activeObject <= ITEMS_END) { // FIXME: "<= ITEMS_END" doesn't make sense?
+	// The DOS build's bound is inclusive too: 1e8e:4aaa compares the object id
+	// against 0x89 and enters this arm when it is not greater, and ITEMS_END is
+	// 0x89.
+	else if (_awayMission.activeObject >= ITEMS_START && _awayMission.activeObject <= ITEMS_END) {
 		if (_awayMission.activeObject == OBJECT_ISTRICOR)
 			objectIndex = OBJECT_SPOCK;
 		else if (_awayMission.activeObject == OBJECT_IMTRICOR)
