@@ -1038,15 +1038,11 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		showTextboxBridge(kBridgeTalkerUhura, 0);
 		showTextboxBridge(kBridgeTalkerKirk, 1);
 		showBridgeScreenTalkerWithMessage(2, "Admiral", "woman");
-		// The Admiral's orders end with the cursor flying the ship (3e8d:0199 calls
-		// FUN_11dc_033a with 1), which also swaps the pointer for the helm's and puts
-		// it on the viewscreen's centre line.
-		setBridgeControlMode(true);
+		setBridgeControlMode(true);	// 3e8d:0199 passes 1
 		// Spock's planet arrival quote has been moved to kSeqFightElasiShipsAndContactMudd
 		break;
 	case kSeqFightElasiShipsAndContactMudd:
 		showTextboxBridge(kBridgeTalkerSpock, 5);	// We have arrived at Harlequin
-		//_beamDownAllowed = false;	// TODO: unused, since the player jumps straight into a battle?
 		showTextboxBridge(kBridgeTalkerSpock, 6);
 		_sound->playSoundEffectIndex(kSfxHailing);
 		showTextboxBridge(kBridgeTalkerUhura, 7);
@@ -1740,7 +1736,11 @@ void StarTrekEngine::contactTargetAction() {
 		showTextboxBridge(kBridgeTalkerUhura, 14);
 		showBridgeScreenTalkerWithMessage(15, "Centurion Preax", "romula");
 		break;
-		// TODO: The rest
+	// There is no fourth case. Only chapters 1 to 3 put anyone on the viewscreen
+	// for Uhura: the handlers that call FUN_11dc_2a59 for a station are 3c13, 3cb2
+	// and 3ddd, and the later chapters answer her with plain crew lines instead
+	// (3e8d:01cc, 3f59:0432, 4074:0394 and 40e6:06c4), which bridgeCrewAction()
+	// gives.
 	}
 }
 
