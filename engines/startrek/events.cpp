@@ -228,7 +228,14 @@ void StarTrekEngine::initializeEventsAndMouse() {
 	_tickEventInQueue = false;
 	_frameStartMillis = _system->getMillis();
 
-	// TODO: mouse
+	// The DOS build brings up its input device here (18a9:001c). For a mouse that is
+	// INT 33h: reset the driver, set its ranges to 0..639 and 0..199, warp to x =
+	// 639 and read the position back (18a9:04e3 to 18a9:0548). Getting 639 back
+	// means the driver works in a 640-wide space, and DS:0xde0a then halves every x
+	// read from it (18a9:0944) and doubles every x written to it (18a9:09b8);
+	// anything else clears the flag as a 320-wide space. A joystick goes through
+	// 3a22:0414 instead. ScummVM's backend supersedes all of this and reports
+	// positions in screen coordinates.
 }
 
 bool StarTrekEngine::getNextEvent(TrekEvent *e, bool poll) {
