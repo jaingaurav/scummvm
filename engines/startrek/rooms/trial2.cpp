@@ -481,7 +481,8 @@ void Room::trial2UseCommunicator() {
 
 		if (choice == 0) { // "Beam us back to the enterprise"
 			_awayMission->trial.missionEndMethod = 1;
-			endMission(_awayMission->trial.missionScore, 1, 1); // FIXME: Inconsistent with TRIAL1
+			// TRIAL2.RDF:6845 pushes 1, 1 and [si+0x29]: the maximum really is 1.
+			endMission(_awayMission->trial.missionScore, 1, 1);
 		} else if (choice == 1) { // "Beam us to Vlict's position"
 			showText(TX_SPEAKER_UHURA, TX_TRI1U080); // NOTE: Original didn't show text here
 			_awayMission->disableInput = true;

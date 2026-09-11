@@ -295,11 +295,10 @@ void Room::trial3CheckShowUhuraText() {
 
 		if (choice == 0) { // Don't beam out
 		} else if (choice == 1) { // Beam to enterprise
-			// TRIAL3.RDF:2195 patches this choice's jump slot with 2300, the same
-			// endMission block trial3UseCommunicator reaches, and that block sets
-			// [si+0x5f] before it calls.
+			// TRIAL3.RDF:2195 sends this choice to the endMission block at 2300,
+			// which sets [si+0x5f] before it calls.
 			_awayMission->trial.missionEndMethod = 1;
-			endMission(_awayMission->trial.missionScore, _awayMission->trial.missionScoreMax, 1); // FIXME: inconsistent
+			endMission(_awayMission->trial.missionScore, _awayMission->trial.missionScoreMax, 1);
 		} else if (choice == 2) { // Beam to Vlict
 			trial3BeamToVlict();
 		}
@@ -472,8 +471,9 @@ void Room::trial3UseCommunicator() {
 		int choice = showMultipleTexts(choices);
 
 		if (choice == 0) { // "Beam us back to the enterprise"
+			// TRIAL3.RDF:6065 sends this choice to the same endMission block at 2300.
 			_awayMission->trial.missionEndMethod = 1;
-			endMission(_awayMission->trial.missionScore, _awayMission->trial.missionScoreMax, 1); // FIXME: inconsistent
+			endMission(_awayMission->trial.missionScore, _awayMission->trial.missionScoreMax, 1);
 		} else if (choice == 1) { // "Beam us to Vlict's position"
 			trial3BeamToVlict();
 		} // Else don't transport anywhere

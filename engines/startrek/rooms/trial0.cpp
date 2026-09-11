@@ -309,7 +309,8 @@ void Room::trial0ReachedRoomCenter() {
 		showText(TX_SPEAKER_VLICT, TX_TRI0_044);
 		_awayMission->trial.missionEndMethod = 0;
 
-		// FIXME: Are these parameters in the right order?
+		// TRIAL0.RDF:6316 pushes 0, [si+0x2b] and [si+0x29]; the dispatcher's
+		// endMission arm reads score from [bp+8], maximum from [bp+0xa] (1e8e:2b8d).
 		endMission(_awayMission->trial.missionScore, _awayMission->trial.missionScoreMax, 0);
 	}
 }

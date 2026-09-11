@@ -348,7 +348,8 @@ void Room::trial5VlictAppeared() {
 		showText(TX_SPEAKER_BIALBI, TX_TRI5_032);
 
 		_awayMission->trial.missionEndMethod = 3;
-		endMission(1, 1, 3); // FIXME: Are these parameters correct?
+		// TRIAL5.RDF:4095 sets [si+0x5f] to 3 and pushes 3, 1 and 1.
+		endMission(1, 1, 3);
 	}
 }
 
