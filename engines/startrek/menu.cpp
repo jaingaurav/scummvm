@@ -1097,7 +1097,7 @@ void StarTrekEngine::showGameOverMenu() {
 }
 
 void StarTrekEngine::showTextConfigurationMenu(bool fromOptionMenu) {
-	const char *options[] = { // TODO: languages...
+	const char *options[] = {
 		"Text display",
 		"Text subtitles.",
 		"Display text until you press enter.",
