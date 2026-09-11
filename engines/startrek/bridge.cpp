@@ -717,17 +717,22 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_sound->loadMusicFile("bridgew");
 		showMissionStartEnterpriseFlyby("DEM0\\FLYBY", "demon");
 		showTextboxBridge(kBridgeTalkerCaptainsLog, 0);
+		// The log has a tick case of its own at 151 (3c13:0142); the two crew lines
+		// and the drill share the one at 165 (3c13:0152).
+		waitBridgeTicks(14);
 		showTextboxBridge(kBridgeTalkerUhura, 1);
 		showTextboxBridge(kBridgeTalkerSpock, 2);
-		_sound->playMidiMusicTracks(MIDITRACK_2);
-		_sound->playSoundEffectIndex(kSfxRedAlert);
 
-		// The battle drill proper. An opposing ship goes on the viewscreen and
-		// the sequence waits there until the crew has seen it off.
+		// The battle drill proper. An opposing ship goes on the viewscreen and the
+		// sequence waits there until the crew has seen it off. The ship goes up at
+		// 3c13:00f8, ahead of the music and the red alert at 3c13:011a.
 		startBattle("enterpri");
 		_battle.endSequence = kSeqEndMockBattle;
 		// FUN_3c13_0181 ends the drill when either ship reaches half hull.
 		_battle.endsOnOwnDamage = true;
+
+		_sound->playMidiMusicTracks(MIDITRACK_2, kLoopTypeRepeat);	// 3c13:0116
+		_sound->playSoundEffectIndex(kSfxRedAlert);
 		break;
 	case kSeqEndMockBattle:
 		if (!_battle.lost) {
