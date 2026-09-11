@@ -47,7 +47,7 @@ public:
 
 	TFixedInt() : val(0) {}
 	TFixedInt(double d) {
-		assert(d >= min && d <= max); // FIXME: downgrade this to a warning?
+		assert(d >= min && d <= max);
 		val = (T)(d * (1 << decimalBits));
 	}
 
