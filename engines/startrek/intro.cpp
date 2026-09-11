@@ -240,7 +240,12 @@ void StarTrekEngine::playIntro() {
 			break;
 
 		case 204:
-			// TODO
+			// 2c64:061b (reached from the dispatch at 2c64:0b04) pins the credits object
+			// one camera distance ahead of the camera and 2c64:0632 clears its z speed.
+			// The loop below then adds the starfield zoom to both, so the gap holds and
+			// every later credit is drawn at native size.
+			planetR3.pos.z = _starfieldPosition.z + _starfieldCameraDistance;
+			planetR3.speed.z = 0;
 			break;
 
 		case 216:
@@ -367,17 +372,6 @@ void StarTrekEngine::showCreditsScreen(R3 *creditsBuffer, int index, bool delete
 	creditsBuffer->objectType = kR3ObjectBillboard;
 	creditsBuffer->boundRadius = 1;
 	creditsBuffer->scale = 1;
-
-	// 2c64:061b anchors this object once, at frame 204, and 2c64:0632 clears its z
-	// speed; the DOS loop then holds it there by adding the starfield zoom to pos.z
-	// each frame (2c64:0c40), so every later credit inherits the position. This loop
-	// does not add the zoom, so each credit is anchored as it is loaded instead - the
-	// camera distance ahead either way, which is where a billboard draws full size.
-	creditsBuffer->pos = Point3(_starfieldPosition.x, _starfieldPosition.y,
-	                            _starfieldPosition.z + _starfieldCameraDistance);
-	creditsBuffer->speed.x = 0;
-	creditsBuffer->speed.y = 0;
-	creditsBuffer->speed.z = 0;
 
 	addR3(creditsBuffer);
 }
