@@ -75,7 +75,11 @@ void StarTrekEngine::runAwayMission() {
 }
 
 void StarTrekEngine::cleanupAwayMission() {
-	// TODO
+	// 1e8e:086d is these two calls and nothing else: 1e8e:0873 unloads the room
+	// and 1e8e:0878 points the text file back at the mission, undoing the
+	// setTxtFileName("ground") that initAwayMission did.
+	unloadRoom();
+	_resource->setTxtFileName(_missionToLoad);
 }
 
 void StarTrekEngine::loadRoom(const Common::String &missionName, int roomIndex) {
