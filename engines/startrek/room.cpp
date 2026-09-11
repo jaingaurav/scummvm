@@ -336,7 +336,6 @@ const char *Room::getText(uint16 textId) {
 	if (offsets == nullptr && _roomStaticTextList != nullptr) {
 		do {
 			if (_roomStaticTextList[index].id == textId) {
-				// TODO: Add non-English languages
 				return _roomStaticTextList[index].text;
 			}
 			index++;
