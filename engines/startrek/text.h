@@ -32,7 +32,11 @@ namespace StarTrek {
 typedef int32 TextRef;
 
 // Text that's loaded from "GROUND.TXT". First 0x40 pieces of text are for items.
-// TODO: Floppy version has different numbers for this.
+//
+// These are the CD release's indices, read out of its executable: the away-mission
+// action handler passes 0x49 for Kirk (1e8e:202a) through 0x4d for the generic case
+// (1e8e:20af) to the GROUND.TXT getter at 11dc:3d13, and 0x54, 0x55, 0x56 and 0x76
+// likewise (1e8e:22cb, 1e8e:22ed, 1e8e:230f, 1e8e:2513).
 enum GroundTextIDs {
 	// Generic "perform undefined action" text (ie. look at nothing, talk to wall)
 	GROUNDTX_LOOK_KIRK = 0x49,
