@@ -477,7 +477,6 @@ void Room::veng2Tick1() {
 		loadActorAnim2(OBJECT_DECK_IO_CONSOLE, "s7r2o6", 0x131, 0x86);
 		loadActorAnim2(OBJECT_CEILING_PANEL, "s7r2o7", 0x9b, 0x14);
 
-		// FIXME: this doesn't loop
 		playVoc("VEN2LOFF");
 	} else
 		playVoc("VEN2LON");
