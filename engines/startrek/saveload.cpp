@@ -237,8 +237,18 @@ bool StarTrekEngine::saveOrLoadGameData(Common::SeekableReadStream *in, Common::
 	ser.syncString(_missionToLoad);
 
 	if (meta->version >= 1) {
-		int16 unkFlag3 = 0; // TODO: word_4b032 (either 0 or 1)
-		ser.syncAsSint16LE(unkFlag3);
+		// The DOS build writes the whole reserve as one twelve byte block, the flag
+		// first (1e8e:02de). Version 1 savegames held only the flag, always zero, so
+		// they come back to a fresh reserve.
+		if (ser.isLoading() && meta->version < 2)
+			_emergencyPower.reset();
+		ser.syncAsSint16LE(_emergencyPower.active);
+		if (meta->version >= 2) {
+			ser.syncAsSint32LE(_emergencyPower.framesLeft);
+			ser.syncAsSint16LE(_emergencyPower.perFrame);
+			ser.syncAsSint16LE(_emergencyPower.reloadPerFrame);
+			ser.syncAsSint16LE(_emergencyPower.reloadFrames);
+		}
 
 		ser.syncAsUint16LE(_hailedTarget);
 		ser.syncAsSint16LE(_lastMissionId);

@@ -287,6 +287,7 @@ private:
 	void speakBridgeEvent();
 	void startBattle(Common::String enemyShip);
 	void standDownEnterprise();
+	bool engageEmergencyPower();
 	int chooseStarMapDestination();
 	void playWarpAnimation();
 	bool battleIsOver();
@@ -902,6 +903,18 @@ public:
 		bool lost;
 		void reset();
 	} _battle;
+	// Scott's reserve: while it is running it adds perFrame to the Enterprise's
+	// power every frame (2f0d:10e3) until framesLeft is spent (2f0d:10e7). The
+	// reload pair is what the next engagement gets, and grows with the campaign;
+	// FUN_2f0d_30d9 seeds it from main at startup (2f0d:30df, 252f:0128).
+	struct EmergencyPower {
+		int16 active;
+		int32 framesLeft;
+		int16 perFrame;
+		int16 reloadPerFrame;
+		int16 reloadFrames;
+		void reset();
+	} _emergencyPower;
 	int _enterpriseRollKey;
 	bool _bridgeFullScreen;
 	byte *_analysisPanelBackup;

@@ -192,6 +192,27 @@ void StarTrekEngine::BridgeBattle::reset() {
 	endsOnOwnDamage = false;
 }
 
+void StarTrekEngine::EmergencyPower::reset() {
+	active = 0;
+	framesLeft = 0;
+	perFrame = 0;
+	// What a fresh ship can hold: 30 a frame for 450 frames (2f0d:30df, 2f0d:30e5).
+	reloadPerFrame = 30;
+	reloadFrames = 450;
+}
+
+// FUN_2f0d_30ef. It can only be asked for once per engagement; standing down puts
+// it back. Whatever the reserve has grown to is committed whole.
+bool StarTrekEngine::engageEmergencyPower() {
+	if (_emergencyPower.active != 0)
+		return false;
+
+	_emergencyPower.active = 1;
+	_emergencyPower.framesLeft = _emergencyPower.reloadFrames;
+	_emergencyPower.perFrame = _emergencyPower.reloadPerFrame;
+	return true;
+}
+
 // The DOS build's chapter handlers drop the one ship they spawned, guarded on its
 // type (3c13:03ea, 3cb2:057a).
 void StarTrekEngine::removeBridgeShips() {
@@ -1519,6 +1540,11 @@ void StarTrekEngine::showMissionPerformance(int score, int scoreMax, int mission
 
 	_lastMissionId = missionId;
 	_missionPoints[missionId] = commendationPoints;
+
+	// A well-flown mission earns the ship a deeper reserve for the next one, in the
+	// same breath as the points themselves (11dc:2f9f, 11dc:2fa7).
+	_emergencyPower.reloadPerFrame += commendationPoints / 2;
+	_emergencyPower.reloadFrames += commendationPoints * 15;
 }
 
 void StarTrekEngine::showBridgeScreenTalkerWithMessage(int textId, Common::String talkerHeader, Common::String talkerId, bool removeTalker) {
@@ -1864,7 +1890,7 @@ void StarTrekEngine::handleBridgeMenu(int menuEvent) {
 	const char *lowerShieldsText = "#BRID\\B_337#Lowering shields, Captain.";
 	const char *armWeaponsText = "#BRID\\B_351#Arming weapons.";
 	const char *disarmWeaponsText = "#BRID\\B_354#Disarming weapons.";
-	//const char *emergencyPowerText = "#BRID\\BRID_S32#I don't know how long she can take it, Captain.";
+	const char *emergencyPowerText = "#BRID\\BRID_S32#I don't know how long she can take it, Captain.";
 	const char *noEmergencyPowerText = "#BRID\\BRID_S41#She can't take it, Captain.";
 	const char *targetAnalysisOnText = "#BRID\\B_344#Target Analysis On.";
 	const char *targetAnalysisOffText = "#BRID\\B_343#Target Analysis Off.";
@@ -1902,8 +1928,10 @@ void StarTrekEngine::handleBridgeMenu(int menuEvent) {
 		showBridgeMenu("repair", 30, 30);
 		break;
 	case kBridgeScottyEmergencyPower: // Scotty, emergency power
-		// TODO: check for emergency power
-		showTextboxBridge(kBridgeTalkerScotty, noEmergencyPowerText);
+		// Which line he gives is the call's own answer (11dc:2365 gates the two
+		// textboxes at 11dc:2372 and 11dc:238d).
+		showTextboxBridge(kBridgeTalkerScotty,
+		                  engageEmergencyPower() ? emergencyPowerText : noEmergencyPowerText);
 		break;
 	case kBridgeUhura: // Uhura, communications
 		bridgeCrewAction(kBridgeTalkerUhura);
@@ -2375,11 +2403,11 @@ void StarTrekEngine::startBattle(Common::String enemyShip) {
 }
 
 // FUN_2f0d_03f3 then FUN_2f0d_3129, the one place the DOS build pairs them
-// (3c13:0284, 3c13:0289): no shots in flight, shields down, weapons cold and the
-// repair detail dismissed, with every shield and system back to full charge
-// (11dc:2d1e). FUN_2f0d_3129 first re-arms the once-per-game emergency power
-// (2f0d:312f), which has no counterpart while that is unimplemented.
+// (3c13:0284, 3c13:0289); the recharge below is 11dc:2d1e. FUN_2f0d_3129 clears
+// the emergency power flag first (2f0d:312f), so the reserve is there to be asked
+// for again.
 void StarTrekEngine::standDownEnterprise() {
+	_emergencyPower.active = 0;
 	removeR3Projectiles();
 	_enterpriseR3.shieldsRequested = 0;
 	_enterpriseR3.weaponsRequested = 0;

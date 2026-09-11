@@ -1561,6 +1561,13 @@ void StarTrekEngine::updateR3Power(R3 *ship) {
 	            + ship->systems[kR3SystemPortWarpEngine].charge
 	            + ship->systems[kR3SystemStarboardWarpEngine].charge;
 
+	// Scott's reserve tops up the engines' own output, and only ours: 2f0d:10bf
+	// compares the ship it was handed against the Enterprise before spending it.
+	if (ship == &_enterpriseR3 && _emergencyPower.framesLeft != 0) {
+		ship->power += _emergencyPower.perFrame;
+		_emergencyPower.framesLeft--;
+	}
+
 	if (ship->shieldsRequested == 0) {
 		ship->shieldsUp = 0;
 	} else if (ship->power < SHIELD_POWER) {

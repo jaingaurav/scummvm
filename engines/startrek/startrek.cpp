@@ -68,6 +68,7 @@ StarTrekEngine::StarTrekEngine(OSystem *syst, const StarTrekGameDescription *gam
 	_bridgeRepairTarget = kR3RepairNone;
 	_battle.reset();
 	_battle.lost = false;
+	_emergencyPower.reset();
 	_enterpriseRollKey = 0;
 	_bridgeFullScreen = false;
 	_restartGame = false;
@@ -381,6 +382,8 @@ void StarTrekEngine::resetGameForRestart() {
 	_sound->stopAllVocSounds();
 	_sound->_loopingAudioName.clear();
 
+	// The reserve grows with the campaign, so it starts over with it.
+	_emergencyPower.reset();
 	_awayMission = AwayMission();
 	for (int i = 0; i < NUM_OBJECTS; i++)
 		_itemList[i] = g_itemList[i];
