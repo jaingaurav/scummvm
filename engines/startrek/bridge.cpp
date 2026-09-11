@@ -819,7 +819,8 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		initStarfieldSprite(&_starfieldSprite, new StubBitmap(0, 0), _starfieldRect);
 		_sound->playSoundEffectIndex(kSfxRedAlert);
 		_enterpriseState.underAttack = true;
-		_sound->playMidiMusicTracks(MIDITRACK_2);
+		// The battle track loops, so it comes back when it ends (3cb2:03a0).
+		_sound->playMidiMusicTracks(MIDITRACK_2, kLoopTypeRepeat);
 		startBattle("orion"); // Elasi Pirate battle
 		_battle.endSequence = kSeqAfterElasiPirateBattle;
 		break;
@@ -893,7 +894,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		showTextboxBridge(kBridgeTalkerUhura, 6);	// Message from the Romulan ship, Sir
 		showBridgeScreenTalkerWithMessage(9, "Romulan Captain", "romula");
 		showTextboxBridge(kBridgeTalkerSpock, 10);
-		_sound->playMidiMusicTracks(MIDITRACK_2);
+		_sound->playMidiMusicTracks(MIDITRACK_2, kLoopTypeRepeat);	// 3ddd:051e
 		_enterpriseState.underAttack = true;
 		startBattle("romulan");
 		_battle.endSequence = kSeqAfterRomulanBattle;
@@ -952,7 +953,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		showTextboxBridge(kBridgeTalkerUhura, 7);
 		showBridgeScreenTalkerWithMessage(14, "Elasi Pirate", "pira");
 		_enterpriseState.underAttack = true;
-		_sound->playMidiMusicTracks(MIDITRACK_2);
+		_sound->playMidiMusicTracks(MIDITRACK_2, kLoopTypeRepeat);	// 3e8d:0547
 		startBattle("orion");	// Pirate Ship 1
 		startBattle("orion");	// Pirate Ship 2
 		_battle.endSequence = kSeqAfterMuddElasiBattle;
