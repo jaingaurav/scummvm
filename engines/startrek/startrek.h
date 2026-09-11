@@ -296,6 +296,7 @@ private:
 	bool battleIsOver();
 	void wrongDestinationRandomEncounter();
 	void bridgeCrewAction(int crewId);
+	void finishTrialDebrief();
 	void contactTargetAction();
 	void orbitPlanetSequence(int sequenceId);
 	void negotiateWithElasiCereth();

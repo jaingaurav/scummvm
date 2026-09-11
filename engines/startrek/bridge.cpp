@@ -1113,7 +1113,22 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		showBridgeScreenTalkerWithMessage(31, "Admiral", "woman");
 		showTextboxBridge(kBridgeTalkerScotty, 32);
 		showTextboxBridge(kBridgeTalkerKirk, 33);
+
+		// The ship goes to warp for Hrakkour before the chapter's second half: the
+		// starfield takes the whole screen (3f59:0801), the jump plays (3f59:080c) and
+		// the bridge comes back on the new system (3f59:0836, 3f59:0848) with the
+		// cursor on the helm (3f59:0840).
 		_currentPlanet = _targetPlanet = kPlanetHrakkour;
+		chooseBridgePlanetSurface(kPlanetHrakkour);
+		_mouseControllingShip = false;
+		_gfx->fadeoutScreen();
+		playWarpAnimation();
+		_gfx->fadeoutScreen();
+		restoreBridgeScreen();
+		setBridgeControlMode(true);
+		_gfx->drawAllSprites();
+		_gfx->fadeinScreen();
+
 		_bridgeSequenceToLoad = kSeqStartMissionTrial;
 		break;
 	}
@@ -1201,8 +1216,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		if (_battle.endSequence == kSeqAfterTrialKlrtaBattle)
 			break;
 
-		showMissionPerformance(_awayMission.trial.missionScore, _awayMission.trial.missionScoreMax, 26, 4);
-		_bridgeSequenceToLoad = kSeqStartMissionSins;
+		finishTrialDebrief();
 		break;
 	case kSeqAfterTrialKlrtaBattle:
 		// FUN_3fed_06ba waits for the fight to end (3fed:0778 tests the under attack
@@ -1211,8 +1225,7 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 		_sound->playMidiMusicTracks(MIDITRACK_NONE);	// 3fed:0799
 		showTextboxBridge(kBridgeTalkerKirk, 24);
 		showTextboxBridge(kBridgeTalkerSpock, 25);
-		showMissionPerformance(_awayMission.trial.missionScore, _awayMission.trial.missionScoreMax, 26, 4);
-		_bridgeSequenceToLoad = kSeqStartMissionSins;
+		finishTrialDebrief();
 		break;
 	case kSeqStartMissionSins:
 		_targetPlanet = kPlanetAlphaProxima; // We set it earlier for uniformity
@@ -1287,6 +1300,24 @@ void StarTrekEngine::playBridgeSequence(int sequenceId) {
 	default:
 		break;
 	}
+}
+
+// FUN_3fed_081a, which every Trial ending reaches. The ship leaves Hrakkour under
+// warp before Starfleet is heard from: 3fed:0820 puts the starfield on the whole
+// screen, 3fed:082b makes the jump and 3fed:0830 brings the bridge back with the
+// cursor on the helm (3fed:0837).
+void StarTrekEngine::finishTrialDebrief() {
+	_mouseControllingShip = false;
+	_gfx->fadeoutScreen();
+	playWarpAnimation();
+	_gfx->fadeoutScreen();
+	restoreBridgeScreen();
+	setBridgeControlMode(true);
+	_gfx->drawAllSprites();
+	_gfx->fadeinScreen();
+
+	showMissionPerformance(_awayMission.trial.missionScore, _awayMission.trial.missionScoreMax, 26, 4);
+	_bridgeSequenceToLoad = kSeqStartMissionSins;
 }
 
 struct CrewTextsForChapter {
