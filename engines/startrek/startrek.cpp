@@ -352,8 +352,9 @@ Common::Error StarTrekEngine::runGameMode(int mode, bool resume) {
 	return Common::kNoError;
 }
 
-// The Enterprise and the battle as the constructor leaves them. Neither is in a
-// save, so a load starts from here too.
+// The Enterprise and the battle as the constructor leaves them. A load runs this
+// first to clear the object list, as FUN_1972_4238 does over its 0x30 slots
+// (1972:4246), then reads both back over the top of it.
 void StarTrekEngine::resetBattle() {
 	// Dropped from the object list if it blew up; loadBridge reloads it undamaged.
 	if (hasR3(&_enterpriseR3))

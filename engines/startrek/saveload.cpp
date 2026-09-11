@@ -172,6 +172,92 @@ bool StarTrekEngine::loadGame(int slot) {
 	return true;
 }
 
+// One object in space, as much of it as is state rather than working room. The DOS
+// build writes the whole structure by value (0x1ce bytes, 1972:407c) and reinstalls
+// the two far function pointers from the object's type on the way back in
+// (1972:40e0 through 1972:4117), those being the only fields a copy cannot carry.
+// Here the handlers are chosen by objectType at every call, so nothing stands in for
+// them, and the projected position, the chosen view and the bitmap it names are all
+// remade by the next redraw.
+void StarTrekEngine::saveLoadR3(Common::Serializer &ser, R3 *r3) {
+	ser.syncAsSint32LE(r3->pos.x);
+	ser.syncAsSint32LE(r3->pos.y);
+	ser.syncAsSint32LE(r3->pos.z);
+	for (int i = 0; i < 3; i++) {
+		r3->matrix[i].x.saveLoadWithSerializer(ser);
+		r3->matrix[i].y.saveLoadWithSerializer(ser);
+		r3->matrix[i].z.saveLoadWithSerializer(ser);
+	}
+	ser.syncAsSint16LE(r3->objectType);
+	ser.syncAsSint16LE(r3->shapeId);
+	ser.syncAsSint16LE(r3->boundRadius);
+	ser.syncAsSint16LE(r3->scale);
+	ser.syncAsSint16LE(r3->speed.x);
+	ser.syncAsSint16LE(r3->speed.y);
+	ser.syncAsSint16LE(r3->speed.z);
+
+	for (int i = 0; i < ARRAYSIZE(r3->weapons); i++) {
+		R3Weapon *weapon = &r3->weapons[i];
+		ser.syncAsUint32LE(weapon->nextFireFrame);
+		ser.syncAsSint16LE(weapon->lifetime);
+		ser.syncAsSint16LE(weapon->speed);
+		ser.syncAsSint16LE(weapon->reload);
+		ser.syncAsSint32LE(weapon->muzzle.x);
+		ser.syncAsSint32LE(weapon->muzzle.y);
+		ser.syncAsSint32LE(weapon->muzzle.z);
+		ser.syncAsSint16LE(weapon->shapeId);
+	}
+	for (int i = 0; i < NUM_R3_SIDES; i++) {
+		ser.syncAsSint16LE(r3->shields[i].fitted);
+		ser.syncAsSint16LE(r3->shields[i].maxCharge);
+		ser.syncAsSint16LE(r3->shields[i].charge);
+	}
+	for (int i = 0; i < kR3NumSystems; i++) {
+		ser.syncAsSint16LE(r3->systems[i].fitted);
+		ser.syncAsSint16LE(r3->systems[i].maxCharge);
+		ser.syncAsSint16LE(r3->systems[i].charge);
+	}
+
+	ser.syncAsSint16LE(r3->shieldsRequested);
+	ser.syncAsSint16LE(r3->shieldsUp);
+	ser.syncAsSint16LE(r3->weaponsRequested);
+	ser.syncAsSint16LE(r3->weaponsArmed);
+	ser.syncAsSint16LE(r3->cloakDevice);
+	ser.syncAsSint16LE(r3->cloakRequested);
+	ser.syncAsSint16LE(r3->cloakActive);
+	ser.syncAsSint16LE(r3->cloakPhase);
+	ser.syncAsSint16LE(r3->power);
+
+	ser.syncAsSint32LE(r3->pitchCommand);
+	ser.syncAsSint32LE(r3->yawCommand);
+	ser.syncAsSint32LE(r3->rollCommand);
+	ser.syncAsSint32LE(r3->pitchRate);
+	ser.syncAsSint32LE(r3->yawRate);
+	ser.syncAsSint32LE(r3->rollRate);
+	ser.syncAsSint32LE(r3->accumPitch);
+	ser.syncAsSint32LE(r3->accumYaw);
+	ser.syncAsSint32LE(r3->accumRoll);
+	ser.syncAsSint32LE(r3->thrust);
+	ser.syncAsSint32LE(r3->maxAccel);
+	ser.syncAsSint32LE(r3->speedScalar);
+	for (int i = 0; i < ARRAYSIZE(r3->shipParams); i++)
+		ser.syncAsSint16LE(r3->shipParams[i]);
+
+	ser.syncAsSint16LE(r3->maneuverTimer);
+	ser.syncAsSint16LE(r3->maneuverSubState);
+	ser.syncAsSint16LE(r3->maneuverId);
+	ser.syncAsSint32LE(r3->range);
+	ser.syncAsSint32LE(r3->closingRate);
+	ser.syncAsSint32LE(r3->preferredRange);
+	ser.syncAsSint16LE(r3->retreating);
+	ser.syncAsSint16LE(r3->destroyed);
+	ser.syncAsSint16LE(r3->explosionFrame);
+
+	// The DOS build's load zeroes this one as it reads each ship back (1972:42e1), so
+	// a restored ship starts its next attack run from the beginning.
+	r3->attackState = 0;
+}
+
 bool StarTrekEngine::saveOrLoadGameData(Common::SeekableReadStream *in, Common::WriteStream *out, SavegameMetadata *meta) {
 	Common::Serializer ser(in, out);
 
@@ -180,14 +266,45 @@ bool StarTrekEngine::saveOrLoadGameData(Common::SeekableReadStream *in, Common::
 			cleanupBridge();
 		else // Assume GAMEMODE_AWAYMISSION
 			unloadRoom();
-		// The ship's stats and combat state are not in the save, so the loaded game
-		// starts from a fresh ship, as Restart does. This has to run before the syncs
-		// below, which restore inOrbit and underAttack.
+		// Everything live goes off the object list before anything is read back, which
+		// is what the DOS build's load does with the 0x30 slot list (1972:4246). It
+		// also clears the damage control order, which the save does not carry
+		// (1972:42f4 passes -1 to the routine that sets it).
 		resetBattle();
 	}
 
 	ser.syncAsUint16LE(_gameMode);
-	// TODO: sub_1d8eb (save) / sub_1d958 (load) (probably bridge / space combat state)
+
+	// The ship and any enemies, in the order the DOS build writes them (1972:41cb).
+	if (meta->version >= 2) {
+		saveLoadR3(ser, &_enterpriseR3);
+		ser.syncAsSint16LE(_bridgeShipCount);
+		for (int i = 0; i < ARRAYSIZE(_bridgeShipR3); i++)
+			saveLoadR3(ser, &_bridgeShipR3[i]);
+
+		// A battle the DOS build is fighting is in the save as the index of the
+		// installed frame handler (1e8e:034c writes it, 1e8e:0718 indexes it back out
+		// of the table at DS:0x6c). The port fights one from the bridge loop instead,
+		// so what has to come back is which battle is on and how it ends; without it
+		// the restored enemies would never be finished with.
+		ser.syncAsByte(_battle.active);
+		ser.syncAsSint16LE(_battle.endSequence);
+		ser.syncAsByte(_battle.endsOnOwnDamage);
+		ser.syncAsByte(_battle.lost);
+
+		if (ser.isLoading()) {
+			// The stats came out of the save, so loadBridge() must not reload them
+			// over the top and put the ship back at the origin undamaged.
+			_enterpriseStatsLoaded = true;
+			// Only the enemies go back on the object list. The Enterprise is the
+			// camera and is not drawn, and the only states that put her on it are the
+			// cutscenes and the wreck, none of which a save can be taken during.
+			for (int i = 0; i < _bridgeShipCount; i++) {
+				if (_bridgeShipR3[i].objectType != kR3ObjectNone)
+					addR3(&_bridgeShipR3[i]);
+			}
+		}
+	}
 
 	Common::String midiFilename = _sound->_loadedMidiFilename;
 	ser.syncString(midiFilename);

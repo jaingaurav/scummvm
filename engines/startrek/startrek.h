@@ -763,6 +763,7 @@ public:
 	 * execution.
 	 */
 	bool saveOrLoadGameData(Common::SeekableReadStream *in, Common::WriteStream *out, SavegameMetadata *meta);
+	void saveLoadR3(Common::Serializer &ser, R3 *r3);
 
 	Common::String getSavegameFilename(int slotId) const;
 
