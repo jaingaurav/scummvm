@@ -2726,6 +2726,14 @@ void StarTrekEngine::showMissionStartEnterpriseFlyby(Common::String sequence, Co
 		}
 
 		if (frame == titleShownFrame && !titleShown) {
+			// The card is read out as it comes up: 11dc:3b73 plays the flyby's own
+			// speech file and only then is the title sprite registered (11dc:3b7f,
+			// appended to the sprite list at 3227:00f4). The name is the one the
+			// caller passed, DEM0\FLYBY and its siblings, which playSpeech() resolves
+			// under voc/; only the CD release ships that tree.
+			if ((getFeatures() & GF_CDROM) && !sequence.empty())
+				_sound->playSpeech(sequence);
+
 			Common::MemoryReadStreamEndian *stream = _resource->loadFile(name + ".bmp", 0, false);
 			if (stream != nullptr) {
 				Bitmap *bitmap = new Bitmap(stream);
