@@ -299,7 +299,8 @@ void StarTrekEngine::updateStarfieldAndShips(bool drawStatic) {
 	}
 
 	if (enterpriseDestroyed) {
-		showTextbox("", "GENE\\SPACE000#The Enterprise has been destroyed!", 20, 20, TEXTCOLOR_YELLOW, 0);
+		// The '#' before the tag is the DOS build's: 1972:07d5 pushes DS:0x2bc9.
+		showTextbox("", "#GENE\\SPACE000#The Enterprise has been destroyed!", 20, 20, TEXTCOLOR_YELLOW, 0);
 		showGameOverMenu();
 	}
 
